@@ -458,3 +458,986 @@ road-hazard-platform/
 
 *Next step after review: record each decision as an ADR in `docs/v2/adr/` and start
 Phase 0.*
+
+
+
+# NEVARA
+# ROADWATCH — SPRINT 1 EXECUTION PLAN
+
+**Sprint:** Development Sprint 1  
+**Duration:** 1 Week  
+**Sprint Focus:** Backend Foundation, Project Setup & Initial Integration  
+**Primary Objective:** Establish the technical foundation of RoadWatch and begin the actual development of the system.
+
+---
+
+# 1. SPRINT OBJECTIVE
+
+The first development week is dedicated to laying the foundation for the complete RoadWatch platform.
+
+Rather than immediately attempting to build several user-facing features, the team will establish the backend structure, database, development environments, authentication foundation, frontend project and AI development environment.
+
+The backend is the primary focus of this sprint because all major components of RoadWatch will depend on it.
+
+By the end of the week, the team should have a functioning development environment, a structured backend, an initial database, a working connection between frontend and backend, a defined API contract and an established AI development environment.
+
+The goal is not merely to set up folders or install frameworks.
+
+**The goal is to have the foundation running and to begin implementing the actual system.**
+
+---
+
+# 2. SPRINT 1 PRIORITIES
+
+The priorities for this week are:
+
+### Priority 1 — Backend Foundation
+Establish the backend application, database, architecture, core entities and initial APIs.
+
+### Priority 2 — Development Infrastructure
+Set up repositories, environments, project structure, collaboration workflow and configuration.
+
+### Priority 3 — Frontend Foundation
+Set up the frontend application, routing, shared components and initial screens.
+
+### Priority 4 — AI Foundation
+Establish the AI development environment, dataset pipeline and technical implementation plan.
+
+### Priority 5 — Integration
+Ensure the frontend, backend and AI workstreams are aligned and can eventually communicate with each other.
+
+---
+
+# 3. TEAM TASK BREAKDOWN
+
+## TEAM MEMBER 1 — BACKEND & SYSTEM ARCHITECTURE
+
+### Main Responsibility This Week
+
+Establish the backend foundation that the rest of the system will depend on.
+
+This member should be given priority to complete the backend infrastructure and core system setup.
+
+## TASK 1 — BACKEND PROJECT SETUP
+
+- Create the backend project.
+- Establish the folder structure.
+- Configure the development environment.
+- Install dependencies.
+- Configure environment variables.
+- Establish configuration management.
+- Set up development and testing environments.
+- Establish API versioning.
+- Configure logging.
+- Configure error handling.
+- Create the initial health-check endpoint.
+
+### Deliverable
+
+A backend application that runs locally and has a structured, maintainable architecture.
+
+---
+
+## TASK 2 — DATABASE SETUP
+
+Set up the database and establish the initial data model.
+
+### Initial Entities to Create
+
+#### User
+Stores user information and authentication-related data.
+
+#### Role
+Defines the user's role within the system.
+
+#### Agency
+Stores authority or organisation information.
+
+#### Team
+Stores teams operating within agencies.
+
+#### Agency Membership
+Connects users to agencies and teams.
+
+#### Report
+Stores road infrastructure reports.
+
+#### Report Category
+Stores the categories of issues that can be reported.
+
+#### Report Media
+Stores information about images and other evidence associated with reports.
+
+#### Status History
+Stores report status changes.
+
+#### Audit Log
+Records important system actions.
+
+### Tasks
+
+- Create database.
+- Establish database connection.
+- Define entities.
+- Define relationships.
+- Establish primary keys.
+- Establish foreign keys.
+- Define constraints.
+- Create migrations.
+- Create initial seed data.
+- Test database operations.
+
+### Deliverable
+
+Initial database schema, migrations and working database connection.
+
+---
+
+## TASK 3 — AUTHENTICATION FOUNDATION
+
+Establish the authentication architecture.
+
+### Tasks
+
+- Define user authentication approach.
+- Implement initial user model.
+- Implement password security.
+- Implement login functionality.
+- Implement authentication tokens or sessions.
+- Establish authentication middleware.
+- Implement protected endpoints.
+- Begin role-based access control.
+- Establish permission structure.
+
+### Initial Roles
+
+- Citizen.
+- Authority officer.
+- Supervisor.
+- Administrator.
+
+More detailed roles can be added as the operational workflow develops.
+
+### Deliverable
+
+The system can authenticate users and protect backend endpoints.
+
+---
+
+## TASK 4 — API FOUNDATION
+
+Establish the initial API structure.
+
+### Tasks
+
+- Define endpoint naming conventions.
+- Establish request structures.
+- Establish response structures.
+- Establish error response format.
+- Implement API documentation.
+- Implement health endpoint.
+- Implement initial user endpoints.
+- Implement initial report endpoints.
+- Establish validation standards.
+
+### Deliverable
+
+Initial documented API structure that frontend developers can begin integrating with.
+
+---
+
+## TASK 5 — REPORT DATA STRUCTURE
+
+Prepare the backend for report creation.
+
+The report model should accommodate:
+
+- Report ID.
+- Report reference.
+- Reporter.
+- Category.
+- Description.
+- Latitude.
+- Longitude.
+- Location details.
+- Status.
+- Submission date.
+- Updated date.
+- Media.
+- Assigned agency.
+- Assigned team.
+- Assigned officer.
+- Priority.
+
+Not all fields need to be populated during initial submission, but the model should support the broader report lifecycle.
+
+### Deliverable
+
+Report model and initial report-related database structure.
+
+---
+
+## TASK 6 — INITIAL REPORT API
+
+Begin implementation of the report creation endpoint.
+
+The initial endpoint should be capable of accepting the basic report information.
+
+At minimum, begin supporting:
+
+- Category.
+- Description.
+- Location.
+- Reporter.
+- Report creation.
+- Report reference.
+- Initial status.
+- Timestamp.
+
+Image uploads may be developed as part of the next implementation step, but the backend should establish the media handling architecture this week.
+
+### Deliverable
+
+A basic report can be created through the backend and stored in the database.
+
+---
+
+# TEAM MEMBER 1 — END-OF-WEEK TARGET
+
+By the end of the week:
+
+- Backend application is running.
+- Database is connected.
+- Initial schema is established.
+- Migrations work.
+- Authentication foundation exists.
+- Protected endpoints work.
+- API documentation exists.
+- Report model exists.
+- Basic report creation endpoint exists.
+- Backend is available for frontend integration.
+
+---
+
+# TEAM MEMBER 2 — FRONTEND DEVELOPMENT
+
+## Main Responsibility This Week
+
+Establish the frontend development environment and prepare the citizen and authority interfaces to connect to the backend.
+
+The frontend should not spend the entire week designing screens because UI/UX is already completed.
+
+The objective is to translate the approved designs into the actual application structure.
+
+---
+
+## TASK 1 — FRONTEND PROJECT SETUP
+
+- Create the frontend application.
+- Configure the selected framework.
+- Establish project structure.
+- Install required dependencies.
+- Configure environment variables.
+- Establish routing.
+- Establish shared layout.
+- Configure API communication.
+- Establish development standards.
+
+### Deliverable
+
+A functioning frontend development environment.
+
+---
+
+## TASK 2 — IMPLEMENT THE DESIGN SYSTEM
+
+Translate the completed UI/UX design into reusable frontend components.
+
+Implement:
+
+- Colours.
+- Typography.
+- Buttons.
+- Inputs.
+- Form fields.
+- Cards.
+- Navigation.
+- Modals.
+- Layouts.
+- Status indicators.
+- Loading components.
+- Error components.
+- Reusable interface elements.
+
+### Deliverable
+
+A reusable component system based on the approved UI/UX.
+
+---
+
+## TASK 3 — APPLICATION STRUCTURE
+
+Establish the frontend structure for the different user groups.
+
+### Citizen Application
+
+Prepare:
+
+- Home.
+- Report issue.
+- Report history.
+- Report details.
+- Tracking.
+- Notifications.
+- Profile.
+
+### Authority Application
+
+Prepare:
+
+- Login.
+- Dashboard.
+- Report inbox.
+- Report details.
+- Map.
+- Assignments.
+- Inspections.
+- Maintenance.
+
+### Administration
+
+Prepare the initial structure for:
+
+- User management.
+- Agency management.
+- Team management.
+- System settings.
+
+Not every screen needs to be fully functional this week. The structure should be established so development can proceed efficiently.
+
+---
+
+## TASK 4 — ROUTING & NAVIGATION
+
+- Establish frontend routing.
+- Create navigation.
+- Establish citizen navigation.
+- Establish authority navigation.
+- Establish protected route structure.
+- Establish role-based navigation.
+- Prepare login/logout flow.
+- Implement basic route handling.
+
+### Deliverable
+
+Users can navigate the initial application structure.
+
+---
+
+## TASK 5 — API INTEGRATION FOUNDATION
+
+- Establish API client.
+- Configure backend URL.
+- Establish request handling.
+- Establish response handling.
+- Handle API errors.
+- Handle loading states.
+- Handle authentication headers/tokens.
+- Test connection to backend health endpoint.
+
+### Deliverable
+
+Frontend can communicate with backend.
+
+---
+
+## TASK 6 — INITIAL REPORT SUBMISSION INTERFACE
+
+Begin implementing the citizen reporting interface.
+
+Implement:
+
+- Report category selection.
+- Description field.
+- Form structure.
+- Input validation.
+- Submission button.
+- Loading state.
+- Error state.
+- Success state.
+
+The frontend should work against the agreed API contract, even if some backend functionality is still being completed.
+
+### Deliverable
+
+Initial report submission interface ready for integration.
+
+---
+
+# TEAM MEMBER 2 — END-OF-WEEK TARGET
+
+By the end of the week:
+
+- Frontend application runs.
+- Project structure is established.
+- Routing works.
+- Design system is implemented.
+- Citizen application shell exists.
+- Authority dashboard shell exists.
+- API client exists.
+- Frontend connects to backend.
+- Initial report form is implemented.
+- UI is prepared for backend integration.
+
+---
+
+# TEAM MEMBER 3 — AI/ML DEVELOPMENT & TECHNICAL INTEGRATION
+
+## Main Responsibility This Week
+
+Establish the AI foundation for RoadWatch and begin the actual AI technical work.
+
+AI development should not be limited to researching possible models. The member should prepare the data pipeline and development environment and begin experiments where possible.
+
+---
+
+## TASK 1 — AI PROJECT SETUP
+
+- Establish AI project structure.
+- Configure Python environment.
+- Install necessary dependencies.
+- Establish notebook or experiment structure.
+- Organise dataset storage.
+- Organise model storage.
+- Establish documentation.
+- Establish experiment tracking.
+
+### Deliverable
+
+AI development environment ready.
+
+---
+
+## TASK 2 — DATASET PREPARATION
+
+Complete the practical dataset preparation work.
+
+- Obtain the selected datasets.
+- Review licensing.
+- Inspect images.
+- Inspect annotations.
+- Identify image formats.
+- Identify annotation formats.
+- Analyse classes.
+- Analyse class imbalance.
+- Identify corrupted files.
+- Identify duplicates.
+- Prepare preprocessing.
+- Establish training/validation/test structure.
+
+### Deliverable
+
+Dataset prepared and documented for model development.
+
+---
+
+## TASK 3 — BASELINE AI IMPLEMENTATION
+
+Begin the first baseline experiment based on the agreed AI task.
+
+### Tasks
+
+- Select initial model.
+- Establish training configuration.
+- Prepare data loader.
+- Implement preprocessing.
+- Run baseline experiment.
+- Record metrics.
+- Save model.
+- Record results.
+- Identify weaknesses.
+
+If the dataset and environment are ready, training should begin this week.
+
+### Deliverable
+
+Initial baseline model or completed baseline training pipeline.
+
+---
+
+## TASK 4 — AI INPUT/OUTPUT CONTRACT
+
+Define how AI will communicate with the backend.
+
+Establish:
+
+### AI Input
+
+- Image.
+- Report reference or identifier.
+- Processing task.
+- Optional relevant metadata.
+
+### AI Output
+
+- Processing status.
+- Predicted category.
+- Confidence.
+- Detection results where applicable.
+- Model version.
+- Processing time.
+- Error information.
+- Uncertainty/abstention indicator.
+
+The AI developer and backend developer must agree on this contract.
+
+### Deliverable
+
+Documented AI/backend integration contract.
+
+---
+
+## TASK 5 — AI SERVICE STRUCTURE
+
+Begin preparing the AI inference service.
+
+Tasks:
+
+- Establish inference module.
+- Establish model loading.
+- Establish preprocessing.
+- Establish prediction structure.
+- Establish error handling.
+- Prepare service/API structure.
+- Establish model version management.
+
+The actual production integration can be completed in a later sprint.
+
+### Deliverable
+
+Initial AI inference structure.
+
+---
+
+## TASK 6 — TECHNICAL RESEARCH & DOCUMENTATION
+
+Document:
+
+- Dataset sources.
+- Dataset licences.
+- Dataset limitations.
+- Model choice.
+- Model architecture.
+- Metrics.
+- Experiment results.
+- Known limitations.
+- AI integration requirements.
+
+### Deliverable
+
+AI technical progress report.
+
+---
+
+# TEAM MEMBER 3 — END-OF-WEEK TARGET
+
+By the end of the week:
+
+- AI environment is running.
+- Dataset is available and inspected.
+- Data preparation structure exists.
+- Baseline model/pipeline is initiated.
+- Initial experiment is documented.
+- AI input/output contract is agreed.
+- Inference service structure is established.
+- AI progress is documented.
+
+---
+
+# 4. SHARED TEAM TASKS
+
+Certain tasks must be completed together because they affect all three workstreams.
+
+## TASK 1 — CONFIRM TECHNICAL CONTRACTS
+
+Backend and frontend must agree on:
+
+- Report request structure.
+- Report response structure.
+- Report identifiers.
+- Statuses.
+- Error handling.
+- API endpoints.
+
+Backend and AI must agree on:
+
+- AI input.
+- AI output.
+- Processing status.
+- Error handling.
+- Model version.
+- Prediction storage.
+
+## TASK 2 — GITHUB WORKFLOW
+
+All team members must:
+
+- Clone and run the project.
+- Understand the repository structure.
+- Use branches.
+- Commit changes.
+- Create pull requests or agreed review mechanisms.
+- Avoid directly overwriting each other's work.
+- Keep code organised.
+- Document important changes.
+
+## TASK 3 — DAILY CHECK-IN
+
+A brief daily check-in should cover:
+
+1. What did I complete?
+2. What am I working on today?
+3. What is blocking me?
+4. Does another team member need my output?
+
+## TASK 4 — INTEGRATION
+
+The team should not wait until Friday to integrate.
+
+Integration should begin as soon as the first components are available.
+
+---
+
+# 5. DAY-BY-DAY EXECUTION PLAN
+
+## DAY 1 — PROJECT SETUP & ALIGNMENT
+
+### Backend
+
+- Establish backend repository.
+- Set up framework.
+- Establish project structure.
+- Configure environment.
+- Set up database.
+- Establish initial architecture.
+
+### Frontend
+
+- Set up frontend repository.
+- Configure framework.
+- Establish project structure.
+- Configure routing.
+- Implement application shell.
+
+### AI
+
+- Set up AI repository/environment.
+- Establish project structure.
+- Confirm dataset access.
+- Begin dataset inspection.
+
+### Shared
+
+- Confirm GitHub workflow.
+- Confirm task owners.
+- Confirm API contract direction.
+- Confirm development standards.
+
+### End-of-Day Deliverable
+
+All development environments established and running.
+
+---
+
+## DAY 2 — DATABASE & APPLICATION STRUCTURE
+
+### Backend
+
+- Create initial database models.
+- Define relationships.
+- Create migrations.
+- Establish authentication architecture.
+- Begin role structure.
+
+### Frontend
+
+- Implement design system.
+- Establish navigation.
+- Implement citizen shell.
+- Implement authority shell.
+
+### AI
+
+- Inspect dataset.
+- Review annotations.
+- Analyse classes.
+- Prepare data pipeline.
+
+### End-of-Day Deliverable
+
+Initial database structure and application interfaces established.
+
+---
+
+## DAY 3 — CORE IMPLEMENTATION
+
+### Backend
+
+- Implement authentication foundation.
+- Implement health endpoint.
+- Implement initial API structure.
+- Implement report model.
+- Begin report creation endpoint.
+
+### Frontend
+
+- Implement initial report form.
+- Implement input validation.
+- Implement loading/error/success states.
+- Establish API client.
+
+### AI
+
+- Prepare dataset.
+- Establish preprocessing.
+- Begin baseline pipeline.
+
+### End-of-Day Deliverable
+
+Frontend and backend can begin communicating, and the first report creation functionality is being implemented.
+
+---
+
+## DAY 4 — INTEGRATION
+
+### Backend
+
+- Complete basic report endpoint.
+- Test database persistence.
+- Implement initial report reference.
+- Implement initial validation.
+
+### Frontend
+
+- Connect report form to backend.
+- Submit report data.
+- Handle backend responses.
+- Display success/error states.
+
+### AI
+
+- Begin baseline experiment.
+- Document results.
+- Establish inference contract.
+
+### End-of-Day Deliverable
+
+Frontend can submit a report to the backend, and the report can be stored.
+
+---
+
+## DAY 5 — TESTING, REVIEW & SPRINT COMPLETION
+
+### Backend
+
+- Test endpoints.
+- Test database.
+- Review code.
+- Fix issues.
+- Document APIs.
+
+### Frontend
+
+- Test submission flow.
+- Test validation.
+- Test error handling.
+- Fix integration issues.
+
+### AI
+
+- Review dataset preparation.
+- Review baseline progress.
+- Document findings.
+- Identify next AI tasks.
+
+### Shared
+
+- Demonstrate work.
+- Review deliverables.
+- Identify blockers.
+- Record incomplete tasks.
+- Plan the following sprint.
+
+### End-of-Week Deliverable
+
+A working technical foundation and an initial integrated report submission flow.
+
+---
+
+# 6. SPRINT 1 TASK BOARD
+
+## BACKEND
+
+- [ ] Create backend application.
+- [ ] Configure development environment.
+- [ ] Establish project structure.
+- [ ] Connect database.
+- [ ] Create initial schema.
+- [ ] Create migrations.
+- [ ] Implement authentication foundation.
+- [ ] Implement roles.
+- [ ] Implement health endpoint.
+- [ ] Establish API documentation.
+- [ ] Create report model.
+- [ ] Create report endpoint.
+- [ ] Generate report reference.
+- [ ] Validate requests.
+- [ ] Test database persistence.
+
+## FRONTEND
+
+- [ ] Create frontend application.
+- [ ] Configure development environment.
+- [ ] Establish project structure.
+- [ ] Configure routing.
+- [ ] Implement design system.
+- [ ] Create citizen application shell.
+- [ ] Create authority application shell.
+- [ ] Establish API client.
+- [ ] Connect to backend.
+- [ ] Implement report form.
+- [ ] Implement validation.
+- [ ] Implement submission states.
+- [ ] Test integration.
+
+## AI/ML
+
+- [ ] Establish AI environment.
+- [ ] Establish project structure.
+- [ ] Obtain dataset.
+- [ ] Verify licensing.
+- [ ] Inspect images.
+- [ ] Inspect annotations.
+- [ ] Analyse class distribution.
+- [ ] Prepare data.
+- [ ] Establish training pipeline.
+- [ ] Begin baseline experiment.
+- [ ] Document results.
+- [ ] Define AI/backend contract.
+- [ ] Establish inference structure.
+
+## SHARED
+
+- [ ] Confirm GitHub workflow.
+- [ ] Confirm API contracts.
+- [ ] Agree on integration approach.
+- [ ] Review daily progress.
+- [ ] Integrate frontend/backend.
+- [ ] Conduct sprint demonstration.
+- [ ] Review blockers.
+- [ ] Prepare Sprint 2 backlog.
+
+---
+
+# 7. WHAT MUST BE WORKING BY THE END OF THIS WEEK?
+
+The team should aim to achieve the following demonstration:
+
+### Demonstration 1 — System Foundation
+
+Show the frontend, backend and database running.
+
+### Demonstration 2 — Backend
+
+Show the backend health endpoint and initial API documentation.
+
+### Demonstration 3 — Database
+
+Show that the initial database structure exists and migrations work.
+
+### Demonstration 4 — Report Submission
+
+Submit basic report information through the frontend and demonstrate that it reaches the backend and is saved in the database.
+
+### Demonstration 5 — AI
+
+Show the AI environment, dataset preparation and baseline progress.
+
+---
+
+# 8. SPRINT 1 SUCCESS CRITERIA
+
+Sprint 1 will be considered successful if:
+
+- The development environment is established.
+- All team members can run the project.
+- The backend is structured and running.
+- The database is connected.
+- Initial database models are created.
+- Authentication foundation is established.
+- API contracts are documented.
+- The frontend is structured and running.
+- The frontend can communicate with the backend.
+- The report creation functionality has begun and preferably works end-to-end at a basic level.
+- The AI development environment is ready.
+- Dataset preparation has begun.
+- Baseline AI development has begun.
+- Team responsibilities are clear.
+- Work is committed to the shared repository.
+
+---
+
+# 9. SPRINT 2 — WHAT FOLLOWS
+
+After Sprint 1, the next sprint should focus on completing the citizen report submission functionality.
+
+The likely priorities will be:
+
+### Backend
+
+- Complete report creation.
+- Complete image upload.
+- Secure media storage.
+- GPS/location handling.
+- Validation.
+- Duplicate submission protection.
+- Report retrieval.
+
+### Frontend
+
+- Complete report submission.
+- Integrate image upload.
+- Implement GPS.
+- Implement manual map pin.
+- Improve validation.
+- Implement confirmation.
+- Display report reference.
+
+### AI
+
+- Continue baseline model training.
+- Complete initial evaluation.
+- Improve preprocessing.
+- Begin inference testing.
+- Document model limitations.
+
+### Integration
+
+Complete the end-to-end reporting journey.
+
+---
+
+# FINAL NOTE TO THE TEAM
+
+This first sprint is about laying a strong foundation.
+
+We should not rush to develop multiple disconnected features. The backend, database, authentication, API contracts and frontend integration are the foundation of everything that follows.
+
+At the same time, AI development should begin immediately so that it progresses in parallel with the core system instead of being postponed until the platform is nearly complete.
+
+By the end of this week, we should have actual working code, a functioning development environment, a connected frontend and backend, an initial database and visible progress on the AI component.
+
+**The goal is to move from planning to actual implementation and establish a development rhythm that will carry us through the remaining phases.**
+
+*Nevara — RoadWatch Sprint 1*
+
