@@ -4,10 +4,6 @@ from fastapi import Header, HTTPException, status
 
 from app.core.config import get_settings
 
-# Placeholder from .env.example — treat it the same as "unconfigured" so a
-# copied-verbatim .env doesn't look secured when it isn't.
-_PLACEHOLDER_KEYS = {"", "change-this-in-production"}
-
 
 async def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")):
     """
