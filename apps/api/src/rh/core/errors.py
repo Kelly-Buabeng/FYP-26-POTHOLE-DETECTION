@@ -97,6 +97,22 @@ class ValidationAppError(AppError):
     message = "Request validation failed."
 
 
+class PayloadTooLargeError(AppError):
+    """413 - the request (or a declared upload) is larger than allowed."""
+
+    status_code = 413
+    code = "PAYLOAD_TOO_LARGE"
+    message = "Payload too large."
+
+
+class UnsupportedMediaTypeError(AppError):
+    """415 - the content type (of the body or of a declared upload) is not accepted."""
+
+    status_code = 415
+    code = "UNSUPPORTED_MEDIA_TYPE"
+    message = "Unsupported media type."
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "SERVICE_UNAVAILABLE"

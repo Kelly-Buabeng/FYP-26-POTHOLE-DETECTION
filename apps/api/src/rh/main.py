@@ -75,6 +75,12 @@ switch on `code`, never on `message`.
 
 OPENAPI_TAGS = [
     {"name": "health", "description": "Liveness and readiness probes."},
+    {"name": "report-categories", "description": "Hazard categories and subtypes (public)."},
+    {
+        "name": "reports",
+        "description": "Submit, track and list road hazard reports. See docs/api/REPORTS.md.",
+    },
+    {"name": "media", "description": "Photo uploads for reports (presigned upload URLs)."},
 ]
 
 

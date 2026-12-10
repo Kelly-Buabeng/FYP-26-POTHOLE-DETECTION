@@ -16,11 +16,16 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable
 from decimal import Decimal
+from pathlib import Path
 
+from fastapi import FastAPI
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rh.core.security import create_access_token, hash_password
+from rh.modules.agencies.models import Agency, AgencyMembership, AgencyType
+from rh.modules.media.models import ReportMedia, UploadStatus
+from rh.modules.media.storage import LocalStorageBackend, get_storage
 from rh.modules.reports.models import Report, ReportCategory
 from rh.modules.users.models import Role, User
 from rh.seed import seed_rbac
@@ -123,3 +128,66 @@ async def create_report(
     session.add(report)
     await session.flush()
     return report
+
+
+# --------------------------------------------------------------------------- reports / media
+
+#: Smallest byte strings that pass the upload magic-byte check.
+JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 60 + b"\xff\xd9"
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+
+
+def use_local_storage(app: FastAPI, root: Path) -> LocalStorageBackend:
+    """Make ``app`` store uploads under ``root`` (e.g. pytest's ``tmp_path``)."""
+    backend = LocalStorageBackend(root, upload_path_template="/api/v1/uploads/{media_id}/content")
+    app.dependency_overrides[get_storage] = lambda: backend
+    return backend
+
+
+async def create_agency(
+    session: AsyncSession, *, code: str | None = None, is_active: bool = True
+) -> Agency:
+    """Create (flush) an agency."""
+    agency = Agency(
+        name="Test agency",
+        code=code or f"AG-{uuid.uuid4().hex[:8].upper()}",
+        agency_type=AgencyType.MMDA,
+        is_active=is_active,
+    )
+    session.add(agency)
+    await session.flush()
+    return agency
+
+
+async def add_membership(
+    session: AsyncSession, user: User, agency: Agency, *, is_active: bool = True
+) -> AgencyMembership:
+    """Make ``user`` a member of ``agency`` (flush)."""
+    membership = AgencyMembership(user_id=user.id, agency_id=agency.id, is_active=is_active)
+    session.add(membership)
+    await session.flush()
+    return membership
+
+
+async def create_media(
+    session: AsyncSession,
+    *,
+    uploaded_by: User | None,
+    upload_status: str = "uploaded",
+    content_type: str = "image/jpeg",
+    report: Report | None = None,
+) -> ReportMedia:
+    """Create (flush) a ``report_media`` row without touching storage."""
+    media_id = uuid.uuid4()
+    media = ReportMedia(
+        id=media_id,
+        uploaded_by_id=uploaded_by.id if uploaded_by else None,
+        storage_key=f"reports/test/{media_id}.jpg",
+        content_type=content_type,
+        size_bytes=len(JPEG_BYTES),
+        upload_status=UploadStatus(upload_status),
+        report_id=report.id if report else None,
+    )
+    session.add(media)
+    await session.flush()
+    return media
