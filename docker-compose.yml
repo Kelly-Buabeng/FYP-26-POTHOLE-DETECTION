@@ -1,6 +1,9 @@
 # Local development stack: PostGIS + RoadWatch API.
 #   docker compose up --build        -> API on http://localhost:8000 (docs at /docs)
-# Not for production: credentials below are development-only.
+# DEVELOPMENT ONLY - never deploy this file: the database password and JWT secret below
+# are public, and ports are published on 127.0.0.1 only so other machines on the network
+# cannot reach them. Production: secrets from a secrets manager, ENVIRONMENT=production,
+# TRUSTED_HOSTS / PUBLIC_BASE_URL / CORS_ORIGINS set (docs/security/SECURITY_REVIEW.md).
 name: roadwatch
 
 services:
@@ -11,7 +14,7 @@ services:
       POSTGRES_PASSWORD: roadwatch
       POSTGRES_DB: roadwatch
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -37,9 +40,11 @@ services:
       JWT_SECRET_KEY: dev-only-compose-secret-change-me-0123456789
     command: >
       sh -c "alembic upgrade head &&
-             uvicorn rh.main:app --host 0.0.0.0 --port 8000 --no-access-log"
+             uvicorn rh.main:app --host 0.0.0.0 --port 8000 --no-access-log --no-server-header"
     ports:
-      - "8000:8000"
+      # To test from a phone on the same (trusted) Wi-Fi, use "8000:8000" temporarily:
+      # anyone who can reach it can forge tokens with the public dev JWT secret.
+      - "127.0.0.1:8000:8000"
     healthcheck:
       test:
         - CMD

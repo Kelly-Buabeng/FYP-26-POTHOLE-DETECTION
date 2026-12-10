@@ -23,4 +23,7 @@ USER app
 EXPOSE 8000
 
 # Production default. docker-compose overrides this to run migrations first.
-CMD ["uvicorn", "rh.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-access-log"]
+# --proxy-headers trusts X-Forwarded-For/-Proto only from FORWARDED_ALLOW_IPS (uvicorn
+# default 127.0.0.1): set it to the reverse proxy's address so rate limits see real
+# client IPs. Secrets are injected at runtime (never baked into the image).
+CMD ["uvicorn", "rh.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-access-log", "--no-server-header"]
