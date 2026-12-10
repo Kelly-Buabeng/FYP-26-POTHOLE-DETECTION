@@ -19,7 +19,8 @@ Errors (standard envelope):
 
 * 401 ``NOT_AUTHENTICATED`` - no ``Authorization: Bearer`` header.
 * 401 ``INVALID_TOKEN`` / ``TOKEN_EXPIRED`` - from ``decode_token`` (also for an
-  unknown user id in ``sub``).
+  unknown user id in ``sub``, or a token revoked by a password change / deactivation:
+  its ``ver`` claim differs from ``users.token_version``).
 * 403 ``ACCOUNT_DISABLED`` - the user exists but ``is_active`` is false.
 * 403 ``INSUFFICIENT_PERMISSIONS`` - from ``require_roles`` / ``require_permissions``.
 """
@@ -66,6 +67,10 @@ async def load_user_from_token(session: AsyncSession, token: str) -> User:
         raise UnauthorizedError("Invalid token.", code="INVALID_TOKEN")
     if not user.is_active:
         raise ForbiddenError("This account has been disabled.", code="ACCOUNT_DISABLED")
+    # Tokens issued before a password change / deactivation carry an older version.
+    # (Tokens without the claim predate token versions and count as version 0.)
+    if claims.get("ver", 0) != user.token_version:
+        raise UnauthorizedError("Token has been revoked.", code="INVALID_TOKEN")
     return user
 
 

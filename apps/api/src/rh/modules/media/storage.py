@@ -82,6 +82,10 @@ class StorageBackend(Protocol):
         """Delete ``key`` (no error if it does not exist)."""
         ...
 
+    async def read_prefix(self, key: str, length: int) -> bytes:
+        """The first ``length`` bytes of ``key`` (for magic-byte checks)."""
+        ...
+
 
 def _expiry(expires_in: int) -> datetime:
     return datetime.now(UTC) + timedelta(seconds=expires_in)
@@ -161,6 +165,15 @@ class LocalStorageBackend:
     async def delete(self, key: str) -> None:
         path = self.path_for(key)
         await asyncio.to_thread(path.unlink, missing_ok=True)
+
+    async def read_prefix(self, key: str, length: int) -> bytes:
+        path = self.path_for(key)
+
+        def _read() -> bytes:
+            with path.open("rb") as handle:
+                return handle.read(length)
+
+        return await asyncio.to_thread(_read)
 
 
 # ----------------------------------------------------------------------------- S3
@@ -244,6 +257,19 @@ class S3StorageBackend:
 
     async def delete(self, key: str) -> None:
         await asyncio.to_thread(self.client.delete_object, Bucket=self.bucket, Key=key)
+
+    async def read_prefix(self, key: str, length: int) -> bytes:
+        def _get() -> bytes:
+            response = self.client.get_object(
+                Bucket=self.bucket, Key=key, Range=f"bytes=0-{length - 1}"
+            )
+            body = response["Body"]
+            try:
+                return bytes(body.read(length))
+            finally:
+                body.close()
+
+        return await asyncio.to_thread(_get)
 
 
 # ----------------------------------------------------------------------------- dependency

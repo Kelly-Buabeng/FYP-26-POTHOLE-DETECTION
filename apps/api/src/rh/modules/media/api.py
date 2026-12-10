@@ -20,6 +20,7 @@ from fastapi import status as http_status
 from rh.core.config import Settings, get_settings
 from rh.core.db import SessionDep
 from rh.core.errors import NotFoundError, PayloadTooLargeError
+from rh.core.ratelimit import RateLimiterDep, enforce
 from rh.core.schemas import ErrorResponse
 from rh.modules.auth.dependencies import CurrentUser, require_permissions
 from rh.modules.media import service
@@ -48,15 +49,16 @@ def _err(description: str) -> dict[str, object]:
         403: _err("Missing `reports:create`."),
         413: _err("`FILE_TOO_LARGE`."),
         415: _err("`UNSUPPORTED_MEDIA_TYPE`."),
+        429: _err("`RATE_LIMITED` (`RATE_LIMIT_UPLOADS_USER`) - see `Retry-After`."),
     },
 )
 async def create_upload(
     data: UploadCreate,
-    request: Request,
     user: ReporterUser,
     session: SessionDep,
     storage: StorageDep,
     settings: SettingsDep,
+    limiter: RateLimiterDep,
 ) -> UploadOut:
     """Creates a pending media item and returns where to upload the file.
 
@@ -65,12 +67,15 @@ async def create_upload(
     for S3 storage, call `POST /uploads/{media_id}/complete`. Pass `media_id` in
     `media_ids` when creating the report.
     """
+    await enforce(limiter, "uploads:user", str(user.id), settings.rate_limit_uploads_user)
     media, target = await service.create_upload(
         session, user_id=user.id, data=data, storage=storage, settings=settings
     )
     url = target.url
     if url.startswith("/"):
-        url = str(request.base_url).rstrip("/") + url
+        # Never derive it from the request's Host header: the client sends the file and
+        # its bearer token to this URL (RW-SEC-05).
+        url = settings.public_base_url + url
     return UploadOut(
         media_id=media.id,
         upload_status=media.upload_status,
@@ -143,6 +148,7 @@ async def upload_content(
         404: _err("`MEDIA_NOT_FOUND`."),
         409: _err("`UPLOAD_NOT_RECEIVED`: nothing has been uploaded to the URL yet."),
         413: _err("`FILE_TOO_LARGE`: the stored file exceeds the declared size."),
+        415: _err("`UNSUPPORTED_MEDIA_TYPE`: the stored file is not the declared image type."),
     },
 )
 async def complete_upload(
@@ -152,7 +158,9 @@ async def complete_upload(
     storage: StorageDep,
     settings: SettingsDep,
 ) -> MediaOut:
-    """Checks the file is in storage and marks the media `uploaded` (idempotent)."""
+    """Checks the file is in storage (size and image magic bytes) and marks the media
+    `uploaded` (idempotent). A file that fails the checks is deleted and the media
+    becomes `rejected`."""
     media = await service.get_own_media(session, media_id, user.id, for_update=True)
     media = await service.complete_upload(session, media=media, storage=storage, settings=settings)
     return await service.media_out(media, storage, settings)

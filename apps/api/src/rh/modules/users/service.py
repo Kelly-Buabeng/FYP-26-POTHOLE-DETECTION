@@ -22,7 +22,7 @@ from rh.core.errors import ConflictError, NotFoundError, ValidationAppError
 from rh.core.security import hash_password, verify_password
 from rh.modules.agencies.models import Agency, AgencyMembership, Team
 from rh.modules.audit.service import record_audit
-from rh.modules.auth.tokens import revoke_all_refresh_tokens
+from rh.modules.auth.tokens import invalidate_access_tokens, revoke_all_refresh_tokens
 from rh.modules.users.models import Role, User
 from rh.modules.users.rbac import RoleCode
 from rh.modules.users.schemas import (
@@ -274,7 +274,8 @@ async def update_me(session: AsyncSession, user: User, data: UserSelfUpdate) -> 
 async def change_password(
     session: AsyncSession, user: User, data: PasswordChange, request: Request | None = None
 ) -> None:
-    """Change the password (current one required) and revoke every refresh token.
+    """Change the password (current one required); revoke every refresh token and
+    invalidate every access token (the caller must sign in again).
 
     422 ``INVALID_CURRENT_PASSWORD`` when the current password is wrong or the account
     has none (OTP-only), 422 ``PASSWORD_UNCHANGED`` when the new one equals it.
@@ -292,6 +293,7 @@ async def change_password(
             details=[{"field": "body.new_password", "message": "Same as the current password."}],
         )
     user.password_hash = hash_password(data.new_password)
+    invalidate_access_tokens(user)  # including the one used for this request
     revoked = await revoke_all_refresh_tokens(session, user.id)
     await record_audit(
         session,
@@ -372,7 +374,10 @@ async def admin_update_user(
                 "You cannot deactivate your own account.", code="CANNOT_DEACTIVATE_SELF"
             )
         user.is_active = new_active
-        revoked = 0 if new_active else await revoke_all_refresh_tokens(session, user.id)
+        revoked = 0
+        if not new_active:
+            invalidate_access_tokens(user)  # stay invalid if the account is re-enabled
+            revoked = await revoke_all_refresh_tokens(session, user.id)
         await record_audit(
             session,
             action="user.status_changed",

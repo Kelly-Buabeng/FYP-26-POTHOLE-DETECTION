@@ -62,6 +62,9 @@ EXTENSIONS: dict[str, str] = {
     "image/webp": "webp",
 }
 
+#: Bytes read from stored objects for the magic-byte check.
+SNIFF_BYTES = 32
+
 #: Media in these states may be attached to a report.
 ATTACHABLE_STATUSES = frozenset(
     {UploadStatus.UPLOADED, UploadStatus.PROCESSING, UploadStatus.READY}
@@ -230,6 +233,14 @@ async def complete_upload(
             f"The uploaded file is larger than the declared {limit} bytes.",
             code="FILE_TOO_LARGE",
         )
+    declared = media.content_type or ""
+    if _sniff_image_type(await storage.read_prefix(media.storage_key, SNIFF_BYTES)) != declared:
+        # Same check as the local upload path (RW-SEC-11): never keep or serve a file
+        # whose content is not the declared image type.
+        await storage.delete(media.storage_key)
+        media.upload_status = UploadStatus.REJECTED
+        await session.commit()
+        raise UnsupportedMediaTypeError(f"The uploaded file is not a valid {declared} image.")
     media.size_bytes = size
     media.upload_status = UploadStatus.UPLOADED
     await session.commit()

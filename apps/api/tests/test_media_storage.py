@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import re
 import uuid
 from pathlib import Path
@@ -9,6 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import boto3
 import pytest
+from botocore.response import StreamingBody
 from botocore.stub import Stubber
 from fastapi import FastAPI
 from httpx import AsyncClient
@@ -137,6 +139,13 @@ async def test_api_upload_with_s3_backend(
     # Client PUT straight to S3 (not simulated), then confirms; head_object is stubbed.
     with Stubber(s3_client) as stub:
         stub.add_response("head_object", {"ContentLength": 2048}, {"Bucket": BUCKET, "Key": key})
+        # Magic-byte check of the stored object (RW-SEC-11).
+        webp = b"RIFF\x00\x08\x00\x00WEBPVP8 " + b"\x00" * 16
+        stub.add_response(
+            "get_object",
+            {"Body": StreamingBody(io.BytesIO(webp), len(webp))},
+            {"Bucket": BUCKET, "Key": key, "Range": "bytes=0-31"},
+        )
         done = await client.post(f"/api/v1/uploads/{media_id}/complete", headers=headers)
     assert done.status_code == 200, done.text
     assert done.json()["upload_status"] == "uploaded"

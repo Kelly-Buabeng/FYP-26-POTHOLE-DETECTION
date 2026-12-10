@@ -4,7 +4,7 @@ PY     := $(VENV)/bin/python
 BIN    := $(VENV)/bin
 PYTHON ?= python3.12
 
-.PHONY: help install run test lint format migrate makemigration downgrade check-migrations seed
+.PHONY: help install run test lint format migrate makemigration downgrade check-migrations seed security
 
 help:  ## List commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -29,6 +29,13 @@ lint:  ## Lint + format check (what CI runs)
 format:  ## Auto-fix lint issues and format
 	$(BIN)/ruff check --fix .
 	$(BIN)/ruff format .
+
+security:  ## Security checks: bandit (medium+), pip-audit, security regression tests
+	@test -x $(BIN)/bandit && test -x $(BIN)/pip-audit || \
+		(echo "install the scanners: uv pip install --python $(PY) bandit pip-audit" && exit 1)
+	$(BIN)/bandit -r src -ll -q
+	$(BIN)/pip-audit --skip-editable
+	$(BIN)/pytest -q tests/security
 
 migrate:  ## Apply all migrations to DATABASE_URL
 	$(BIN)/alembic upgrade head

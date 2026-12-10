@@ -4,11 +4,13 @@ Every function owns its transaction (commits) and writes audit rows in it. Faile
 attempts that must leave a trace (failed login, wrong OTP, token reuse) commit the
 audit row / attempt counter *before* raising.
 
+Abuse limits: per-IP / per-account request limits are enforced by the routes
+(``rh.core.ratelimit``); the per-phone OTP limits below are stored in the database
+(``otp_codes``), so they hold across processes and restarts.
+
 Not implemented yet (tracked in PLAN.md §9):
 
 * TODO(sprint-2): mandatory 2FA for staff - see :func:`_second_factor_required`.
-* TODO(sprint-2): per-IP / per-identifier rate limiting of login and OTP endpoints
-  (Redis); today only the per-phone OTP resend limit and attempt counter exist.
 """
 
 from __future__ import annotations
@@ -56,6 +58,32 @@ class AuthResult:
     user: User
     tokens: TokenPair
     is_new_user: bool = False
+
+
+def identifier_key(identifier: str) -> str:
+    """Canonical form of a login identifier, used as the per-account rate-limit key."""
+    identifier = identifier.strip()
+    try:
+        return normalize_phone(identifier) if identifier.startswith("+") else identifier.lower()
+    except ValueError:
+        return identifier.lower()
+
+
+def mask_identifier(identifier: str) -> str:
+    """Mask a login identifier for audit rows (PII minimisation; users sometimes type a
+    password into the identifier field). ``kwame@example.com`` -> ``k***@example.com``,
+    ``+233241234567`` -> ``+233******567``, anything else -> ``***``."""
+    identifier = identifier.strip()
+    if identifier.startswith("+"):
+        try:
+            return mask_phone(normalize_phone(identifier))
+        except ValueError:
+            return "***"
+    try:
+        local, domain = normalize_email(identifier).split("@", 1)
+    except ValueError:
+        return "***"
+    return f"{local[0]}***@{domain[:_MAX_AUDIT_IDENTIFIER]}"
 
 
 def _invalid_credentials() -> UnauthorizedError:
@@ -162,7 +190,7 @@ async def login(
             action="auth.login_failed",
             entity_type="user",
             entity_id=user.id if user else None,
-            details={"identifier": identifier[:_MAX_AUDIT_IDENTIFIER], "reason": reason},
+            details={"identifier": mask_identifier(identifier), "reason": reason},
             request=request,
         )
         await session.commit()
@@ -259,12 +287,31 @@ async def request_otp(session: AsyncSession, phone: str, sender: SmsSender) -> i
     """Send a new 6-digit login code to ``phone``; returns its lifetime in seconds.
 
     429 ``OTP_RATE_LIMITED`` (with ``Retry-After``) when a code was sent to this phone
-    less than ``OTP_RESEND_SECONDS`` ago. Earlier unused codes are invalidated.
-    The response does not reveal whether the phone already has an account.
+    less than ``OTP_RESEND_SECONDS`` ago, or ``OTP_MAX_SENDS_PER_WINDOW`` codes were
+    sent in the last ``OTP_WINDOW_SECONDS`` (SMS cost abuse). Earlier unused codes are
+    invalidated. The response does not reveal whether the phone already has an account.
     """
     settings = get_settings()
     now = await _db_now(session)
     purpose = OtpPurpose.LOGIN
+    window_start = now - timedelta(seconds=settings.otp_window_seconds)
+
+    sent_in_window, oldest_in_window = (
+        await session.execute(
+            select(func.count(OtpCode.id), func.min(OtpCode.created_at)).where(
+                OtpCode.phone == phone,
+                OtpCode.purpose == purpose,
+                OtpCode.created_at > window_start,
+            )
+        )
+    ).one()
+    if sent_in_window >= settings.otp_max_sends_per_window and oldest_in_window is not None:
+        wait = (oldest_in_window - window_start).total_seconds()
+        raise TooManyRequestsError(
+            "Too many codes were requested for this number. Please try again later.",
+            code="OTP_RATE_LIMITED",
+            retry_after=max(int(wait) + 1, 1),
+        )
 
     last_sent = await session.scalar(
         select(func.max(OtpCode.created_at)).where(
@@ -318,12 +365,25 @@ async def verify_otp(
 
     400 ``OTP_EXPIRED`` (no valid code: expired, used or never requested),
     400 ``OTP_INVALID`` (wrong code; ``details`` has the attempts left),
-    429 ``OTP_ATTEMPTS_EXCEEDED`` (``OTP_MAX_ATTEMPTS`` wrong codes - request a new one),
+    429 ``OTP_ATTEMPTS_EXCEEDED`` (``OTP_MAX_ATTEMPTS`` wrong codes - request a new one -
+    or ``OTP_MAX_FAILED_PER_WINDOW`` wrong codes for this phone across all its codes in
+    the last ``OTP_WINDOW_SECONDS``, so requesting new codes does not reset the budget),
     403 ``ACCOUNT_DISABLED``.
     """
     settings = get_settings()
     now = await _db_now(session)
     purpose = OtpPurpose.LOGIN
+    window_start = now - timedelta(seconds=settings.otp_window_seconds)
+
+    failed_in_window = await session.scalar(
+        select(func.coalesce(func.sum(OtpCode.attempts), 0)).where(
+            OtpCode.phone == phone,
+            OtpCode.purpose == purpose,
+            OtpCode.created_at > window_start,
+        )
+    )
+    if int(failed_in_window or 0) >= settings.otp_max_failed_per_window:
+        raise _attempts_exceeded()
     otp = await session.scalar(
         select(OtpCode)
         .where(
@@ -344,7 +404,10 @@ async def verify_otp(
 
     if not otp_codes.verify_code(phone, purpose.value, code, otp.code_hash):
         otp.attempts += 1
-        remaining = settings.otp_max_attempts - otp.attempts
+        remaining = min(
+            settings.otp_max_attempts - otp.attempts,
+            settings.otp_max_failed_per_window - int(failed_in_window or 0) - 1,
+        )
         await session.commit()
         if remaining <= 0:
             raise _attempts_exceeded()

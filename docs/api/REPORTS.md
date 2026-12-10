@@ -115,7 +115,8 @@ Then upload the raw file bytes: `PUT upload.url` with exactly `upload.headers`, 
 * **S3 storage (staging/production):** the URL is a presigned object-storage URL; do *not*
   send the `Authorization` header to it. Afterwards call `POST /uploads/{media_id}/complete`.
 * **Local storage (development):** the URL is the API's own
-  `PUT /api/v1/uploads/{media_id}/content`; send your `Authorization: Bearer` header too.
+  `PUT /api/v1/uploads/{media_id}/content` on `PUBLIC_BASE_URL` (never derived from the
+  request's `Host` header); send your `Authorization: Bearer` header too.
   The upload is complete when it returns 200 (calling `complete` afterwards is harmless).
 
 A client supports both by PUTting to `upload.url` (adding `Authorization` only when the
@@ -129,8 +130,10 @@ with a [media object](#media-object). Returns 404 when the server uses S3 storag
 
 ### `POST /uploads/{media_id}/complete` - owner
 
-Checks the file is in storage and marks it `uploaded`. Idempotent. Returns `200` with a
-[media object](#media-object).
+Checks the file is in storage, not larger than declared, and really a file of the
+declared type (magic bytes), then marks it `uploaded`. Idempotent. Returns `200` with a
+[media object](#media-object). A file that fails a check is deleted and the media becomes
+`rejected` (`413 FILE_TOO_LARGE` / `415 UNSUPPORTED_MEDIA_TYPE`); register a new upload.
 
 ### `POST /reports` - requires `reports:create`
 
@@ -291,10 +294,12 @@ All errors use the standard envelope `{"error": {"code", "message", "details", "
 | 422 | `PHOTO_REQUIRED` | Only when `REPORTS_REQUIRE_PHOTO=true` and the category requires a photo |
 | 422 | `EMPTY_FILE` | `PUT .../content` with an empty body |
 | 422 | `INVALID_BBOX` | Malformed `bbox` |
+| 429 | `RATE_LIMITED` | `POST /reports` (default 20/hour per user) or `POST /uploads` (60/hour per user); wait `Retry-After` seconds |
 
 ## Not in Sprint 1
 
-Rate limits (PLAN.md §8), GPS-accuracy policy, report editing / status change / assignment
+Per-IP report limits and trust-score-based limits (PLAN.md §8; per-user limits exist),
+GPS-accuracy policy, report editing / status change / assignment
 endpoints, the public incident map, `202 Accepted` + ML analysis (`PENDING_ANALYSIS` in
 PLAN.md §3 is represented by `submitted` for now), thumbnails, face/plate blurring and
 EXIF checks (ML worker), serving local files.
