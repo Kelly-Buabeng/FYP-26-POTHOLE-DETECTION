@@ -5,7 +5,8 @@ Self-service (any authenticated user):
 * ``GET   /users/me``           - the current user.
 * ``PATCH /users/me``           - change ``full_name`` (email/phone changes need a
   verification flow and are not supported yet: unknown fields -> 422).
-* ``POST  /users/me/password``  - change password; revokes every refresh token (204).
+* ``POST  /users/me/password``  - change password; revokes every refresh and access
+  token, including the caller's (204).
 
 Administration:
 
@@ -87,8 +88,10 @@ async def update_me(body: UserSelfUpdate, user: CurrentUser, session: SessionDep
 async def change_my_password(
     body: PasswordChange, user: CurrentUser, session: SessionDep, request: Request
 ) -> None:
-    """Requires `current_password`. Signs out every device (all refresh tokens are
-    revoked); the current access token stays valid until it expires (max 15 min).
+    """Requires `current_password`. Signs out every device, including this one: all
+    refresh tokens are revoked and every access token issued so far (also the one
+    used for this request) is rejected with 401 `INVALID_TOKEN`. Sign in again with
+    the new password.
 
     422 `INVALID_CURRENT_PASSWORD` (also for OTP-only accounts without a password),
     422 `PASSWORD_UNCHANGED`.
@@ -160,7 +163,8 @@ async def update_user(
     request: Request,
 ) -> UserOut:
     """Deactivating a user revokes their refresh tokens and blocks their access tokens
-    immediately (403 `ACCOUNT_DISABLED`). 409 `CANNOT_DEACTIVATE_SELF`."""
+    immediately (403 `ACCOUNT_DISABLED`); those tokens stay invalid if the account is
+    re-activated. 409 `CANNOT_DEACTIVATE_SELF`."""
     user = await service.admin_update_user(session, actor, user_id, body, request)
     return await service.to_user_out(session, user)
 

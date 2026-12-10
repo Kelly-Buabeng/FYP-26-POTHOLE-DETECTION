@@ -1,8 +1,10 @@
 """Issuing, rotating and revoking token pairs (PLAN.md §9).
 
-* Access token: JWT, ``ACCESS_TOKEN_EXPIRE_MINUTES`` (15), claims ``sub`` + ``roles``.
-  Not stored; ``get_current_user`` reloads the user (and roles) on every request, so
-  role changes and deactivation take effect immediately.
+* Access token: JWT, ``ACCESS_TOKEN_EXPIRE_MINUTES`` (15), claims ``sub`` + ``roles`` +
+  ``ver`` (the user's ``token_version``). Not stored; ``get_current_user`` reloads the
+  user (and roles) on every request, so role changes and deactivation take effect
+  immediately, and :func:`invalidate_access_tokens` (password change, deactivation)
+  makes every earlier access token fail with 401 ``INVALID_TOKEN``.
 * Refresh token: JWT, ``REFRESH_TOKEN_EXPIRE_DAYS`` (7). Each one has a
   ``refresh_tokens`` row whose ``id`` is the token's ``jti``; only the id is stored,
   never the token. A refresh token is single use: refreshing revokes it
@@ -56,7 +58,9 @@ async def issue_token_pair(
     refresh_delta = timedelta(days=settings.refresh_token_expire_days)
 
     access_token = create_access_token(
-        user.id, {"roles": sorted(user.role_codes)}, expires_delta=access_delta
+        user.id,
+        {"roles": sorted(user.role_codes), "ver": user.token_version or 0},
+        expires_delta=access_delta,
     )
     refresh_token = create_refresh_token(user.id, expires_delta=refresh_delta)
     claims = decode_token(refresh_token, TokenType.REFRESH)
@@ -111,3 +115,8 @@ async def revoke_all_refresh_tokens(session: AsyncSession, user_id: uuid.UUID) -
         .execution_options(synchronize_session=False)
     )
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
+def invalidate_access_tokens(user: User) -> None:
+    """Make every access token issued to ``user`` so far invalid (no flush/commit)."""
+    user.token_version = (user.token_version or 0) + 1

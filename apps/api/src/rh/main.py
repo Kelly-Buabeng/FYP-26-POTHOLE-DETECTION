@@ -6,11 +6,13 @@ Tests build fresh instances with :func:`create_app`.
 
 from __future__ import annotations
 
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import rh.models  # noqa: F401 - register every ORM model before the first query
 from rh import __version__
@@ -19,6 +21,8 @@ from rh.core.config import Settings, get_settings
 from rh.core.db import dispose_engine
 from rh.core.errors import register_exception_handlers
 from rh.core.logging import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging
+from rh.core.middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
+from rh.core.ratelimit import build_rate_limiter
 from rh.modules.health.api import root_router as health_root_router
 
 API_DESCRIPTION = """
@@ -98,28 +102,48 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         await dispose_engine()
 
+    docs = settings.api_docs_enabled
     app = FastAPI(
         title=settings.app_name,
         version=__version__,
         description=API_DESCRIPTION,
         openapi_tags=OPENAPI_TAGS,
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url="/docs",
-        redoc_url="/redoc",
+        # Off by default in production (ENABLE_API_DOCS): the schema is a map for attackers.
+        openapi_url=f"{settings.api_v1_prefix}/openapi.json" if docs else None,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
         debug=settings.debug,
         lifespan=lifespan,
     )
+    app.state.rate_limiter = build_rate_limiter(settings)
 
-    # Middleware: the last one added is the outermost. CORS wraps everything so
-    # even error responses carry CORS headers; request context sits inside it.
+    # Middleware: the last one added is the outermost. Request order:
+    # CORS -> security headers -> request context (request id, access log, last-resort
+    # 500) -> trusted hosts -> body size limit -> routes. CORS wraps everything so even
+    # error responses carry CORS headers.
+    upload_path = re.compile(rf"^{re.escape(settings.api_v1_prefix)}/uploads/[^/]+/content$")
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        max_bytes=settings.max_request_body_bytes,
+        overrides=[(upload_path, max(settings.max_upload_bytes, settings.max_request_body_bytes))],
+    )
+    if "*" not in settings.trusted_hosts:
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
     app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(
+        SecurityHeadersMiddleware,
+        hsts_max_age=settings.hsts_max_age_seconds if settings.is_production else 0,
+        docs_paths=frozenset({"/docs", "/redoc", "/docs/oauth2-redirect"}),
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-        expose_headers=[REQUEST_ID_HEADER],
+        # Bearer tokens only, no cookies: credentialed CORS is never needed.
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Client-Platform"],
+        expose_headers=[REQUEST_ID_HEADER, "Retry-After"],
+        max_age=600,
     )
 
     register_exception_handlers(app)

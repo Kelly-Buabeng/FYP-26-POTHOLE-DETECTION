@@ -108,6 +108,9 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     trust_score: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Embedded as the ``ver`` claim of access tokens; bumping it (password change,
+    # deactivation) invalidates every access token issued before (RW-SEC-03).
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     roles: Mapped[list[Role]] = relationship(
         secondary=user_roles, lazy="selectin", order_by=Role.code

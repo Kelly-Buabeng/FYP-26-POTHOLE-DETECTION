@@ -64,7 +64,8 @@ async def test_full_local_flow_upload_then_report(
     assert created["upload_status"] == "pending"
     assert upload["method"] == "PUT"
     assert upload["headers"] == {"Content-Type": "image/jpeg"}
-    assert upload["url"] == f"http://test/api/v1/uploads/{media_id}/content"
+    # Built from PUBLIC_BASE_URL, never from the request Host header (RW-SEC-05).
+    assert upload["url"] == f"http://localhost:8000/api/v1/uploads/{media_id}/content"
     assert upload["expires_at"]
 
     row = await db_session.scalar(select(ReportMedia).where(ReportMedia.id == uuid.UUID(media_id)))
