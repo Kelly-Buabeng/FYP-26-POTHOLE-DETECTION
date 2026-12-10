@@ -124,6 +124,7 @@ Content-Type: application/json
 |---|---|---|
 | 401 | `INVALID_CREDENTIALS` | Unknown account, wrong password, or an OTP-only account without a password. The same message for all three. |
 | 403 | `ACCOUNT_DISABLED` | Correct password, but the account is deactivated |
+| 429 | `RATE_LIMITED` | Too many attempts from this IP (default 20 per 5 min), or 10 wrong passwords for this account within 15 min (then even the right password is refused until the window passes). Wait `Retry-After` seconds. |
 
 ### `POST /auth/refresh` (200)
 
@@ -139,6 +140,7 @@ Response: a new `AuthResponse`. The refresh token you sent is now invalid.
 | 401 | `TOKEN_EXPIRED` | Older than 7 days |
 | 401 | `TOKEN_REUSED` | Already used or logged out. All sessions of the user are revoked. |
 | 403 | `ACCOUNT_DISABLED` | Account deactivated |
+| 429 | `RATE_LIMITED` | More than 60 refreshes per 5 min from this IP |
 
 ### `POST /auth/logout` (204)
 
@@ -165,7 +167,8 @@ A new request replaces the previous code.
 
 | Status | code | When |
 |---|---|---|
-| 429 | `OTP_RATE_LIMITED` | A code was sent to this phone less than 60 s ago. Wait `Retry-After` seconds (response header). |
+| 429 | `OTP_RATE_LIMITED` | A code was sent to this phone less than 60 s ago, or 5 codes were sent to it in the last hour. Wait `Retry-After` seconds (response header). |
+| 429 | `RATE_LIMITED` | More than 10 code requests per hour from this IP (any phone numbers) |
 | 503 | `SMS_UNAVAILABLE` | SMS gateway not available |
 | 422 | `VALIDATION_ERROR` | Phone not in E.164 format |
 
@@ -186,7 +189,8 @@ for their name and save it with `PATCH /users/me`.
 |---|---|---|
 | 400 | `OTP_EXPIRED` | No usable code: expired (5 min), already used, replaced, or never requested |
 | 400 | `OTP_INVALID` | Wrong code. `details[0].message` says how many attempts are left. |
-| 429 | `OTP_ATTEMPTS_EXCEEDED` | 5 wrong attempts. Request a new code. |
+| 429 | `OTP_ATTEMPTS_EXCEEDED` | 5 wrong attempts for this code (request a new one), or 10 wrong codes for this phone in the last hour across all its codes (requesting new codes does not help; wait for the window to pass). |
+| 429 | `RATE_LIMITED` | More than 30 verifications per 15 min from this IP |
 | 403 | `ACCOUNT_DISABLED` | Account deactivated |
 
 ---
@@ -203,8 +207,10 @@ All three require `Authorization: Bearer <access_token>`.
 
 * `PATCH /users/me` can only change `full_name` for now. Email and phone changes need
   a verification flow (later sprint), so sending them returns `422`.
-* Changing the password signs out every device (all refresh tokens are revoked). The
-  current access token keeps working until it expires. Errors:
+* Changing the password signs out every device, including the current one: all refresh
+  tokens are revoked and every access token issued so far (also the one used for the
+  request) returns `401 INVALID_TOKEN` from then on. Sign in again with the new
+  password. Errors:
   `422 INVALID_CURRENT_PASSWORD` (wrong password, or an OTP-only account with no
   password), `422 PASSWORD_UNCHANGED`, `422 VALIDATION_ERROR` (weak new password).
 
@@ -243,7 +249,8 @@ an empty or unknown role list, or a weak password.
 ### `PATCH /users/{user_id}` and `PUT /users/{user_id}/roles`
 
 * Deactivating (`"is_active": false`) revokes the user's refresh tokens. Their next
-  request returns `403 ACCOUNT_DISABLED`. Errors: `409 CANNOT_DEACTIVATE_SELF`.
+  request returns `403 ACCOUNT_DISABLED`; their old access tokens stay invalid
+  (`401 INVALID_TOKEN`) if the account is re-activated. Errors: `409 CANNOT_DEACTIVATE_SELF`.
 * Role changes apply to the user's next request. Errors:
   `409 CANNOT_REMOVE_OWN_ADMIN_ROLE` when an administrator tries to drop their own
   `administrator` role.
@@ -266,11 +273,13 @@ an empty or unknown role list, or a weak password.
 | 409 | `CANNOT_DEACTIVATE_SELF`, `CANNOT_REMOVE_OWN_ADMIN_ROLE` | admin updates |
 | 422 | `VALIDATION_ERROR`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED` | bodies, password change |
 | 429 | `OTP_RATE_LIMITED` (with `Retry-After`), `OTP_ATTEMPTS_EXCEEDED` | OTP endpoints |
+| 429 | `RATE_LIMITED` (with `Retry-After`) | register, login, refresh, OTP endpoints (limits: `RATE_LIMIT_*` settings) |
 | 503 | `SMS_UNAVAILABLE` | `/auth/otp/request` |
 
 ## Not yet implemented
 
 * Mandatory 2FA for staff (PLAN.md §9).
-* Per-IP rate limiting of login and OTP (Redis). Today the only limits are one OTP
-  per phone per 60 s and 5 attempts per code.
+* Shared (Redis) rate-limit storage. Per-IP / per-account limits are kept in process
+  memory today, so each API process counts separately; the per-phone OTP limits are
+  stored in the database and hold across processes.
 * Email verification, password reset, and changing email or phone.
