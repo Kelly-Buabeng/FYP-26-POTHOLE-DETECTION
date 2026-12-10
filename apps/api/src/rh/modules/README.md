@@ -14,7 +14,8 @@ rh/modules/<module>/
 ```
 
 Planned modules: `auth`, `users`, `reports`, `incidents`, `media`, `geo`,
-`agencies`, `moderation`, `notifications`. `health` is the reference example.
+`agencies`, `audit`, `moderation`, `notifications`. `health` is the reference example.
+Sprint 1 models exist for `users`, `auth`, `agencies`, `reports`, `media` and `audit`.
 
 ## Rules
 

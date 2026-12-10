@@ -31,10 +31,12 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
+from enum import Enum
 from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy import DateTime, MetaData, func
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -56,9 +58,35 @@ NAMING_CONVENTION = {
 
 
 class Base(DeclarativeBase):
-    """Declarative base for every ORM model."""
+    """Declarative base for every ORM model.
+
+    ``eager_defaults=True`` makes the ORM fetch server-generated values (e.g.
+    ``created_at`` on INSERT and ``updated_at`` on UPDATE) with ``RETURNING`` during
+    the flush, so reading them afterwards never triggers a lazy load (which would
+    fail under asyncio).
+    """
 
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    __mapper_args__ = {"eager_defaults": True}  # noqa: RUF012
+
+
+def pg_enum(enum_cls: type[Enum], name: str) -> SAEnum:
+    """A native PostgreSQL ENUM type storing the Python enum's *values*.
+
+    All enums in the schema use this helper so the database labels are the
+    lowercase string values (``"submitted"``), not the member names::
+
+        status: Mapped[ReportStatus] = mapped_column(pg_enum(ReportStatus, "report_status"))
+
+    Reuse the same type object when one enum backs several columns. Adding a value
+    later needs a hand-written migration (``ALTER TYPE ... ADD VALUE``).
+    """
+    return SAEnum(
+        enum_cls,
+        name=name,
+        values_callable=lambda members: [member.value for member in members],
+        validate_strings=True,
+    )
 
 
 class UUIDPrimaryKeyMixin:

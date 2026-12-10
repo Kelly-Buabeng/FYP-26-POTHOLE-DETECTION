@@ -97,6 +97,37 @@ class ValidationAppError(AppError):
     message = "Request validation failed."
 
 
+class TooManyRequestsError(AppError):
+    """429 - the client must slow down. Pass ``retry_after`` (seconds) to send ``Retry-After``."""
+
+    status_code = 429
+    code = "RATE_LIMITED"
+    message = "Too many requests. Try again later."
+
+    def __init__(
+        self, message: str | None = None, *, retry_after: int | None = None, **kwargs: Any
+    ) -> None:
+        if retry_after is not None:
+            kwargs.setdefault("headers", {"Retry-After": str(max(int(retry_after), 1))})
+        super().__init__(message, **kwargs)
+
+
+class PayloadTooLargeError(AppError):
+    """413 - the request (or a declared upload) is larger than allowed."""
+
+    status_code = 413
+    code = "PAYLOAD_TOO_LARGE"
+    message = "Payload too large."
+
+
+class UnsupportedMediaTypeError(AppError):
+    """415 - the content type (of the body or of a declared upload) is not accepted."""
+
+    status_code = 415
+    code = "UNSUPPORTED_MEDIA_TYPE"
+    message = "Unsupported media type."
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "SERVICE_UNAVAILABLE"

@@ -4,7 +4,7 @@ PY     := $(VENV)/bin/python
 BIN    := $(VENV)/bin
 PYTHON ?= python3.12
 
-.PHONY: help install run test lint format migrate makemigration downgrade check-migrations
+.PHONY: help install run test lint format migrate makemigration downgrade check-migrations seed
 
 help:  ## List commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -35,6 +35,9 @@ migrate:  ## Apply all migrations to DATABASE_URL
 
 downgrade:  ## Roll back the last migration
 	$(BIN)/alembic downgrade -1
+
+seed:  ## Idempotently seed roles, permissions, categories, demo agency (+ admin if SEED_ADMIN_* set)
+	$(PY) -m rh.seed
 
 check-migrations:  ## Fail if models and migrations are out of sync
 	$(BIN)/alembic check

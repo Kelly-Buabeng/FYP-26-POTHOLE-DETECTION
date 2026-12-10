@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+import rh.models  # noqa: F401 - register every ORM model before the first query
 from rh import __version__
 from rh.api.v1.router import api_router
 from rh.core.config import Settings, get_settings
@@ -74,6 +75,17 @@ switch on `code`, never on `message`.
 
 OPENAPI_TAGS = [
     {"name": "health", "description": "Liveness and readiness probes."},
+    {
+        "name": "auth",
+        "description": "Sign-up, sign-in (password or SMS OTP), token refresh and logout.",
+    },
+    {"name": "users", "description": "The current user's profile and user/role administration."},
+    {"name": "report-categories", "description": "Hazard categories and subtypes (public)."},
+    {
+        "name": "reports",
+        "description": "Submit, track and list road hazard reports. See docs/api/REPORTS.md.",
+    },
+    {"name": "media", "description": "Photo uploads for reports (presigned upload URLs)."},
 ]
 
 
