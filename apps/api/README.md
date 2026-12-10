@@ -1,0 +1,270 @@
+# RoadWatch API
+
+Core backend for the RoadWatch road hazard reporting platform: a **FastAPI modular
+monolith** on Python 3.12, PostgreSQL 16 + PostGIS, SQLAlchemy 2 (async) and Alembic.
+See [`PLAN.md`](../../PLAN.md) for the architecture and
+[`docs/api/CONVENTIONS.md`](../../docs/api/CONVENTIONS.md) for the client-facing contract.
+
+## Quick start
+
+### Without Docker (local Python + local PostGIS)
+
+Requirements: Python 3.12, PostgreSQL 16 with PostGIS 3.4, and optionally [uv](https://docs.astral.sh/uv/).
+
+```bash
+cd apps/api
+make install                 # creates .venv and installs app + dev deps
+cp .env.example .env         # adjust DATABASE_URL / TEST_DATABASE_URL if needed
+make migrate                 # alembic upgrade head (enables PostGIS)
+make run                     # http://localhost:8000  (Swagger UI at /docs)
+```
+
+Create the databases once (as a Postgres superuser):
+
+```sql
+CREATE ROLE roadwatch LOGIN PASSWORD 'roadwatch';
+CREATE DATABASE roadwatch OWNER roadwatch;
+CREATE DATABASE roadwatch_test OWNER roadwatch;
+-- in each database:
+CREATE EXTENSION IF NOT EXISTS postgis;
+```
+
+### With Docker
+
+From the repository root:
+
+```bash
+docker compose up --build    # db (postgis/postgis:16-3.4) + api on :8000
+```
+
+The `api` container waits for the database healthcheck, runs `alembic upgrade head`,
+then starts uvicorn.
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `make install` | Create `.venv`, install app + dev deps |
+| `make run` | Dev server with reload on :8000 |
+| `make test` | `pytest -q` against `TEST_DATABASE_URL` |
+| `make lint` | `ruff check` + `ruff format --check` (CI gate) |
+| `make format` | Auto-fix + format |
+| `make migrate` | `alembic upgrade head` |
+| `make makemigration m="add reports"` | Autogenerate the next sequential migration |
+| `make check-migrations` | `alembic check` - fails if models and migrations differ |
+| `make downgrade` | Roll back one migration |
+
+Without `make`, call the tools in `.venv/bin/` directly (e.g. `.venv/bin/pytest -q`).
+
+## Configuration
+
+All settings come from environment variables or `apps/api/.env` and are typed in
+`rh.core.config.Settings`. [`.env.example`](.env.example) documents every variable.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `ENVIRONMENT` | `development` | `development` \| `test` \| `production` |
+| `DEBUG` | `false` | Must be false in production |
+| `APP_NAME` | `RoadWatch API` | |
+| `API_V1_PREFIX` | `/api/v1` | |
+| `LOG_LEVEL` | `INFO` | JSON logs to stdout |
+| `DATABASE_URL` | `postgresql+asyncpg://roadwatch:roadwatch@localhost:5432/roadwatch` | Must use `+asyncpg` |
+| `TEST_DATABASE_URL` | `.../roadwatch_test` | Used by pytest only |
+| `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` / `DB_ECHO` | `10` / `10` / `false` | |
+| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:8081` | Comma list or JSON list |
+| `JWT_SECRET_KEY` | insecure dev value | **Required** (>= 32 chars) in production; app refuses to start otherwise |
+| `JWT_ALGORITHM` | `HS256` | |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | |
+
+Never commit `.env`; production secrets come from a secrets manager (PLAN.md §9).
+
+## Project structure
+
+```
+apps/api/
+├── alembic.ini, migrations/        # Alembic (async); versions/0001_enable_postgis.py
+├── src/rh/
+│   ├── main.py                     # create_app() factory + module-level `app`
+│   ├── models.py                   # imports every module's models (Alembic/tests)
+│   ├── api/v1/router.py            # api_router - every module router is included here
+│   ├── core/
+│   │   ├── config.py               # Settings, get_settings()
+│   │   ├── db.py                   # engine, get_session/SessionDep, Base, mixins
+│   │   ├── errors.py               # AppError hierarchy + global exception handlers
+│   │   ├── logging.py              # JSON logging, request-ID + access-log middleware
+│   │   ├── schemas.py              # APIModel, RequestModel, Page[T], Pagination, ErrorResponse
+│   │   └── security.py             # password hashing, JWT create/decode
+│   └── modules/
+│       ├── README.md               # the module pattern and its rules
+│       └── health/                 # reference module: api.py, service.py, schemas.py
+└── tests/                          # pytest (conftest.py provides client + db_session)
+```
+
+### Module pattern
+
+Each feature is a package `rh/modules/<module>/` with `api.py` (routes),
+`service.py` (business logic), `models.py` (ORM), `schemas.py` (Pydantic) and
+optionally `events.py`. Modules talk to each other through services, never through
+each other's models (shared `User`/`Role` models are the exception). Full rules:
+[`src/rh/modules/README.md`](src/rh/modules/README.md).
+
+Adding a module, in short:
+
+```python
+# rh/modules/reports/api.py
+router = APIRouter(prefix="/reports", tags=["reports"])
+
+
+@router.get("", response_model=Page[ReportOut])
+async def list_reports(pagination: Pagination, session: SessionDep) -> Page[ReportOut]:
+    items, total = await service.list_reports(session, pagination)
+    return Page[ReportOut].create(items, total=total, params=pagination)
+
+
+# rh/api/v1/router.py
+from rh.modules.reports.api import router as reports_router
+
+api_router.include_router(reports_router)
+
+# rh/models.py
+from rh.modules.reports import models as reports_models  # noqa: F401
+```
+
+## API conventions
+
+These are the rules every endpoint follows. The short client-facing version is
+[`docs/api/CONVENTIONS.md`](../../docs/api/CONVENTIONS.md).
+
+### Versioning and paths
+
+* All business endpoints live under **`/api/v1`**. Breaking changes go to `/api/v2`;
+  additive changes (new optional fields, new endpoints) stay in v1.
+* Unversioned: `GET /health` (load balancer), `/docs`, `/redoc`. OpenAPI JSON is at
+  `/api/v1/openapi.json`.
+* Resources are **plural, kebab-case nouns**: `/api/v1/reports`,
+  `/api/v1/report-categories`, `/api/v1/reports/{report_id}/media`.
+  Path parameters are snake_case (`{report_id}`).
+* Actions that are not CRUD are sub-resources named as nouns:
+  `POST /api/v1/incidents/{incident_id}/votes`.
+* Methods: `GET` read, `POST` create (201 + body), `PATCH` partial update,
+  `PUT` full replace (rarely), `DELETE` remove (204, no body).
+  Use 202 for work accepted for async processing.
+
+### Requests and responses
+
+* JSON field names are **snake_case** (same as Python attributes) - no aliasing.
+* Timestamps are ISO-8601 with timezone, stored and returned in UTC. IDs are UUIDs.
+* Single resources are returned as a bare object (no `data` wrapper).
+* Request bodies subclass `rh.core.schemas.RequestModel` (`extra="forbid"`, whitespace
+  stripped). Response schemas subclass `APIModel` (`from_attributes=True`).
+* Authenticated requests send `Authorization: Bearer <access_token>`.
+* Every response carries `X-Request-ID`; clients may send their own
+  (`[A-Za-z0-9._-]{1,128}`) to correlate logs.
+
+### Pagination
+
+List endpoints take `?page=1&page_size=20` (`page >= 1`, `1 <= page_size <= 100`)
+via the `Pagination` dependency and return `Page[T]`:
+
+```json
+{"items": [...], "total": 42, "page": 1, "page_size": 20}
+```
+
+Filters are plain query parameters (`?status=open&category=pothole`); sorting uses
+`?sort=-created_at` (prefix `-` for descending) where supported.
+
+### Errors
+
+Every error - raised by our code, by validation, by routing, or unhandled - returns:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed.",
+    "details": [{"field": "body.title", "message": "Field required", "type": "missing"}],
+    "request_id": "6f1c0e..."
+  }
+}
+```
+
+`details` is `null` or a list of `{field, message, type}` objects. 500 responses
+never include exception text; look the `request_id` up in the logs.
+
+| HTTP | `code` | Raised by |
+|---|---|---|
+| 400 | `BAD_REQUEST` | `AppError` |
+| 401 | `UNAUTHORIZED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` | `UnauthorizedError`, `decode_token` |
+| 403 | `FORBIDDEN` | `ForbiddenError` |
+| 404 | `NOT_FOUND` | `NotFoundError`, unknown routes |
+| 405 | `METHOD_NOT_ALLOWED` | wrong method on a route |
+| 409 | `CONFLICT` | `ConflictError` |
+| 422 | `VALIDATION_ERROR` | Pydantic validation, `ValidationAppError` |
+| 429 | `RATE_LIMITED` | rate limiter (later) |
+| 500 | `INTERNAL_ERROR` | any unhandled exception |
+| 503 | `SERVICE_UNAVAILABLE` | `ServiceUnavailableError` (e.g. DB down) |
+
+Modules may add specific codes by passing `code=`, e.g.
+`ConflictError("Phone already registered", code="PHONE_TAKEN")`. Codes are
+UPPER_SNAKE_CASE, stable, and documented in the module's endpoint docstrings.
+
+### Validation standards
+
+* Validate at the edge with Pydantic schemas; business rules that need the DB
+  raise `ValidationAppError` / `ConflictError` from the service.
+* Request bodies use `RequestModel` (`extra="forbid"`): unknown fields are a 422.
+* Every `str` field has an explicit `max_length` (and `min_length=1` if required).
+  Numbers have bounds (`ge`/`le`). Use `Literal`/`StrEnum` for fixed choices.
+* Coordinates: `lat` in `[-90, 90]`, `lng` in `[-180, 180]`; geometry stored as
+  SRID 4326.
+* Never accept IDs of the acting user from the body - take them from the token.
+
+## Logging
+
+Logs are JSON lines on stdout (`timestamp`, `level`, `logger`, `message`,
+`request_id`, plus `extra=` fields). Each request produces one `rh.access` line with
+`method`, `path`, `status`, `duration_ms`, `request_id`. Use
+`logging.getLogger(__name__)` and pass structured context via `extra={...}`.
+Never log passwords, tokens, OTPs or full phone numbers.
+
+## Database and migrations
+
+* Models: `rh/modules/<module>/models.py`, subclass `rh.core.db.Base` and use
+  `UUIDPrimaryKeyMixin` / `TimestampMixin`. Table names are plural snake_case
+  (`report_categories`). Constraint names come from the naming convention in
+  `rh/core/db.py`.
+* Import every models module in `rh/models.py`.
+* Create a migration:
+
+  ```bash
+  make makemigration m="add reports"   # -> migrations/versions/0002_add_reports.py
+  # review the generated file (autogenerate is not perfect), then
+  make migrate
+  make check-migrations                # should print "No new upgrade operations detected."
+  ```
+
+* Revision ids are sequential 4-digit strings (`0001`, `0002`, ...). If two branches
+  both add `0002`, renumber one and fix its `down_revision` before merging.
+* PostGIS/tiger/topology system tables are ignored by autogenerate. Geometry columns
+  and spatial indexes are rendered via GeoAlchemy2's Alembic helpers.
+
+## Testing
+
+`make test` runs pytest against `TEST_DATABASE_URL` (the dev DB is never touched).
+Fixtures in `tests/conftest.py`:
+
+* `client` - `httpx.AsyncClient` against a fresh `create_app()`.
+* `db_session` - `AsyncSession` inside a transaction that is rolled back after every
+  test (code that calls `commit()` only releases a savepoint). The app's
+  `get_session` dependency is overridden to use the same session, so rows inserted
+  in a test are visible through `client`.
+* Tables are created from `Base.metadata` once per test session (after enabling PostGIS).
+
+```python
+async def test_create_report(client, db_session):
+    db_session.add(ReportCategory(name="pothole"))
+    await db_session.flush()
+    response = await client.post("/api/v1/reports", json={...})
+    assert response.status_code == 201
+```

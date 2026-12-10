@@ -1,0 +1,55 @@
+# Local development stack: PostGIS + RoadWatch API.
+#   docker compose up --build        -> API on http://localhost:8000 (docs at /docs)
+# Not for production: credentials below are development-only.
+name: roadwatch
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: roadwatch
+      POSTGRES_PASSWORD: roadwatch
+      POSTGRES_DB: roadwatch
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roadwatch -d roadwatch"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./apps/api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: development
+      LOG_LEVEL: INFO
+      DATABASE_URL: postgresql+asyncpg://roadwatch:roadwatch@db:5432/roadwatch
+      CORS_ORIGINS: http://localhost:3000,http://localhost:8081
+      # Development-only secret. Production must inject JWT_SECRET_KEY from a secrets manager.
+      JWT_SECRET_KEY: dev-only-compose-secret-change-me-0123456789
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn rh.main:app --host 0.0.0.0 --port 8000 --no-access-log"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  db-data:
