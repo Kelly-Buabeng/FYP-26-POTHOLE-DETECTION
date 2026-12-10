@@ -80,6 +80,12 @@ OPENAPI_TAGS = [
         "description": "Sign-up, sign-in (password or SMS OTP), token refresh and logout.",
     },
     {"name": "users", "description": "The current user's profile and user/role administration."},
+    {"name": "report-categories", "description": "Hazard categories and subtypes (public)."},
+    {
+        "name": "reports",
+        "description": "Submit, track and list road hazard reports. See docs/api/REPORTS.md.",
+    },
+    {"name": "media", "description": "Photo uploads for reports (presigned upload URLs)."},
 ]
 
 

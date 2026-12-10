@@ -365,6 +365,39 @@ async def create(...): ...                                 # 403 INSUFFICIENT_PE
 | 403 `ACCOUNT_DISABLED` | `users.is_active` is false |
 | 403 `INSUFFICIENT_PERMISSIONS` | `require_roles` (any of) / `require_permissions` (all of) failed |
 
+## Reports & media
+
+Endpoint reference with example JSON, statuses and error codes (the frontend contract):
+[`docs/api/REPORTS.md`](../../docs/api/REPORTS.md).
+
+| Endpoint | Auth | Module |
+|---|---|---|
+| `GET /api/v1/report-categories` | public | `reports.api.categories_router` |
+| `POST /api/v1/uploads` | `reports:create` | `media.api` |
+| `PUT /api/v1/uploads/{media_id}/content` | owner; **local storage only** | `media.api` |
+| `POST /api/v1/uploads/{media_id}/complete` | owner | `media.api` |
+| `POST /api/v1/reports` | `reports:create` | `reports.api` |
+| `GET /api/v1/reports/me` | `reports:read_own` | `reports.api` |
+| `GET /api/v1/reports` | `reports:read_agency` (scoped) or `reports:read_all` | `reports.api` |
+| `GET /api/v1/reports/{report_ref}` (+ `/history`) | owner, agency staff, `reports:read_all` | `reports.api` |
+
+* **Reports** (`rh/modules/reports/`): `service.py` holds creation (category/subcategory
+  resolution, Ghana check in `geo.py` - a bounding box for now, TODO national polygon -,
+  references `RW-{YYYY}-{seq:06d}` in `references.py`, status history + `report.created`
+  audit row, idempotency on `(reporter_id, client_request_id)`) and the visibility rules.
+  Others' reports return 404 `REPORT_NOT_FOUND`, never 403.
+* **Media** (`rh/modules/media/`): `storage.py` defines the `StorageBackend` protocol,
+  `LocalStorageBackend` (dev/tests; uploads go through the API) and `S3StorageBackend`
+  (boto3 presigned `PUT`; S3, R2, MinIO). Routes get it via the `get_storage` dependency;
+  tests override it (`tests.factories.use_local_storage(app, tmp_path)`).
+* Settings (`STORAGE_*`, `UPLOAD_URL_TTL_SECONDS`, `MAX_UPLOAD_BYTES`,
+  `ALLOWED_UPLOAD_CONTENT_TYPES`, `REPORTS_REQUIRE_PHOTO`) are documented in
+  [`.env.example`](.env.example). `REPORTS_REQUIRE_PHOTO` defaults to `false` until the
+  apps ship photo capture; when `true`, categories with `requires_photo` need a photo.
+* Not yet implemented (Sprint 2+ / ML worker): thumbnails, face/plate blurring, EXIF and
+  GPS consistency checks, image moderation, pothole detection, serving local files
+  (`media[].url` is `null` with local storage), cleanup of abandoned `pending` uploads.
+
 ## Testing
 
 `make test` runs pytest against `TEST_DATABASE_URL` (the dev DB is never touched).
