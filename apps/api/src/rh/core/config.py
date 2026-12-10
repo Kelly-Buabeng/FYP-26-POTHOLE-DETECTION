@@ -20,7 +20,7 @@ import json
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Placeholder secret used for local development only. Production refuses to start with it.
@@ -68,6 +68,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = Field(default=15, ge=1)
     refresh_token_expire_days: int = Field(default=7, ge=1)
+
+    # --- seeding (python -m rh.seed) ----------------------------------------
+    # When both are set, the seed creates/updates an administrator account.
+    seed_admin_email: str | None = None
+    seed_admin_password: SecretStr | None = None
 
     @field_validator("cors_origins", mode="before")
     @classmethod

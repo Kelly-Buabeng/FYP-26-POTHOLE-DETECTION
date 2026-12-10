@@ -15,7 +15,8 @@ Requirements: Python 3.12, PostgreSQL 16 with PostGIS 3.4, and optionally [uv](h
 cd apps/api
 make install                 # creates .venv and installs app + dev deps
 cp .env.example .env         # adjust DATABASE_URL / TEST_DATABASE_URL if needed
-make migrate                 # alembic upgrade head (enables PostGIS)
+make migrate                 # alembic upgrade head (PostGIS + Sprint 1 schema)
+make seed                    # roles, permissions, hazard categories, demo agency
 make run                     # http://localhost:8000  (Swagger UI at /docs)
 ```
 
@@ -50,6 +51,7 @@ then starts uvicorn.
 | `make lint` | `ruff check` + `ruff format --check` (CI gate) |
 | `make format` | Auto-fix + format |
 | `make migrate` | `alembic upgrade head` |
+| `make seed` | Idempotent reference data (`python -m rh.seed`), see [Seed data](#seed-data) |
 | `make makemigration m="add reports"` | Autogenerate the next sequential migration |
 | `make check-migrations` | `alembic check` - fails if models and migrations differ |
 | `make downgrade` | Roll back one migration |
@@ -76,6 +78,7 @@ All settings come from environment variables or `apps/api/.env` and are typed in
 | `JWT_ALGORITHM` | `HS256` | |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | |
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | unset | Optional; `make seed` creates an administrator when both are set |
 
 Never commit `.env`; production secrets come from a secrets manager (PLAN.md §9).
 
@@ -83,10 +86,11 @@ Never commit `.env`; production secrets come from a secrets manager (PLAN.md §9
 
 ```
 apps/api/
-├── alembic.ini, migrations/        # Alembic (async); versions/0001_enable_postgis.py
+├── alembic.ini, migrations/        # Alembic (async); 0001 PostGIS, 0002 Sprint 1 schema
 ├── src/rh/
 │   ├── main.py                     # create_app() factory + module-level `app`
-│   ├── models.py                   # imports every module's models (Alembic/tests)
+│   ├── models.py                   # imports every module's models (Alembic/tests/app)
+│   ├── seed.py                     # python -m rh.seed - idempotent reference data
 │   ├── api/v1/router.py            # api_router - every module router is included here
 │   ├── core/
 │   │   ├── config.py               # Settings, get_settings()
@@ -97,8 +101,14 @@ apps/api/
 │   │   └── security.py             # password hashing, JWT create/decode
 │   └── modules/
 │       ├── README.md               # the module pattern and its rules
-│       └── health/                 # reference module: api.py, service.py, schemas.py
-└── tests/                          # pytest (conftest.py provides client + db_session)
+│       ├── health/                 # reference module: api.py, service.py, schemas.py
+│       ├── users/                  # User, Role, Permission models; rbac.py role/permission codes
+│       ├── auth/                   # RefreshToken, OtpCode; dependencies.py (get_current_user, RBAC)
+│       ├── agencies/               # Agency, Team, AgencyMembership
+│       ├── reports/                # ReportCategory, Report, ReportStatusHistory, reference sequence
+│       ├── media/                  # ReportMedia
+│       └── audit/                  # AuditLog; service.record_audit()
+└── tests/                          # pytest (conftest.py: client + db_session; factories.py)
 ```
 
 ### Module pattern
@@ -195,8 +205,8 @@ never include exception text; look the `request_id` up in the logs.
 | HTTP | `code` | Raised by |
 |---|---|---|
 | 400 | `BAD_REQUEST` | `AppError` |
-| 401 | `UNAUTHORIZED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` | `UnauthorizedError`, `decode_token` |
-| 403 | `FORBIDDEN` | `ForbiddenError` |
+| 401 | `UNAUTHORIZED` / `NOT_AUTHENTICATED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` | `UnauthorizedError`, `decode_token`, `get_current_user` |
+| 403 | `FORBIDDEN` / `ACCOUNT_DISABLED` / `INSUFFICIENT_PERMISSIONS` | `ForbiddenError`, auth dependencies |
 | 404 | `NOT_FOUND` | `NotFoundError`, unknown routes |
 | 405 | `METHOD_NOT_ALLOWED` | wrong method on a route |
 | 409 | `CONFLICT` | `ConflictError` |
@@ -248,6 +258,78 @@ Never log passwords, tokens, OTPs or full phone numbers.
   both add `0002`, renumber one and fix its `down_revision` before merging.
 * PostGIS/tiger/topology system tables are ignored by autogenerate. Geometry columns
   and spatial indexes are rendered via GeoAlchemy2's Alembic helpers.
+* Enums are native PostgreSQL ENUM types declared with `rh.core.db.pg_enum(MyStrEnum,
+  "type_name")` (stores the lowercase values). Autogenerate does not detect new enum
+  values or standalone sequences: add `ALTER TYPE ... ADD VALUE` / `CreateSequence`
+  by hand (see `0002_initial_schema.py` for the pattern).
+
+## Data model
+
+Full ER diagram, enums and integrity rules: [`docs/api/DATA_MODEL.md`](../../docs/api/DATA_MODEL.md).
+
+| Table | Module (`rh.modules.*`) | Purpose |
+|---|---|---|
+| `users` | `users.models.User` | Citizens, agency staff, admins. Email and/or E.164 phone; optional password (OTP-only citizens) |
+| `roles` / `permissions` | `users.models.Role` / `Permission` | RBAC; codes in `users.rbac` (`RoleCode`, `PermissionCode`) |
+| `user_roles` / `role_permissions` | `users.models` association tables | Many-to-many links (composite PKs) |
+| `refresh_tokens` | `auth.models.RefreshToken` | Issued refresh tokens (`id` = `jti`), rotation chain, revocation |
+| `otp_codes` | `auth.models.OtpCode` | Hashed SMS one-time codes (`login`, `verify_phone`) |
+| `agencies` | `agencies.models.Agency` | GHA, DUR, MMDAs, ... (`agency_type` enum) |
+| `teams` | `agencies.models.Team` | Teams inside an agency |
+| `agency_memberships` | `agencies.models.AgencyMembership` | Staff user -> agency (+ optional team of the *same* agency) |
+| `report_categories` | `reports.models.ReportCategory` | Hazard categories and subtypes (`parent_id`), expiry, dedup radius |
+| `reports` | `reports.models.Report` | A citizen report: reference, category, `geography(Point)` location, status, priority, assignment |
+| `report_status_history` | `reports.models.ReportStatusHistory` | Append-only status transitions |
+| `report_media` | `media.models.ReportMedia` | Photos/videos in object storage and their upload/processing state |
+| `audit_logs` | `audit.models.AuditLog` | Who did what to which entity (`audit.service.record_audit`) |
+
+Sequence `report_reference_seq` feeds human-readable report references
+(`RW-2026-000123`): `await session.scalar(report_reference_seq.next_value())`.
+
+## Seed data
+
+`make seed` (= `python -m rh.seed`, against `DATABASE_URL`) upserts reference data and is
+safe to re-run:
+
+* the four roles, the permissions and the role -> permission mapping from
+  `rh/modules/users/rbac.py` (the mapping is authoritative: stale grants are removed);
+* every hazard category and subtype of PLAN.md §4 with `requires_photo`, default priority,
+  `expires_after_hours` (obstruction 6, accident 3, flooding 24) and `dedup_radius_m`
+  (pothole 15, obstruction 50, accident 100, flooding 150, infrastructure/pedestrian 25,
+  traffic signal none);
+* the demo agency `UG-ESTATES` (University of Ghana Estates, Greater Accra) with a
+  "Roads Maintenance" team;
+* an administrator account, only when `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` are
+  set. Re-running only ensures the role; an existing password is never overwritten.
+
+```bash
+SEED_ADMIN_EMAIL=admin@example.com SEED_ADMIN_PASSWORD='a-long-password' make seed
+```
+
+In code/tests: `from rh.seed import seed_reference_data` (or `seed_rbac`,
+`seed_categories`, `seed_demo_agency`, `seed_admin_user`) - they flush, the caller commits.
+
+## Authentication dependencies
+
+`rh/modules/auth/dependencies.py` is the contract every module uses to protect routes:
+
+```python
+from rh.modules.auth.dependencies import CurrentUser, OptionalUser, require_permissions, require_roles
+from rh.modules.users.rbac import PermissionCode, RoleCode
+
+@router.get("/me")
+async def me(user: CurrentUser): ...                       # 401 without a valid token
+
+@router.post("", dependencies=[Depends(require_permissions(PermissionCode.REPORTS_CREATE))])
+async def create(...): ...                                 # 403 INSUFFICIENT_PERMISSIONS
+```
+
+| Error | When |
+|---|---|
+| 401 `NOT_AUTHENTICATED` | no `Authorization: Bearer` header |
+| 401 `INVALID_TOKEN` / `TOKEN_EXPIRED` | bad/expired/refresh token, or the user no longer exists |
+| 403 `ACCOUNT_DISABLED` | `users.is_active` is false |
+| 403 `INSUFFICIENT_PERMISSIONS` | `require_roles` (any of) / `require_permissions` (all of) failed |
 
 ## Testing
 
@@ -259,7 +341,11 @@ Fixtures in `tests/conftest.py`:
   test (code that calls `commit()` only releases a savepoint). The app's
   `get_session` dependency is overridden to use the same session, so rows inserted
   in a test are visible through `client`.
-* Tables are created from `Base.metadata` once per test session (after enabling PostGIS).
+* Tables (plus enum types and the reference sequence) are created from `Base.metadata`
+  once per test session (after enabling PostGIS) and dropped at the end.
+* `tests/factories.py`: `create_user(session, roles=["supervisor"], password=None)`
+  (ensures roles/permissions exist), `auth_headers(user)` -> `{"Authorization": "Bearer ..."}`,
+  `create_category(...)`, `create_report(...)`.
 
 ```python
 async def test_create_report(client, db_session):

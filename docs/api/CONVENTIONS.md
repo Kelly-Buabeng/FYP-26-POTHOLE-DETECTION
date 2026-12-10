@@ -73,8 +73,8 @@ All errors share one shape:
 | HTTP | code |
 |---|---|
 | 400 | `BAD_REQUEST` |
-| 401 | `UNAUTHORIZED`, `INVALID_TOKEN`, `TOKEN_EXPIRED` (refresh and retry) |
-| 403 | `FORBIDDEN` |
+| 401 | `UNAUTHORIZED`, `NOT_AUTHENTICATED` (no token), `INVALID_TOKEN`, `TOKEN_EXPIRED` (refresh and retry) |
+| 403 | `FORBIDDEN`, `ACCOUNT_DISABLED`, `INSUFFICIENT_PERMISSIONS` |
 | 404 | `NOT_FOUND` |
 | 405 | `METHOD_NOT_ALLOWED` |
 | 409 | `CONFLICT` (or a specific code such as `PHONE_TAKEN`) |
