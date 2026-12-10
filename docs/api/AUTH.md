@@ -1,0 +1,276 @@
+# RoadWatch API: authentication and users (v1)
+
+Reference for client developers (web dashboard, mobile app). General rules (base URL,
+error envelope, pagination) are in [CONVENTIONS.md](CONVENTIONS.md); the live schema
+is at `/docs` and `/api/v1/openapi.json`.
+
+## Overview
+
+| Who | How they sign in |
+|---|---|
+| Citizen | Email + password (`/auth/register`, `/auth/login`) **or** phone + SMS code (`/auth/otp/request`, `/auth/otp/verify`) |
+| Authority officer, supervisor, administrator | Email + password (`/auth/login`). Accounts are created by an administrator (`POST /users`). 2FA comes in a later sprint. |
+
+Every successful sign-in returns a **token pair**:
+
+* `access_token`: send as `Authorization: Bearer <access_token>`. Lifetime
+  `expires_in` seconds (15 minutes).
+* `refresh_token`: exchange it at `POST /auth/refresh` for a new pair before or after
+  the access token expires. Lifetime `refresh_expires_in` seconds (7 days).
+  **Single use:** always store the new `refresh_token` from the response. Sending an
+  old one again is treated as theft. The server signs the user out on every device
+  and answers `401 TOKEN_REUSED`.
+
+Recommended client flow:
+
+1. Call the API with the access token.
+2. On `401 TOKEN_EXPIRED`, call `/auth/refresh` once, then retry the request.
+3. If refresh fails with any `401` (`TOKEN_EXPIRED`, `TOKEN_REUSED`, `INVALID_TOKEN`),
+   drop both tokens and show the sign-in screen.
+4. If you get `403 ACCOUNT_DISABLED`, the account has been deactivated. Sign the user out.
+
+Make sure two refreshes never run at the same time with the same refresh token (for
+example, use one shared in-flight promise). Otherwise the second refresh looks like
+token reuse.
+
+### The `AuthResponse` object
+
+Returned by register, login, refresh and OTP verify (OTP verify also has `is_new_user`):
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+  "refresh_token": "eyJhbGciOiJIUzI1NiIs...",
+  "token_type": "bearer",
+  "expires_in": 900,
+  "refresh_expires_in": 604800,
+  "user": { "...": "a User object, see below" }
+}
+```
+
+### The `User` object
+
+```json
+{
+  "id": "0b8f6a52-8a3e-4c1e-9d6b-2f1a4c7e9b10",
+  "email": "ama@example.com",
+  "phone": "+233241234567",
+  "full_name": "Ama Mensah",
+  "is_active": true,
+  "is_verified": false,
+  "roles": ["citizen"],
+  "permissions": ["reports:create", "reports:read_own"],
+  "memberships": [],
+  "created_at": "2026-12-10T10:08:18.464925Z",
+  "last_login_at": "2026-12-10T10:08:18.512003Z"
+}
+```
+
+* `roles` and `permissions` are codes. Use `permissions` to show or hide UI. The
+  server enforces them anyway.
+* `memberships` lists staff agency links:
+  `{"agency_id", "agency_name", "agency_code", "team_id", "team_name", "position", "is_active"}`
+  where `position` is `officer` | `supervisor` | `manager`.
+* `email` or `phone` may be `null` (an OTP-only citizen has no email).
+* No password, hash or token data is ever returned.
+
+Role codes: `citizen`, `authority_officer`, `supervisor`, `administrator`.
+Permission codes: `reports:create`, `reports:read_own`, `reports:read_agency`,
+`reports:read_all`, `reports:assign`, `reports:update_status`, `users:read_all`,
+`users:manage`, `agencies:manage`, `categories:manage`, `audit:read`.
+
+### Input formats
+
+* **Phone numbers** use international E.164 format: `+233241234567`. Spaces, dashes
+  and brackets are removed (`+233 24 123 4567` is accepted). Local formats such as
+  `0241234567` are rejected. Convert them in the app.
+* **Email** is trimmed and lowercased.
+* **Passwords** are 10-128 characters, not only digits, and are compared exactly.
+  Whitespace is not trimmed.
+
+---
+
+## Auth endpoints (`/api/v1/auth`)
+
+### `POST /auth/register` (201)
+
+Citizen sign-up. The account always gets the `citizen` role. A `roles` field is
+rejected (422).
+
+```http
+POST /api/v1/auth/register
+Content-Type: application/json
+
+{"email": "ama@example.com", "password": "correct horse battery", "full_name": "Ama Mensah", "phone": "+233241234567"}
+```
+
+`phone` is optional and is not verified by this call. Response: `201` + `AuthResponse`.
+
+| Status | code | When |
+|---|---|---|
+| 409 | `EMAIL_TAKEN` | Email already registered |
+| 409 | `PHONE_TAKEN` | Phone already registered |
+| 422 | `VALIDATION_ERROR` | Weak password, bad email/phone, unknown field, ... (`details[].field`, e.g. `body.password`) |
+
+### `POST /auth/login` (200)
+
+```json
+{"identifier": "ama@example.com", "password": "correct horse battery"}
+```
+
+`identifier` is an email or an E.164 phone number. Response: `AuthResponse`.
+
+| Status | code | When |
+|---|---|---|
+| 401 | `INVALID_CREDENTIALS` | Unknown account, wrong password, or an OTP-only account without a password. The same message for all three. |
+| 403 | `ACCOUNT_DISABLED` | Correct password, but the account is deactivated |
+
+### `POST /auth/refresh` (200)
+
+```json
+{"refresh_token": "eyJhbGciOiJIUzI1NiIs..."}
+```
+
+Response: a new `AuthResponse`. The refresh token you sent is now invalid.
+
+| Status | code | When |
+|---|---|---|
+| 401 | `INVALID_TOKEN` | Malformed, forged, an access token, or never issued |
+| 401 | `TOKEN_EXPIRED` | Older than 7 days |
+| 401 | `TOKEN_REUSED` | Already used or logged out. All sessions of the user are revoked. |
+| 403 | `ACCOUNT_DISABLED` | Account deactivated |
+
+### `POST /auth/logout` (204)
+
+```json
+{"refresh_token": "eyJhbGciOiJIUzI1NiIs..."}
+```
+
+Revokes the refresh token. Idempotent: an already revoked or expired token also
+returns `204`. Discard the access token on the client (it stays valid for at most
+15 minutes). Errors: `401 INVALID_TOKEN` for a forged or malformed token.
+
+### `POST /auth/otp/request` (202)
+
+```json
+{"phone": "+233241234567"}
+```
+
+```json
+{"expires_in": 300, "resend_after": 60}
+```
+
+Sends a 6-digit code by SMS. The response is the same for new and existing numbers.
+A new request replaces the previous code.
+
+| Status | code | When |
+|---|---|---|
+| 429 | `OTP_RATE_LIMITED` | A code was sent to this phone less than 60 s ago. Wait `Retry-After` seconds (response header). |
+| 503 | `SMS_UNAVAILABLE` | SMS gateway not available |
+| 422 | `VALIDATION_ERROR` | Phone not in E.164 format |
+
+> Development: with `SMS_PROVIDER=console` the code is printed in the API log
+> (`console SMS (not sent): Your RoadWatch code is 123456...`).
+
+### `POST /auth/otp/verify` (200)
+
+```json
+{"phone": "+233241234567", "code": "123456"}
+```
+
+Response: `AuthResponse` plus `"is_new_user": true|false`. If the phone is new, a
+verified `citizen` account is created with no email, password or name. Prompt the user
+for their name and save it with `PATCH /users/me`.
+
+| Status | code | When |
+|---|---|---|
+| 400 | `OTP_EXPIRED` | No usable code: expired (5 min), already used, replaced, or never requested |
+| 400 | `OTP_INVALID` | Wrong code. `details[0].message` says how many attempts are left. |
+| 429 | `OTP_ATTEMPTS_EXCEEDED` | 5 wrong attempts. Request a new code. |
+| 403 | `ACCOUNT_DISABLED` | Account deactivated |
+
+---
+
+## Current user (`/api/v1/users/me`)
+
+All three require `Authorization: Bearer <access_token>`.
+
+| Endpoint | Body | Response |
+|---|---|---|
+| `GET /users/me` | none | `User` |
+| `PATCH /users/me` | `{"full_name": "Ama Mensah"}` | `User` |
+| `POST /users/me/password` | `{"current_password": "...", "new_password": "..."}` | `204` |
+
+* `PATCH /users/me` can only change `full_name` for now. Email and phone changes need
+  a verification flow (later sprint), so sending them returns `422`.
+* Changing the password signs out every device (all refresh tokens are revoked). The
+  current access token keeps working until it expires. Errors:
+  `422 INVALID_CURRENT_PASSWORD` (wrong password, or an OTP-only account with no
+  password), `422 PASSWORD_UNCHANGED`, `422 VALIDATION_ERROR` (weak new password).
+
+## Administration
+
+Requires the permission shown (administrators have both). Without a token the response
+is `401 NOT_AUTHENTICATED`. Without the permission it is `403 INSUFFICIENT_PERMISSIONS`.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /users?page=&page_size=&role=&is_active=&search=` | `users:read_all` | `Page[User]`, newest first. `search` matches a substring of name, email or phone. `role` is a role code. |
+| `GET /users/{user_id}` | `users:read_all` | `404 NOT_FOUND` |
+| `POST /users` | `users:manage` | Create a staff account (201) |
+| `PATCH /users/{user_id}` | `users:manage` | `{"full_name"?, "is_active"?}` |
+| `PUT /users/{user_id}/roles` | `users:manage` | `{"roles": [...]}` replaces the full set |
+| `GET /roles` | `users:read_all` | `[{"id", "code", "name", "description", "permissions": [...]}]` |
+
+### `POST /users`
+
+```json
+{
+  "email": "officer@ug.edu.gh",
+  "full_name": "Kofi Owusu",
+  "password": "a long initial password",
+  "phone": "+233201234567",
+  "roles": ["authority_officer"],
+  "membership": {"agency_id": "<uuid>", "team_id": "<uuid or null>", "position": "officer"}
+}
+```
+
+`phone` and `membership` are optional. The account is marked verified. Errors:
+`409 EMAIL_TAKEN` / `PHONE_TAKEN`; `422 VALIDATION_ERROR` for an unknown agency
+(`body.membership.agency_id`), a team from another agency (`body.membership.team_id`),
+an empty or unknown role list, or a weak password.
+
+### `PATCH /users/{user_id}` and `PUT /users/{user_id}/roles`
+
+* Deactivating (`"is_active": false`) revokes the user's refresh tokens. Their next
+  request returns `403 ACCOUNT_DISABLED`. Errors: `409 CANNOT_DEACTIVATE_SELF`.
+* Role changes apply to the user's next request. Errors:
+  `409 CANNOT_REMOVE_OWN_ADMIN_ROLE` when an administrator tries to drop their own
+  `administrator` role.
+
+---
+
+## Error codes in this area
+
+| HTTP | code | Endpoint(s) |
+|---|---|---|
+| 400 | `OTP_EXPIRED`, `OTP_INVALID` | `/auth/otp/verify` |
+| 401 | `NOT_AUTHENTICATED` | any protected endpoint without a token |
+| 401 | `INVALID_TOKEN`, `TOKEN_EXPIRED` | protected endpoints, `/auth/refresh`, `/auth/logout` |
+| 401 | `INVALID_CREDENTIALS` | `/auth/login` |
+| 401 | `TOKEN_REUSED` | `/auth/refresh` |
+| 403 | `ACCOUNT_DISABLED` | sign-in endpoints and any protected endpoint |
+| 403 | `INSUFFICIENT_PERMISSIONS` | admin endpoints |
+| 404 | `NOT_FOUND` | `/users/{user_id}` |
+| 409 | `EMAIL_TAKEN`, `PHONE_TAKEN` | `/auth/register`, `POST /users` |
+| 409 | `CANNOT_DEACTIVATE_SELF`, `CANNOT_REMOVE_OWN_ADMIN_ROLE` | admin updates |
+| 422 | `VALIDATION_ERROR`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED` | bodies, password change |
+| 429 | `OTP_RATE_LIMITED` (with `Retry-After`), `OTP_ATTEMPTS_EXCEEDED` | OTP endpoints |
+| 503 | `SMS_UNAVAILABLE` | `/auth/otp/request` |
+
+## Not yet implemented
+
+* Mandatory 2FA for staff (PLAN.md §9).
+* Per-IP rate limiting of login and OTP (Redis). Today the only limits are one OTP
+  per phone per 60 s and 5 attempts per code.
+* Email verification, password reset, and changing email or phone.

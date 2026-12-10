@@ -74,6 +74,18 @@ class Settings(BaseSettings):
     seed_admin_email: str | None = None
     seed_admin_password: SecretStr | None = None
 
+    # --- Auth / OTP ----------------------------------------------------------
+    # SMS gateway used for phone OTP codes: "console" logs the code (development/test
+    # only - rh.modules.auth.sms.get_sms_sender refuses it in production with 503
+    # SMS_UNAVAILABLE); "hubtel" / "arkesel" are documented stubs in
+    # rh/modules/auth/sms.py until a gateway account exists.
+    sms_provider: Literal["console", "hubtel", "arkesel"] = "console"
+    otp_ttl_seconds: int = Field(default=300, ge=30, le=3600)
+    otp_max_attempts: int = Field(default=5, ge=1, le=20)
+    # Minimum seconds between two OTP requests for the same phone number.
+    otp_resend_seconds: int = Field(default=60, ge=0, le=3600)
+    password_min_length: int = Field(default=10, ge=8, le=128)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _parse_cors_origins(cls, value: object) -> object:

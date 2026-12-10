@@ -15,8 +15,14 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from rh.core.schemas import COMMON_ERROR_RESPONSES
+from rh.modules.auth.api import router as auth_router
 from rh.modules.health.api import router as health_router
+from rh.modules.users.api import roles_router
+from rh.modules.users.api import router as users_router
 
 api_router = APIRouter(responses=COMMON_ERROR_RESPONSES)
 
 api_router.include_router(health_router)
+api_router.include_router(auth_router)
+api_router.include_router(users_router)
+api_router.include_router(roles_router)

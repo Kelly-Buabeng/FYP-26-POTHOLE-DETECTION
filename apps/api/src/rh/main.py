@@ -75,6 +75,11 @@ switch on `code`, never on `message`.
 
 OPENAPI_TAGS = [
     {"name": "health", "description": "Liveness and readiness probes."},
+    {
+        "name": "auth",
+        "description": "Sign-up, sign-in (password or SMS OTP), token refresh and logout.",
+    },
+    {"name": "users", "description": "The current user's profile and user/role administration."},
 ]
 
 

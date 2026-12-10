@@ -309,6 +309,40 @@ SEED_ADMIN_EMAIL=admin@example.com SEED_ADMIN_PASSWORD='a-long-password' make se
 In code/tests: `from rh.seed import seed_reference_data` (or `seed_rbac`,
 `seed_categories`, `seed_demo_agency`, `seed_admin_user`) - they flush, the caller commits.
 
+## Authentication
+
+Endpoint reference with examples and every error code (for client developers):
+[`docs/api/AUTH.md`](../../docs/api/AUTH.md).
+
+* **Citizens** sign up with email + password (`POST /api/v1/auth/register`) or with
+  their phone number and an SMS code (`POST /api/v1/auth/otp/request` then
+  `/otp/verify`, which creates the account on first use). **Staff** accounts are
+  created by an administrator (`POST /api/v1/users`) and sign in with email + password
+  (`POST /api/v1/auth/login`). Staff 2FA is a later sprint (TODO hook:
+  `rh.modules.auth.service._second_factor_required`).
+* **Tokens:** JWT access token (15 min, `Authorization: Bearer`) + refresh token
+  (7 days). Each refresh token has a `refresh_tokens` row (`id` = `jti`; the token
+  itself is never stored). `POST /auth/refresh` is single use and rotates the pair;
+  presenting an already-used token revokes all of the user's refresh tokens
+  (`401 TOKEN_REUSED`). Logout, password change and deactivation revoke refresh tokens;
+  access tokens are re-checked against the database on every request, so deactivation
+  and role changes apply immediately.
+* **Passwords:** Argon2id (`rh.core.security`); 10-128 characters, not only digits
+  (`rh.modules.auth.validators`). Login failures return one generic
+  `401 INVALID_CREDENTIALS` and run a dummy hash verification for unknown accounts.
+* **OTP:** 6 digits, 5-minute expiry, 5 attempts, one request per phone per 60 s
+  (`429 OTP_RATE_LIMITED` + `Retry-After`). Stored as HMAC-SHA256 keyed with
+  `JWT_SECRET_KEY` (rationale in `rh/modules/auth/otp.py`). SMS goes through the
+  `SmsSender` protocol (`rh/modules/auth/sms.py`): `SMS_PROVIDER=console` logs the code
+  in development; Hubtel/Arkesel are documented stubs. Tests replace the sender with
+  `tests.factories.FakeSmsSender` via `app.dependency_overrides[get_sms_sender]`.
+* **Audit:** `auth.register`, `auth.login`, `auth.login_failed` (identifier only),
+  `auth.token_reuse_detected`, `user.created`, `user.roles_changed`,
+  `user.status_changed`, `user.password_changed`.
+* **Module layout:** `auth/api.py` + `service.py` (use cases), `tokens.py` (issue /
+  rotate / revoke), `otp.py`, `sms.py`, `validators.py` (password policy, email/phone
+  normalisation); `users/api.py` + `service.py` (profile, admin, roles).
+
 ## Authentication dependencies
 
 `rh/modules/auth/dependencies.py` is the contract every module uses to protect routes:

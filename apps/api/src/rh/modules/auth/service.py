@@ -1,0 +1,389 @@
+"""Authentication use cases: register, password login, refresh rotation, logout, SMS OTP.
+
+Every function owns its transaction (commits) and writes audit rows in it. Failed
+attempts that must leave a trace (failed login, wrong OTP, token reuse) commit the
+audit row / attempt counter *before* raising.
+
+Not implemented yet (tracked in PLAN.md §9):
+
+* TODO(sprint-2): mandatory 2FA for staff - see :func:`_second_factor_required`.
+* TODO(sprint-2): per-IP / per-identifier rate limiting of login and OTP endpoints
+  (Redis); today only the per-phone OTP resend limit and attempt counter exist.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from fastapi import Request
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from rh.core.config import get_settings
+from rh.core.errors import (
+    AppError,
+    ForbiddenError,
+    NotFoundError,
+    TooManyRequestsError,
+    UnauthorizedError,
+)
+from rh.core.security import TokenType, decode_token, verify_password
+from rh.modules.audit.service import record_audit
+from rh.modules.auth import otp as otp_codes
+from rh.modules.auth.models import OtpCode, OtpPurpose
+from rh.modules.auth.schemas import RegisterRequest
+from rh.modules.auth.sms import SmsSender, mask_phone
+from rh.modules.auth.tokens import (
+    TokenPair,
+    get_refresh_token_for_update,
+    issue_token_pair,
+    refresh_token_id,
+    revoke_all_refresh_tokens,
+)
+from rh.modules.auth.validators import dummy_verify, normalize_email, normalize_phone
+from rh.modules.users import service as users_service
+from rh.modules.users.models import User
+
+logger = logging.getLogger(__name__)
+
+_MAX_AUDIT_IDENTIFIER = 320
+
+
+@dataclass(frozen=True)
+class AuthResult:
+    user: User
+    tokens: TokenPair
+    is_new_user: bool = False
+
+
+def _invalid_credentials() -> UnauthorizedError:
+    return UnauthorizedError("Invalid credentials.", code="INVALID_CREDENTIALS")
+
+
+def _account_disabled() -> ForbiddenError:
+    return ForbiddenError("This account has been disabled.", code="ACCOUNT_DISABLED")
+
+
+def _second_factor_required(user: User) -> bool:
+    """Hook for staff 2FA (PLAN.md §9: mandatory for agency/admin accounts).
+
+    TODO(sprint-2): return True for users with a staff role once TOTP enrolment
+    exists; ``login`` should then return a short-lived "mfa_pending" challenge token
+    instead of a token pair, exchanged at ``POST /auth/2fa/verify``.
+    """
+    return False
+
+
+async def _complete_login(
+    session: AsyncSession,
+    user: User,
+    request: Request | None,
+    *,
+    action: str,
+    method: str,
+) -> TokenPair:
+    user.last_login_at = datetime.now(UTC)
+    tokens = await issue_token_pair(session, user, request)
+    await record_audit(
+        session,
+        action=action,
+        entity_type="user",
+        entity_id=user.id,
+        actor_user_id=user.id,
+        details={"method": method},
+        request=request,
+    )
+    await session.commit()
+    return tokens
+
+
+# ----------------------------------------------------------------------------- password
+
+
+async def register(
+    session: AsyncSession, data: RegisterRequest, request: Request | None = None
+) -> AuthResult:
+    """Self-registration with email + password; always the ``citizen`` role.
+
+    409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN``. The email/phone are not verified yet.
+    """
+    user = await users_service.create_citizen(
+        session,
+        email=data.email,
+        phone=data.phone,
+        full_name=data.full_name,
+        password=data.password,
+    )
+    tokens = await _complete_login(
+        session, user, request, action="auth.register", method="password"
+    )
+    return AuthResult(user=user, tokens=tokens, is_new_user=True)
+
+
+async def _find_by_identifier(session: AsyncSession, identifier: str) -> User | None:
+    if identifier.startswith("+"):
+        try:
+            return await users_service.get_user_by_phone(session, normalize_phone(identifier))
+        except ValueError:
+            return None
+    try:
+        return await users_service.get_user_by_email(session, normalize_email(identifier))
+    except ValueError:
+        return None
+
+
+async def login(
+    session: AsyncSession, identifier: str, password: str, request: Request | None = None
+) -> AuthResult:
+    """Email/phone + password login.
+
+    401 ``INVALID_CREDENTIALS`` for an unknown identifier, an account without a
+    password (OTP-only) or a wrong password - indistinguishable, with a dummy hash
+    verification so timing is similar. 403 ``ACCOUNT_DISABLED`` only after the
+    password was verified (so disabled accounts cannot be probed without it).
+    """
+    identifier = identifier.strip()
+    user = await _find_by_identifier(session, identifier)
+    if user is None or not user.password_hash:
+        dummy_verify(password)
+        ok, reason = False, "unknown_user" if user is None else "no_password"
+    else:
+        ok = verify_password(password, user.password_hash)
+        reason = "wrong_password"
+
+    if ok and user is not None and not user.is_active:
+        ok, reason = False, "account_disabled"
+
+    if not ok:
+        await record_audit(
+            session,
+            action="auth.login_failed",
+            entity_type="user",
+            entity_id=user.id if user else None,
+            details={"identifier": identifier[:_MAX_AUDIT_IDENTIFIER], "reason": reason},
+            request=request,
+        )
+        await session.commit()
+        if reason == "account_disabled":
+            raise _account_disabled()
+        raise _invalid_credentials()
+
+    assert user is not None  # noqa: S101 - narrowed above
+    if _second_factor_required(user):  # pragma: no cover - TODO(sprint-2)
+        raise NotImplementedError("Staff 2FA is not implemented yet.")
+    tokens = await _complete_login(session, user, request, action="auth.login", method="password")
+    return AuthResult(user=user, tokens=tokens)
+
+
+# ----------------------------------------------------------------------------- refresh tokens
+
+
+async def refresh(
+    session: AsyncSession, refresh_token: str, request: Request | None = None
+) -> AuthResult:
+    """Rotate a refresh token: revoke it and issue a new pair.
+
+    401 ``INVALID_TOKEN`` / ``TOKEN_EXPIRED`` for a bad token; 401 ``TOKEN_REUSED``
+    when the token was already rotated or revoked - every active refresh token of
+    the user is then revoked (the token was probably stolen); 403 ``ACCOUNT_DISABLED``.
+    """
+    claims = decode_token(refresh_token, TokenType.REFRESH)
+    token_id = refresh_token_id(claims)
+    row = await get_refresh_token_for_update(session, token_id)
+    if row is None or str(row.user_id) != str(claims["sub"]):
+        raise UnauthorizedError("Invalid token.", code="INVALID_TOKEN")
+
+    if row.revoked_at is not None:
+        revoked = await revoke_all_refresh_tokens(session, row.user_id)
+        await record_audit(
+            session,
+            action="auth.token_reuse_detected",
+            entity_type="user",
+            entity_id=row.user_id,
+            details={"refresh_token_id": str(token_id), "revoked_refresh_tokens": revoked},
+            request=request,
+        )
+        await session.commit()
+        logger.warning("refresh token reuse detected", extra={"user_id": str(row.user_id)})
+        raise UnauthorizedError(
+            "This refresh token has already been used. Please sign in again.",
+            code="TOKEN_REUSED",
+        )
+
+    now = datetime.now(UTC)
+    if row.expires_at <= now:
+        raise UnauthorizedError("Token has expired.", code="TOKEN_EXPIRED")
+
+    try:
+        user = await users_service.get_user(session, row.user_id)
+    except NotFoundError as exc:  # pragma: no cover - rows cascade with the user
+        raise UnauthorizedError("Invalid token.", code="INVALID_TOKEN") from exc
+    if not user.is_active:
+        raise _account_disabled()
+
+    tokens = await issue_token_pair(session, user, request)
+    row.revoked_at = now
+    row.replaced_by_id = tokens.refresh_token_id
+    await session.commit()
+    return AuthResult(user=user, tokens=tokens)
+
+
+async def logout(session: AsyncSession, refresh_token: str) -> None:
+    """Revoke ``refresh_token``. Idempotent: an expired, already revoked or unknown
+    (but correctly signed) token is a no-op. 401 ``INVALID_TOKEN`` for a forged one."""
+    try:
+        claims = decode_token(refresh_token, TokenType.REFRESH)
+    except UnauthorizedError as exc:
+        if exc.code == "TOKEN_EXPIRED":
+            return
+        raise
+    row = await get_refresh_token_for_update(session, refresh_token_id(claims))
+    if row is not None and row.revoked_at is None and str(row.user_id) == str(claims["sub"]):
+        row.revoked_at = datetime.now(UTC)
+        await session.commit()
+
+
+# ----------------------------------------------------------------------------- SMS OTP
+
+
+async def _db_now(session: AsyncSession) -> datetime:
+    """Database ``now()`` - the same clock as the ``created_at`` server defaults."""
+    value = await session.scalar(select(func.now()))
+    assert value is not None  # noqa: S101
+    return value
+
+
+async def request_otp(session: AsyncSession, phone: str, sender: SmsSender) -> int:
+    """Send a new 6-digit login code to ``phone``; returns its lifetime in seconds.
+
+    429 ``OTP_RATE_LIMITED`` (with ``Retry-After``) when a code was sent to this phone
+    less than ``OTP_RESEND_SECONDS`` ago. Earlier unused codes are invalidated.
+    The response does not reveal whether the phone already has an account.
+    """
+    settings = get_settings()
+    now = await _db_now(session)
+    purpose = OtpPurpose.LOGIN
+
+    last_sent = await session.scalar(
+        select(func.max(OtpCode.created_at)).where(
+            OtpCode.phone == phone, OtpCode.purpose == purpose
+        )
+    )
+    if last_sent is not None:
+        wait = settings.otp_resend_seconds - (now - last_sent).total_seconds()
+        if wait > 0:
+            raise TooManyRequestsError(
+                "A code was sent recently. Please wait before requesting another.",
+                code="OTP_RATE_LIMITED",
+                retry_after=int(wait) + (0 if wait.is_integer() else 1),
+            )
+
+    await session.execute(
+        update(OtpCode)
+        .where(
+            OtpCode.phone == phone,
+            OtpCode.purpose == purpose,
+            OtpCode.consumed_at.is_(None),
+            OtpCode.expires_at > now,
+        )
+        .values(expires_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    code = otp_codes.generate_code()
+    session.add(
+        OtpCode(
+            phone=phone,
+            purpose=purpose,
+            code_hash=otp_codes.hash_code(phone, purpose.value, code),
+            expires_at=now + timedelta(seconds=settings.otp_ttl_seconds),
+        )
+    )
+    await session.flush()
+    minutes = max(settings.otp_ttl_seconds // 60, 1)
+    await sender.send(
+        phone,
+        f"Your RoadWatch code is {code}. It expires in {minutes} minutes. Never share this code.",
+    )
+    await session.commit()
+    logger.info("otp sent", extra={"phone": mask_phone(phone)})
+    return settings.otp_ttl_seconds
+
+
+async def verify_otp(
+    session: AsyncSession, phone: str, code: str, request: Request | None = None
+) -> AuthResult:
+    """Check a login code; sign in, creating the citizen account if the phone is new.
+
+    400 ``OTP_EXPIRED`` (no valid code: expired, used or never requested),
+    400 ``OTP_INVALID`` (wrong code; ``details`` has the attempts left),
+    429 ``OTP_ATTEMPTS_EXCEEDED`` (``OTP_MAX_ATTEMPTS`` wrong codes - request a new one),
+    403 ``ACCOUNT_DISABLED``.
+    """
+    settings = get_settings()
+    now = await _db_now(session)
+    purpose = OtpPurpose.LOGIN
+    otp = await session.scalar(
+        select(OtpCode)
+        .where(
+            OtpCode.phone == phone,
+            OtpCode.purpose == purpose,
+            OtpCode.consumed_at.is_(None),
+            OtpCode.expires_at > now,
+        )
+        .order_by(OtpCode.created_at.desc())
+        .limit(1)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if otp is None:
+        raise AppError("The code has expired or was not requested.", code="OTP_EXPIRED")
+    if otp.attempts >= settings.otp_max_attempts:
+        raise _attempts_exceeded()
+
+    if not otp_codes.verify_code(phone, purpose.value, code, otp.code_hash):
+        otp.attempts += 1
+        remaining = settings.otp_max_attempts - otp.attempts
+        await session.commit()
+        if remaining <= 0:
+            raise _attempts_exceeded()
+        raise AppError(
+            "The code is incorrect.",
+            code="OTP_INVALID",
+            details=[
+                {
+                    "field": "body.code",
+                    "message": f"{remaining} attempt(s) left.",
+                    "type": "attempts_remaining",
+                }
+            ],
+        )
+
+    otp.consumed_at = now
+    user = await users_service.get_user_by_phone(session, phone)
+    is_new = user is None
+    if user is None:
+        user = await users_service.create_citizen(session, phone=phone, phone_verified=True)
+    else:
+        if not user.is_active:
+            await session.commit()  # the code is used up either way
+            raise _account_disabled()
+        if user.phone_verified_at is None:
+            user.phone_verified_at = datetime.now(UTC)
+            user.is_verified = True
+
+    tokens = await _complete_login(
+        session,
+        user,
+        request,
+        action="auth.register" if is_new else "auth.login",
+        method="otp",
+    )
+    return AuthResult(user=user, tokens=tokens, is_new_user=is_new)
+
+
+def _attempts_exceeded() -> TooManyRequestsError:
+    return TooManyRequestsError(
+        "Too many incorrect attempts. Request a new code.", code="OTP_ATTEMPTS_EXCEEDED"
+    )

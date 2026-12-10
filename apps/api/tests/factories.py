@@ -13,6 +13,7 @@ Everything only flushes; the ``db_session`` fixture rolls it back after the test
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Iterable
 from decimal import Decimal
@@ -21,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rh.core.security import create_access_token, hash_password
+from rh.modules.agencies.models import Agency, AgencyType, Team
 from rh.modules.reports.models import Report, ReportCategory
 from rh.modules.users.models import Role, User
 from rh.seed import seed_rbac
@@ -123,3 +125,44 @@ async def create_report(
     session.add(report)
     await session.flush()
     return report
+
+
+async def create_agency(
+    session: AsyncSession, *, code: str | None = None, team_name: str | None = "Roads"
+) -> tuple[Agency, Team | None]:
+    """Create (flush) an agency and, unless ``team_name`` is None, one of its teams."""
+    agency = Agency(
+        code=code or f"AG-{uuid.uuid4().hex[:8].upper()}",
+        name="Test Agency",
+        agency_type=AgencyType.MMDA,
+    )
+    session.add(agency)
+    await session.flush()
+    team = None
+    if team_name is not None:
+        team = Team(agency_id=agency.id, name=team_name)
+        session.add(team)
+        await session.flush()
+    return agency, team
+
+
+class FakeSmsSender:
+    """Test double for ``rh.modules.auth.sms.SmsSender`` that records every message.
+
+    Install it with ``app.dependency_overrides[get_sms_sender] = lambda: sender``.
+    """
+
+    def __init__(self) -> None:
+        self.messages: list[tuple[str, str]] = []
+
+    async def send(self, phone: str, message: str) -> None:
+        self.messages.append((phone, message))
+
+    def last_code(self, phone: str | None = None) -> str:
+        """The 6-digit code in the latest message (to ``phone``, if given)."""
+        for to, message in reversed(self.messages):
+            if phone is None or to == phone:
+                match = re.search(r"\b(\d{6})\b", message)
+                if match:
+                    return match.group(1)
+        raise AssertionError("no OTP message was sent")
