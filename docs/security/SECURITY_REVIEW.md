@@ -6,6 +6,7 @@
 | Scope | `apps/api/` (all code under `src/rh/`, `migrations/`, `tests/`), `apps/api/Dockerfile`, `apps/api/.env.example`, `docker-compose.yml`, at commit `ed20d72` (Sprint 1: auth, users, report categories, reports, uploads) |
 | Baseline | OWASP API Security Top 10 (2023), OWASP ASVS 4.0.3 Level 2, PLAN.md §8 (trust & safety) and §9 (security baseline), Ghana Data Protection Act 2012 (data minimisation) |
 | Result | 13 findings fixed (2 High, 2 Medium, 8 Low, 1 Info); 15 items accepted or deferred with recommendations (staff 2FA is the most important open item) |
+| Full audit (2026-12-13) | Whole-codebase audit with live black-box testing of all 27 operations (151 checks against a running server + real PostGIS). 5 more findings fixed (RW-SEC-14 .. RW-SEC-18: 4 Medium, 1 Low) plus 6 mypy errors; 6 more items deferred (D-16 .. D-21). See [Full audit (2026-12-13)](#full-audit-2026-12-13). |
 
 ## Method and tools
 
@@ -180,6 +181,71 @@ tracked.
 CVE-2025-54121, CVE-2025-62727) and `pyjwt>=2.10.1` (CVE-2024-53861). `uv pip check`
 passes.
 
+## Full audit (2026-12-13)
+
+Scope: everything on `main` + PR #16 (the repository contains the backend only; no
+frontend has been committed yet). Method: line-by-line reading of all 55 modules,
+migrations, seed, Docker/compose; `mypy`, `ruff`, `bandit`, `pip-audit`, `alembic check`;
+a black-box script exercising all 27 operations (happy path, invalid input, missing /
+wrong / revoked tokens, other users' objects, role checks, rate limits, CORS, headers,
+body limits, log contents) against `uvicorn` + PostgreSQL 16 / PostGIS 3.4; targeted
+fuzzing of every text input with NUL bytes and of numeric parameters with overflow
+values. Each finding below failed a regression test before its fix
+(`tests/security/test_sec_full_audit.py`) and was re-verified live afterwards.
+
+| ID | Title | OWASP API 2023 | Severity (why) | Affected files | Status | Tests |
+|---|---|---|---|---|---|---|
+| RW-SEC-14 | A NUL character (`\u0000`) in any text input - body, query or path - made PostgreSQL reject the statement and the API answer **500** with a logged traceback (register, login, profile, user search, report fields, upload filename, staff list filters, report reference) | API4 / API8 | **Medium** - unauthenticated, trivially repeatable 500s and log flooding on ~10 endpoints; no data exposure | `core/schemas.py`, `core/middleware.py`, `main.py` | Fixed | `test_nul_bytes_in_public_bodies_are_rejected_not_500`, `test_nul_bytes_in_authenticated_bodies_are_rejected`, `test_nul_bytes_in_url_are_rejected` |
+| RW-SEC-15 | `?page=` had no upper bound: `page * page_size` overflowed PostgreSQL's 64-bit `OFFSET` -> 500 | API4 | **Low** - authenticated, no impact beyond the error | `core/schemas.py` | Fixed | `test_huge_page_number_is_a_validation_error_not_500` |
+| RW-SEC-16 | Phone-number squatting: `POST /auth/register` stores an *unverified* phone; the real owner's later SMS sign-in logged them into the **squatter's** account, so their reports (with locations) went to an account the squatter controls | API2 / API1 | **Medium** - silent account confusion and disclosure of a victim's reports; needs only the victim's number; confirmed live | `auth/service.py`, `users/service.py` | Fixed | `test_unverified_phone_claim_does_not_capture_otp_sign_in`, `test_verified_phone_owner_still_signs_into_their_account` |
+| RW-SEC-17 | Staff and administrator accounts with a phone number could sign in with an SMS code alone, bypassing their password (and, later, 2FA) - SIM swap or a shared phone opens a privileged account | API2 | **Medium** - privileged access with a weaker factor than PLAN.md §9 requires for staff | `auth/service.py` | Fixed | `test_staff_accounts_cannot_sign_in_with_sms_only[*]` |
+| RW-SEC-18 | `python -m rh.seed` granted the administrator role to an *existing* account with `SEED_ADMIN_EMAIL` without resetting its password: whoever self-registered that address first became administrator | API5 | **Medium** - full takeover, but needs the admin email guessed and registered before the seed runs in production | `seed.py` | Fixed | `test_seed_does_not_promote_an_existing_non_admin_account`, `test_seed_admin_is_idempotent_for_the_admin_account` |
+
+### RW-SEC-14 NUL characters
+
+**Fix.** `RequestModel` (base of every request body) rejects any string - also inside
+lists, dicts and nested models - containing U+0000 with `422 VALIDATION_ERROR`; the new
+`NulCharacterGuardMiddleware` answers `400 BAD_REQUEST` for `%00` in the path or query
+string before routing. Legitimate Unicode (accents, emoji) is unaffected (verified live).
+
+### RW-SEC-15 Page bound
+
+**Fix.** `page` is limited to 1..1,000,000 (`MAX_PAGE`), keeping `OFFSET` far below 2^63.
+
+### RW-SEC-16 Unverified phone claims
+
+**Fix.** On `POST /auth/otp/verify`, if the number belongs to an account that only
+*claimed* it (no `phone_verified_at`, account has an email), the number is released from
+that account (`user.phone_released` audit row, masked number) and the verified owner gets
+their own citizen account. Accounts created by an administrator now get
+`phone_verified_at` (the administrator vouches, like `is_verified`). Trade-off: a person
+who registered with email + their own phone and later signs in by SMS gets a second
+account; linking will come with a phone-verification step for email accounts.
+
+### RW-SEC-17 SMS sign-in for staff
+
+**Fix.** `verify_otp` refuses accounts with any role other than `citizen` with
+`403 OTP_LOGIN_NOT_ALLOWED` (the code is consumed; a staff member's phone is never
+released).
+
+### RW-SEC-18 Seeded administrator
+
+**Fix.** `seed_admin_user` raises (the seed exits non-zero, nothing is committed) when
+the email belongs to a non-administrator; it is a no-op for an existing administrator.
+Promote existing accounts with `PUT /users/{id}/roles`.
+
+### Other results of the full audit
+
+* **Live black-box run:** 151/151 checks pass after the fixes (the only failures before
+  were RW-SEC-16 and a test-ordering artefact of the per-IP login limit). No tracebacks in
+  the server log; passwords and tokens never appear in logs.
+* **Type checking:** `mypy src` had 6 errors (`users/api.py` OpenAPI `responses` dicts
+  typed too narrowly); fixed, now clean.
+* **Not reproduced (not changed):** a concurrent burst of six `POST /auth/otp/request` for
+  one phone produced exactly one SMS and five `429`s.
+* **Packaging:** a non-editable `pip install .` (what the Dockerfile runs) imports and
+  serves all 23 paths. The image itself was not built (no Docker daemon available).
+
 ## Reviewed and found correct (guard tests added)
 
 * **Object-level access (API1):** reports and history by UUID and by reference (any
@@ -240,6 +306,12 @@ passes.
 | D-13 | Email verification, password reset and email/phone change are not implemented | Info | Out of scope | Build with single-use, hashed, short-lived tokens; rate limit them like OTP. |
 | D-14 | TLS termination, WAF/CDN, secrets manager, encrypted backups | Info | Deployment (PLAN.md §9) | Terminate TLS at the proxy, set `ENVIRONMENT=production`, `TRUSTED_HOSTS`, `PUBLIC_BASE_URL`, `CORS_ORIGINS`, `FORWARDED_ALLOW_IPS`, inject secrets at runtime. |
 | D-15 | No audit-log retention policy or read endpoint | Info | Deferred | Define retention (Ghana DPA: no longer than necessary), restrict `audit:read`, consider pseudonymising IPs after N days. |
+| D-16 | Report photos are served to the owner and to staff as the **original** image (S3 presigned GET of `storage_key`); faces and number plates are not blurred yet | Medium | Deferred (ML worker) | Serve `blurred_key` to everyone except moderators/administrators once the ML worker writes it (`media_out` TODO); until then do not expose report photos on any public surface. |
+| D-17 | Per-IP login limit (20 / 5 min) is shared by everyone behind one NAT - e.g. a campus network during the University of Ghana pilot | Low | Accepted, configure per deployment | Raise `RATE_LIMIT_LOGIN_IP` for the pilot network (the per-account limit still stops guessing), or key the IP limit on the real client address behind the proxy. |
+| D-18 | Production image installs unpinned dependency versions (`pip install .` resolves `>=` minimums at build time; no lock file) | Low | Deferred | Commit a lock file (`uv lock` / `pip-compile --generate-hashes`) and install from it in the Dockerfile; scan the image (e.g. Trivy) in CI. |
+| D-19 | No CI pipeline: tests, lint, type check, migrations check and security scans only run when someone runs them | Low | Deferred | GitHub Actions workflow with a PostGIS service running `make lint test check-migrations security` and `mypy src` on every pull request. |
+| D-20 | `GET /health` and `/api/v1/health/ready` disclose app version, environment and PostGIS version without authentication | Info | Accepted | Useful for operations; restrict `/api/v1/health/ready` to the internal network at the proxy in production. |
+| D-21 | No password reset: users who forget their password can only use SMS sign-in (citizens) or ask an administrator | Info | Out of scope (Sprint 2) | See D-13. |
 
 ## Production checklist (from this review)
 
@@ -265,4 +337,7 @@ make check-migrations  # alembic check
 Regression tests live in `apps/api/tests/security/test_sec_<area>.py`; each finding
 above names its tests. Test counts at the time of this review: 223 before, 282 after
 (59 new security tests, three existing tests updated for the intended behaviour changes:
-masked audit identifiers, `PUBLIC_BASE_URL` upload URLs, S3 magic-byte check).
+masked audit identifiers, `PUBLIC_BASE_URL` upload URLs, S3 magic-byte check). After the
+full audit: 297 (15 more in `test_sec_full_audit.py`; no existing test changed).
+
+Type checking (not yet in `make lint`): `.venv/bin/mypy src --ignore-missing-imports`.

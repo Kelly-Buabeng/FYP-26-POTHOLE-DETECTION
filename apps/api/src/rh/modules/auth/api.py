@@ -8,7 +8,8 @@
 * ``POST /auth/otp/verify``  - check the code -> tokens (creates the citizen if new).
 
 Error codes: ``EMAIL_TAKEN``/``PHONE_TAKEN`` (409), ``INVALID_CREDENTIALS``,
-``INVALID_TOKEN``, ``TOKEN_EXPIRED``, ``TOKEN_REUSED`` (401), ``ACCOUNT_DISABLED`` (403),
+``INVALID_TOKEN``, ``TOKEN_EXPIRED``, ``TOKEN_REUSED`` (401), ``ACCOUNT_DISABLED``,
+``OTP_LOGIN_NOT_ALLOWED`` (403),
 ``OTP_EXPIRED``/``OTP_INVALID`` (400), ``OTP_RATE_LIMITED``/``OTP_ATTEMPTS_EXCEEDED``
 (429), ``RATE_LIMITED`` (429, per-IP / per-account limits, ``Retry-After``),
 ``SMS_UNAVAILABLE`` (503), ``VALIDATION_ERROR`` (422).
@@ -182,7 +183,10 @@ async def request_otp(
     summary="Sign in (or sign up) with an SMS code",
     responses={
         400: _err("`OTP_EXPIRED` or `OTP_INVALID` (details: attempts left)."),
-        403: _err("`ACCOUNT_DISABLED`."),
+        403: _err(
+            "`ACCOUNT_DISABLED`, or `OTP_LOGIN_NOT_ALLOWED` (staff accounts sign in with "
+            "email + password)."
+        ),
         429: _err(
             "`OTP_ATTEMPTS_EXCEEDED` (too many wrong codes for this phone) or "
             "`RATE_LIMITED` (per IP)."
@@ -197,7 +201,8 @@ async def verify_otp(
     settings: SettingsDep,
 ) -> OtpVerifyResponse:
     """Creates a verified `citizen` account if the phone number is new
-    (`is_new_user: true`)."""
+    (`is_new_user: true`). Only citizen accounts can sign in by SMS; a number another
+    account merely claimed at registration (unverified) moves to its verified owner."""
     await enforce(limiter, "otp_verify:ip", client_ip(request), settings.rate_limit_otp_verify_ip)
     result = await service.verify_otp(session, body.phone, body.code, request)
     base = await _auth_response(session, result)

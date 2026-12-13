@@ -21,7 +21,11 @@ from rh.core.config import Settings, get_settings
 from rh.core.db import dispose_engine
 from rh.core.errors import register_exception_handlers
 from rh.core.logging import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging
-from rh.core.middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
+from rh.core.middleware import (
+    BodySizeLimitMiddleware,
+    NulCharacterGuardMiddleware,
+    SecurityHeadersMiddleware,
+)
 from rh.core.ratelimit import build_rate_limiter
 from rh.modules.health.api import root_router as health_root_router
 
@@ -119,9 +123,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Middleware: the last one added is the outermost. Request order:
     # CORS -> security headers -> request context (request id, access log, last-resort
-    # 500) -> trusted hosts -> body size limit -> routes. CORS wraps everything so even
-    # error responses carry CORS headers.
+    # 500) -> trusted hosts -> body size limit -> NUL guard -> routes. CORS wraps
+    # everything so even error responses carry CORS headers.
     upload_path = re.compile(rf"^{re.escape(settings.api_v1_prefix)}/uploads/[^/]+/content$")
+    app.add_middleware(NulCharacterGuardMiddleware)
     app.add_middleware(
         BodySizeLimitMiddleware,
         max_bytes=settings.max_request_body_bytes,

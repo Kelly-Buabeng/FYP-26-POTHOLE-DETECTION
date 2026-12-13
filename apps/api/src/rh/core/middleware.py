@@ -91,6 +91,28 @@ class BodySizeLimitMiddleware:
         await self.app(scope, limited_receive, send)
 
 
+class NulCharacterGuardMiddleware:
+    """Reject URLs whose path or query string contains NUL (U+0000) with 400.
+
+    PostgreSQL cannot store or compare that character, so a ``%00`` in a path or query
+    parameter (``/reports/RW-2026%00``, ``?search=a%00b``) reached the database and became
+    a 500 with a traceback (RW-SEC-14). Request bodies are checked by ``RequestModel``.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and (
+            "\x00" in scope.get("path", "") or b"%00" in scope.get("query_string", b"").lower()
+        ):
+            await error_response(
+                400, "BAD_REQUEST", "The URL must not contain NUL (%00) characters."
+            )(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
 #: Strict policy for API (JSON) responses: nothing may be loaded, framed or run.
 API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 #: Swagger UI / ReDoc load scripts and styles from a CDN; only forbid framing there.

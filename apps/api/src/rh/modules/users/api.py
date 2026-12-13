@@ -27,7 +27,7 @@ Error codes: ``NOT_AUTHENTICATED``/``INVALID_TOKEN``/``TOKEN_EXPIRED`` (401),
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
@@ -61,8 +61,12 @@ roles_router = APIRouter(prefix="/roles", tags=["users"], responses=_AUTH_ERRORS
 UserReader = Annotated[User, Depends(require_permissions(PermissionCode.USERS_READ_ALL))]
 UserManager = Annotated[User, Depends(require_permissions(PermissionCode.USERS_MANAGE))]
 
-_NOT_FOUND = {404: {"model": ErrorResponse, "description": "User not found."}}
-_CONFLICT = {409: {"model": ErrorResponse, "description": "See the error codes above."}}
+_NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorResponse, "description": "User not found."}
+}
+_CONFLICT: dict[int | str, dict[str, Any]] = {
+    409: {"model": ErrorResponse, "description": "See the error codes above."}
+}
 
 
 # ----------------------------------------------------------------------------- self-service

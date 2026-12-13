@@ -22,6 +22,7 @@ from rh.core.errors import ConflictError, NotFoundError, ValidationAppError
 from rh.core.security import hash_password, verify_password
 from rh.modules.agencies.models import Agency, AgencyMembership, Team
 from rh.modules.audit.service import record_audit
+from rh.modules.auth.sms import mask_phone
 from rh.modules.auth.tokens import invalidate_access_tokens, revoke_all_refresh_tokens
 from rh.modules.users.models import Role, User
 from rh.modules.users.rbac import RoleCode
@@ -190,12 +191,36 @@ async def create_citizen(
     return await _insert_user(session, user)
 
 
+async def release_unverified_phone(
+    session: AsyncSession, user: User, request: Request | None = None
+) -> None:
+    """Remove a phone number that ``user`` claimed but never verified (flush, no commit).
+
+    Called when another person proves ownership of the number by SMS (RW-SEC-16). The
+    account keeps its email, so the ``email_or_phone`` constraint still holds.
+    """
+    phone = user.phone
+    if phone is None or user.phone_verified_at is not None or user.email is None:
+        raise ValueError("Only an unverified phone on an account with an email can be released.")
+    user.phone = None
+    await session.flush()
+    await record_audit(
+        session,
+        action="user.phone_released",
+        entity_type="user",
+        entity_id=user.id,
+        details={"phone": mask_phone(phone), "reason": "verified_by_its_owner"},
+        request=request,
+    )
+
+
 async def create_user(
     session: AsyncSession, actor: User, data: UserCreate, request: Request | None = None
 ) -> User:
     """Administrator creates a (staff) account with roles and an optional membership.
 
-    The account is marked verified because an administrator vouches for it.
+    The account (and its phone number, if given) is marked verified because an
+    administrator vouches for it.
     Raises 409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN`` and 422 ``VALIDATION_ERROR`` for an
     unknown agency or a team outside that agency.
     """
@@ -210,6 +235,7 @@ async def create_user(
         password_hash=hash_password(data.password),
         is_active=True,
         is_verified=True,
+        phone_verified_at=datetime.now(UTC) if data.phone else None,
         roles=await get_roles_by_codes(session, data.roles),
     )
     await _insert_user(session, user)

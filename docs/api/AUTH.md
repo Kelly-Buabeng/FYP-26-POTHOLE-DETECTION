@@ -185,6 +185,15 @@ Response: `AuthResponse` plus `"is_new_user": true|false`. If the phone is new, 
 verified `citizen` account is created with no email, password or name. Prompt the user
 for their name and save it with `PATCH /users/me`.
 
+* **Citizens only.** Staff accounts (officer, supervisor, administrator) sign in with
+  email + password; for them the code is used up and the answer is
+  `403 OTP_LOGIN_NOT_ALLOWED`.
+* **Verified numbers win over claims.** A phone number typed at `POST /auth/register` is
+  not verified. If someone else then proves they own that number by SMS, the number is
+  removed from the registering account (audited as `user.phone_released`) and the SMS
+  user gets their own new account (`is_new_user: true`). Accounts created by an
+  administrator have their phone marked verified.
+
 | Status | code | When |
 |---|---|---|
 | 400 | `OTP_EXPIRED` | No usable code: expired (5 min), already used, replaced, or never requested |
@@ -192,6 +201,7 @@ for their name and save it with `PATCH /users/me`.
 | 429 | `OTP_ATTEMPTS_EXCEEDED` | 5 wrong attempts for this code (request a new one), or 10 wrong codes for this phone in the last hour across all its codes (requesting new codes does not help; wait for the window to pass). |
 | 429 | `RATE_LIMITED` | More than 30 verifications per 15 min from this IP |
 | 403 | `ACCOUNT_DISABLED` | Account deactivated |
+| 403 | `OTP_LOGIN_NOT_ALLOWED` | The number belongs to a staff account: sign in with email + password |
 
 ---
 

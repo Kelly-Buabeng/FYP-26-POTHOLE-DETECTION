@@ -47,6 +47,7 @@ from rh.modules.auth.tokens import (
 from rh.modules.auth.validators import dummy_verify, normalize_email, normalize_phone
 from rh.modules.users import service as users_service
 from rh.modules.users.models import User
+from rh.modules.users.rbac import RoleCode
 
 logger = logging.getLogger(__name__)
 
@@ -363,6 +364,10 @@ async def verify_otp(
 ) -> AuthResult:
     """Check a login code; sign in, creating the citizen account if the phone is new.
 
+    Only citizen accounts may sign in this way (403 ``OTP_LOGIN_NOT_ALLOWED`` for staff).
+    A phone number that another account merely claimed at registration (unverified) is
+    released from that account; the verified owner gets their own account.
+
     400 ``OTP_EXPIRED`` (no valid code: expired, used or never requested),
     400 ``OTP_INVALID`` (wrong code; ``details`` has the attempts left),
     429 ``OTP_ATTEMPTS_EXCEEDED`` (``OTP_MAX_ATTEMPTS`` wrong codes - request a new one -
@@ -425,6 +430,20 @@ async def verify_otp(
 
     otp.consumed_at = now
     user = await users_service.get_user_by_phone(session, phone)
+    if user is not None and not user.role_codes <= {RoleCode.CITIZEN}:
+        # Staff sign in with email + password (+ 2FA later), never with an SMS code
+        # alone: SIM swaps and shared phones must not open a privileged account
+        # (RW-SEC-17). The code is used up either way.
+        await session.commit()
+        raise ForbiddenError(
+            "Staff accounts sign in with email and password.", code="OTP_LOGIN_NOT_ALLOWED"
+        )
+    if user is not None and user.phone_verified_at is None and user.email is not None:
+        # The number was only *claimed* at registration (never verified); whoever just
+        # received the SMS proves they own it, so the claim is released and the owner
+        # gets their own account instead of the claimant's (RW-SEC-16).
+        await users_service.release_unverified_phone(session, user, request)
+        user = None
     is_new = user is None
     if user is None:
         user = await users_service.create_citizen(session, phone=phone, phone_verified=True)
