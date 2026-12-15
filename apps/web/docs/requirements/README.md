@@ -26,6 +26,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 - Batch 02B drafts wording and acceptance criteria for all 127 citizen requirements, pending detailed product-owner approval. The C01–C08 ID and title allocations are provisionally accepted. The [citizen draft](citizen-functional-requirements.md#decisions-pending-reconciliation) records additional content, policy and integration decisions.
 - Batches 02C.1–02C.4 draft all 223 authority requirements for A01–A12, pending detailed product-owner approval. The A01–A12 ID and title allocations are provisionally accepted. The [authority draft](authority-functional-requirements.md#decisions-pending-reconciliation) records open operational, analytical, access, platform and governance decisions.
 - Batch 02D drafts all 30 shared requirements for S01–S30. The [shared draft](shared-functional-requirements.md#decisions-pending-reconciliation) records open privacy, integration, localization, verification and analytics decisions. Batch 02 drafting is complete at 380 requirements, pending detailed product-owner approval and final reconciliation.
+- Batch 03A drafts 15 role templates and the proposed access control architecture, pending detailed product-owner approval. The [roles and access draft](roles-and-access-control.md#decisions-pending-approval) records open access, identity, institutional and workflow policies. The granular permissions matrix remains pending.
 
 ## Documentation batches
 
@@ -40,6 +41,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 | 02C.4 | [Authority functional requirements, Part 4](authority-functional-requirements.md#a10--administration) · Completes the authority draft, pending detailed product-owner approval |
 | 02D | [Shared functional requirements](shared-functional-requirements.md) · Completes Batch 02 drafting, pending detailed product-owner approval and final reconciliation |
 | 03 | Roles, permissions and governance |
+| 03A | [Role definitions and access control architecture](roles-and-access-control.md) · Drafted, pending detailed product-owner approval |
 | 04 | User journeys and maintenance workflows |
 | 05 | Information architecture and interface inventory |
 | 06 | Analytics and intelligence |

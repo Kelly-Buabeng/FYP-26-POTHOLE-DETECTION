@@ -1,6 +1,6 @@
 # Roadwatch Ghana implementation progress
 
-**Current milestone** — Batch 02D completes functional requirements drafting, pending detailed product-owner approval and final reconciliation. The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
+**Current milestone** — Batch 03A role definitions and access control architecture are drafted, pending detailed product-owner approval. The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
 
 The frontend foundation is being integrated under `apps/web/` in the shared repository. The approved workflow uses feature branches from `production`, pull requests into `production` for integration testing, then reviewed pull requests into `main`.
 
@@ -18,6 +18,7 @@ The remote `PLAN.md` is a draft and proposes guest access to an incident map. Th
 - Citizen functional requirements Batch 02B. The [citizen draft](../requirements/citizen-functional-requirements.md) records 64 requirements from Part 1 across public access, authentication, workspace and reporting. Part 2 adds 63 across exploration, report management, engagement, and settings and support. The C01–C08 ID and title allocations are provisionally accepted. Wording and acceptance criteria for all 127 remain pending detailed product-owner approval.
 - Authority functional requirements Batches 02C.1–02C.4. The [authority draft](../requirements/authority-functional-requirements.md) covers all 223 requirements for A01–A12. Their ID and title allocations are provisionally accepted. Detailed wording and acceptance criteria remain pending product-owner approval.
 - Shared functional requirements Batch 02D. The [shared draft](../requirements/shared-functional-requirements.md) adds 30 proposals, completing the draft of 127 citizen, 223 authority and 30 shared requirements. The 380-entry draft remains pending detailed product-owner approval and final reconciliation.
+- Role definitions and access control Batch 03A. The [roles and access draft](../requirements/roles-and-access-control.md) documents 15 proposed role profiles, access scopes, account and frontend behavior, and separation-of-duties safeguards. Detailed product-owner approval, the granular permissions matrix and backend enforcement remain pending.
 
 These items record planning work. Further requirements batches and product interfaces are pending.
 
@@ -44,6 +45,7 @@ Native visualization specialists have been unavailable in the working skill cata
 ## Pending work
 
 - Review the complete Batch 02 draft with the product owner, reconcile it against the approved baseline and resolve open Batch 01 decisions. Document the remaining [requirements batches](../requirements/README.md#documentation-batches).
+- Review the Batch 03A draft and reconcile the open access and institutional policies before finalizing granular permissions.
 - Define application modules and routes. Install the remaining core dependencies incrementally and set up testing infrastructure.
 - Establish typed services and mock data, then verify the expanded foundation.
 - Approve brand identity and creative direction. Develop the design system and visual assets.
