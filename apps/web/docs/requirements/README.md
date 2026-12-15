@@ -7,6 +7,7 @@ The source for Batch 01 is the supplied brief and its continuation, derived from
 ## Requirement identifiers and status
 
 - Preserve the approved `RW01` through `RW22` reporting category identifiers. Use the category ID when referencing an entry across documents. Keep IDs stable when wording changes.
+- Preserve reserved functional requirement IDs in the forms `Cnn.nn` for citizen modules, `Ann.nn` for authority modules and `Snn` for shared requirements, where `n` represents a digit. Use the [functional requirements register](functional-requirements.md) for the approved ranges and module scopes. The 380 individual requirements are pending reconciliation.
 - Record the source, version and section or decision reference for each requirement or group of related requirements. Assign additional requirement identifiers when their conventions are agreed and documented in this register.
 - Mark a requirement **Approved** when it follows an approved source or recorded human decision. Mark a candidate change **Proposed** until it receives approval. Record missing details and conflicting decisions as open alignment items.
 - Track delivery separately from approval. **Planned** means delivery is pending. **Implemented** requires verification evidence and a reference to implementation progress. Label simulations explicitly and identify the deferred real service they represent.
@@ -28,7 +29,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 | Batch | Scope |
 | --- | --- |
 | 01 | [Reporting taxonomy](reporting-taxonomy.md) and [incident lifecycle](../workflows/incident-lifecycle.md) |
-| 02 | Functional requirements |
+| 02 | [Functional requirements](functional-requirements.md) · Batch 02A covers module scope and ID allocations |
 | 03 | Roles, permissions and governance |
 | 04 | User journeys and maintenance workflows |
 | 05 | Information architecture and interface inventory |

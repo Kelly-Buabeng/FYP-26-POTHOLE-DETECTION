@@ -1,6 +1,6 @@
 # Roadwatch Ghana implementation progress
 
-**Current milestone** — Foundational project documentation and detailed requirements Batch 01. The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
+**Current milestone** — Foundational project documentation and requirements through Batch 02A. The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
 
 The frontend foundation is being integrated under `apps/web/` in the shared repository. The approved workflow uses feature branches from `production`, pull requests into `production` for integration testing, then reviewed pull requests into `main`.
 
@@ -14,6 +14,7 @@ The remote `PLAN.md` is a draft and proposes guest access to an incident map. Th
 - Development toolkit preparation and Neuvora Frontend Standards verification.
 - Technical architecture approval and workspace inspection.
 - Detailed requirements Batch 01. The [requirements register](../requirements/README.md) links the approved reporting taxonomy and incident lifecycle, records planned behavior and identifies open alignment items and deferred integrations.
+- Functional requirements Batch 02A. The [module-level register](../requirements/functional-requirements.md) reserves 380 identifiers across citizen, authority and shared requirements. Atomic wording and acceptance criteria remain pending reconciliation.
 
 These items record planning work. Further requirements batches and product interfaces are pending.
 
@@ -39,7 +40,7 @@ Native visualization specialists have been unavailable in the working skill cata
 
 ## Pending work
 
-- Document [requirements batches 02–07](../requirements/README.md#documentation-batches) and reconcile the open Batch 01 requirements.
+- Reconcile individual functional requirements and open Batch 01 decisions. Document the remaining [requirements batches](../requirements/README.md#documentation-batches).
 - Define application modules and routes. Install the remaining core dependencies incrementally and set up testing infrastructure.
 - Establish typed services and mock data, then verify the expanded foundation.
 - Approve brand identity and creative direction. Develop the design system and visual assets.
