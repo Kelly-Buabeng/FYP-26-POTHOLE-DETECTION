@@ -30,6 +30,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 - Batch 03A drafts 15 role templates and the proposed access control architecture. The role definitions and proposed default scopes are provisionally accepted; detailed policy approval remains pending. The [roles and access draft](roles-and-access-control.md#decisions-pending-approval) records open access, identity, institutional and workflow policies.
 - Batch 03B drafts [granular permissions and operational restrictions](permissions-matrix.md): 115 proposed permissions across 11 domains, explicit A/C/D allocations for all 15 roles, contextual and field restrictions, and 32 documentation-level access scenarios. Detailed product-owner approval remains pending; the [open decisions](permissions-matrix.md#decisions-pending-approval) include delegation, approval chains, sensitive disclosure and exceptional access. No production authorization is implemented by these documents.
 - Batch 03C drafts 20 [access control extensions](access-control-requirements.md) and 25 [governance extensions](governance-requirements.md), each with acceptance criteria, baseline/permission/condition references and integration boundaries. The [reconciliation register](governance-requirements.md#reconciliation-register) records seven proposed policy/contract corrections or ambiguities, including finite exceptional-access validity, independent sensitive-access review, audit references, privacy-case fields and deferred execution. Batch 03 drafting is complete, pending detailed product-owner approval and final reconciliation; existing baseline, role, permission and scenario documents remain unchanged.
+- Batch 04A drafts [15 citizen user journeys](../workflows/citizen-user-journeys.md), CJ01–CJ15, covering public discovery, account access, reporting, duplicate handling, offline recovery, exploration, tracking, feedback and preferences. Detailed product-owner approval and journey reconciliation remain pending; authority journeys have not begun.
 
 ## Documentation batches
 
@@ -48,6 +49,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 | 03B | [Granular permissions matrix and operational restrictions](permissions-matrix.md) · Drafted, pending detailed product-owner approval |
 | 03C | [Access control](access-control-requirements.md) and [governance](governance-requirements.md) extensions · Completes Batch 03 drafting, pending detailed product-owner approval and final reconciliation |
 | 04 | User journeys and maintenance workflows |
+| 04A | [Citizen user journeys and workflows](../workflows/citizen-user-journeys.md) · Drafted, pending detailed product-owner approval and reconciliation |
 | 05 | Information architecture and interface inventory |
 | 06 | Analytics and intelligence |
 | 07 | Requirements traceability and final reconciliation |
