@@ -1,6 +1,6 @@
-# Authority functional requirements, Parts 1–3
+# Authority functional requirements
 
-**Batch 02C.3 status** — Drafted, pending detailed product-owner approval. The Blueprint v1.0 baseline supplies the approved [module scopes and ID allocations](functional-requirements.md#authority-modules). Batches 02C.1 and 02C.2 drafted 107 entries in A01–A06, with their ID and title allocations provisionally accepted. Batch 02C.3 adds 64 proposed formulations in A07–A09. Detailed wording and acceptance criteria for all 171 entries remain pending approval.
+**Batch 02C status** — Complete authority requirements draft, pending detailed product-owner approval. The Blueprint v1.0 baseline supplies the approved [module scopes and ID allocations](functional-requirements.md#authority-modules). Parts 1–3 drafted 171 entries in A01–A09, whose ID and title allocations are provisionally accepted. Batch 02C.4 adds 52 proposed formulations in A10–A12. Detailed wording and acceptance criteria for all 223 entries remain pending approval.
 
 | Module | Stable ID range | Drafted |
 | --- | --- | ---: |
@@ -13,7 +13,10 @@
 | Resource management | `A07.01`–`A07.14` | 14 |
 | Analytics and infrastructure intelligence | `A08.01`–`A08.30` | 30 |
 | Moderation and verification | `A09.01`–`A09.20` | 20 |
-| **Total** | | **171** |
+| Administration | `A10.01`–`A10.22` | 22 |
+| Platform management and intelligence | `A11.01`–`A11.16` | 16 |
+| Governance and accountability | `A12.01`–`A12.14` | 14 |
+| **Total** | | **223** |
 
 Roadwatch Ghana has two authenticated web experiences, citizen and authority, alongside the informational public website. Apply the [product access rules](../../PRODUCT.md#experiences-and-access) to both interfaces and data responses. Guests may see approved public information and aggregates. Maps, individual incidents and operational maintenance information remain restricted. The draft guest-map discrepancy remains an [open alignment issue](README.md#open-product-alignment).
 
@@ -26,6 +29,8 @@ Incident management uses contextual severity, backlog, ageing, confirmation, res
 Geospatial, maintenance and asset views place contextual analytics alongside the operational decisions they support. Use consistent definitions, units, periods and denominators across indicators and their drilldowns. Identify observed data, estimates, simulations and predictions, and show freshness and coverage. In responsive web views, keep accessible alternatives and meaningful loading, empty, stale, partial-data and error states. Use realistic, scoped service fixtures for future frontend validation. Authoritative road, maintenance and asset records require integrated services.
 
 Resource views and moderation queues retain contextual analytics in the single authority application. The infrastructure intelligence centre supports cross-module investigation under the same scope as the underlying records. Use synthetic, permission-scoped service fixtures to exercise access, responsive interaction and recoverable states. Filter controls and accessible data alternatives can work in the frontend with fixtures. Real source data, authorization, inference, forecasts, recommendations, anonymization, workflow decisions and audit enforcement require integration. Label forecasts and recommendations as simulated until validated services are integrated.
+
+Administration, platform operations and governance remain permission-controlled capabilities in the same authority application. The organization model supports multiple organizations at national scale, including overlapping jurisdictions and uncertain ownership. Organizational hierarchy and government partnerships require separate confirmation. Preserve least privilege and separation of duties across administration, oversight and operational approval. Use relevant scoped indicators where they lead to worklists, investigations or underlying records. Keep transactional settings focused on the task. Responsive data alternatives and distinct loading, empty, stale, partial-data and error states apply to these modules. Local navigation, filtering and display can be tested with fixtures. Real monitoring, backup execution, recovery, security enforcement and integration management require backend services. Simulated monitoring provides no operational protection.
 
 ## A01 — Authority authentication
 
@@ -1071,9 +1076,327 @@ Resource views and moderation queues retain contextual analytics in the single a
 - **Acceptance** — A fixture with approvals, rejections, duplicates, quality assessments and appeals produces matching scoped counts and review-time information. Drilldown shows permitted events with actor, time and reason where recorded and preserves original and corrective decisions.
 - **Boundary** — Audit integrity, retention and permissions depend on moderation services. Measure definitions will be reconciled in Batch 06.
 
+## A10 — Administration
+
+### A10.01 — Administration overview
+
+- **Behavior** — Provide a scoped overview of configuration work, pending approvals and administrative exceptions.
+- **Acceptance** — A fixture with pending policy changes and unresolved routing exceptions shows only items the administrator may review. Each summary opens its permitted worklist, and unavailable data is distinguishable from no pending work.
+- **Boundary** — Administration access and worklists depend on effective permissions and backend workflow state.
+
+### A10.02 — Authority organization register
+
+- **Behavior** — List permitted organizations with their recorded operational scope and status.
+- **Acceptance** — Search and pagination retain the active access scope across a fixture with several organizations. The results distinguish configured organizations from incomplete or unconfirmed records and do not imply a fixed hierarchy or partnership.
+- **Boundary** — Organization master data, scope and status definitions require approved institutional sources.
+
+### A10.03 — Create and configure organizations
+
+- **Behavior** — Let authorized administrators create organization records and configure approved organization fields.
+- **Acceptance** — A valid accepted submission creates a record with a stable reference. Validation failure leaves the form correctable and creates no organization. Creation alone grants no account privileges or confirmed partnership status.
+- **Boundary** — Field definitions, organization eligibility and approval workflow remain open.
+
+### A10.04 — Organization status and lifecycle
+
+- **Behavior** — Allow authorized changes to organization lifecycle status with a recorded reason.
+- **Acceptance** — An accepted status change shows its effective state and applicable access consequences. History retains the previous state and associated records. A rejected change preserves the prior state.
+- **Boundary** — Lifecycle states, effective dates and effects on active access and work require policy and service enforcement.
+
+### A10.05 — Manage jurisdiction boundaries
+
+- **Behavior** — Let authorized administrators propose and validate jurisdiction boundary revisions.
+- **Acceptance** — A fixture boundary revision shows its source and affected area, identifies invalid geometry, and becomes active only after an authorized acceptance. Historic views retain their recorded boundary context.
+- **Boundary** — Authoritative geometry, validation rules and activation permissions require approved sources and services.
+
+### A10.06 — Review jurisdiction overlaps and gaps
+
+- **Behavior** — Identify overlapping coverage and uncovered areas for authorized review.
+- **Acceptance** — An overlap fixture identifies the applicable organizations without selecting a winner. A coverage gap is visible and can be reviewed with the relevant geography and data freshness. Neither state silently routes an incident.
+- **Boundary** — Overlap interpretation, coverage rules and resolution authority require institutional decisions.
+
+### A10.07 — Configure road and asset ownership
+
+- **Behavior** — Manage applicable road and asset ownership records while preserving uncertainty and previous assignments.
+- **Acceptance** — A fixture can retain an unconfirmed or disputed owner. An accepted ownership change includes its source and reason, takes effect as approved, and keeps earlier associations traceable.
+- **Boundary** — Ownership evidence, decision authority and routing consequences require approved institutional policy.
+
+### A10.08 — Authority user register
+
+- **Behavior** — Show authority users and their recorded organization associations, account states and permitted access summaries.
+- **Acceptance** — A scoped search returns only eligible accounts and permitted identity fields. An administrator cannot inspect another organization’s restricted account details. Government oversight membership is distinguishable from administrative access.
+- **Boundary** — Account and access data come from identity and authorization services.
+
+### A10.09 — Manage officer invitations and onboarding
+
+- **Behavior** — Let authorized administrators issue, review and manage scoped invitations through the invitation-only onboarding process.
+- **Acceptance** — An accepted invitation identifies its intended organization and authorized scope. A revoked invitation cannot be accepted in a fixture. An inviter cannot assign privileges outside their delegation.
+- **Boundary** — Reuse A01 onboarding. Invitation issuance, validity, delegation and revocation require backend enforcement.
+
+### A10.10 — Manage user accounts and access
+
+- **Behavior** — Let authorized administrators manage approved account and access changes with audit history.
+- **Acceptance** — An accepted suspension or access change shows its resulting state and recorded reason. Rejection leaves the original access in place. A user cannot increase their own privileges through account management.
+- **Boundary** — Approved account actions, effective timing and enforcement depend on identity and access services and Batch 03.
+
+### A10.11 — Manage authority roles
+
+- **Behavior** — Let authorized administrators propose and maintain role definitions.
+- **Acceptance** — A fixture shows a role’s intended capabilities and affected assignments before an accepted change takes effect. Creating or editing a role cannot grant the editor privileges beyond their delegation. Prior role versions remain traceable.
+- **Boundary** — Role definitions and delegated administration rules will be reconciled in Batch 03.
+
+### A10.12 — Manage granular permissions
+
+- **Behavior** — Make individual capabilities and their grant or restriction explicit within authorized permission sets.
+- **Acceptance** — Adding an eligible capability updates the proposed permission set. A request beyond delegated authority or in conflict with a separation-of-duties rule is rejected without changing effective permissions. Oversight and operational approvals are explicit capabilities.
+- **Boundary** — Final permission semantics, precedence and enforcement require Batch 03 and backend integration.
+
+### A10.13 — Assign organization, jurisdiction and record scope
+
+- **Behavior** — Let authorized administrators assign access limited to an eligible organization, jurisdiction and record scope.
+- **Acceptance** — An accepted assignment applies only to the specified scope. A fixture combining role and jurisdiction permissions excludes records beyond their intersection. Unauthorized scope expansion is rejected and logged under applicable audit policy.
+- **Boundary** — Batch 03 will reconcile scope rules, delegated assignment and backend enforcement.
+
+### A10.14 — Manage the reporting taxonomy
+
+- **Behavior** — Let authorized administrators propose and version reporting taxonomy changes under the approved taxonomy policy.
+- **Acceptance** — An accepted label or configuration change preserves stable identifiers and its version. Historical records retain their original classifications. A withdrawn or replaced choice is no longer offered for new submissions when policy requires, and existing reports remain interpretable.
+- **Boundary** — Preserve RW01–RW22 and approved Batch 01 behavior. Taxonomy publication permissions and future subtype identifiers remain open.
+
+### A10.15 — Configure category-specific reporting forms
+
+- **Behavior** — Let authorized administrators propose form fields and evidence rules per reporting category.
+- **Acceptance** — A fixture form preview shows applicable fields and validations for the chosen category, including the RW22 description rule. Invalid configurations cannot become active. Existing submissions retain their original data and applicable form context.
+- **Boundary** — Approved field and evidence rules, validation contracts and activation permissions remain open.
+
+### A10.16 — Configure incident routing rules
+
+- **Behavior** — Let authorized administrators propose versioned routing rules with explicit exception handling.
+- **Acceptance** — A proposed rule describes its applicable scope and eligible destination or exception. Conflicting matches, coverage gaps and unresolved ownership can be identified before approval. Activating an eligible rule does not rewrite historical routing decisions.
+- **Boundary** — Routing priorities, boundaries, formulas and exception authority require approved policies and backend routing.
+
+### A10.17 — Simulate and validate routing
+
+- **Behavior** — Let authorized users test a proposed routing version against synthetic or otherwise permitted examples before activation.
+- **Acceptance** — Fixture cases for a single match, an overlap, missing coverage and uncertain ownership show the proposed destination or unresolved exception with the matched rule. Simulation does not create a transfer, change records or activate policy.
+- **Boundary** — Fixture evaluation can demonstrate expected behavior. Actual validation and routing require approved rules and an integrated service.
+
+### A10.18 — Configure severity and priority policy
+
+- **Behavior** — Let authorized administrators propose policy changes while keeping physical severity and response priority distinct.
+- **Acceptance** — A proposed policy preserves Batch 01 severity concepts and independent confirmation rules. A fixture in which a minor issue has more reports than a critical hazard verifies that count alone cannot make it outrank critical safety. Activation requires authorization, validation and a recorded reason.
+- **Boundary** — Engineering thresholds, priority weights and effective policies remain open. Historical assessments retain their original policy context.
+
+### A10.19 — Configure service levels and escalations
+
+- **Behavior** — Let authorized administrators propose service-level and escalation policies for eligible scopes and events.
+- **Acceptance** — A draft identifies its scope, triggering events and escalation destination. Validation flags missing or conflicting configuration. An accepted policy records its approval, reason and effective version without changing historical outcomes silently.
+- **Boundary** — SLA durations, triggering rules, escalation authority and time conventions require approval.
+
+### A10.20 — Version, approve and roll back configuration
+
+- **Behavior** — Maintain a versioned workflow for sensitive configuration proposals, validation, approval and rollback.
+- **Acceptance** — A rejected or unapproved draft leaves the active version unchanged. An authorized, validated rollback with a reason restores an eligible configuration for future use and creates an audit event. Records evaluated under prior versions remain traceable.
+- **Boundary** — Version storage, approval permissions, rollback eligibility and effective-date enforcement require backend integration.
+
+### A10.21 — Manage platform communications
+
+- **Behavior** — Let authorized users prepare, approve and publish communications for the intended audience.
+- **Acceptance** — A draft or unapproved announcement does not reach the live audience. An accepted publication reaches only its approved audience and records the decision. Restricted incident or personnel information is absent from public communications.
+- **Boundary** — Audience and approval policies, notification delivery and content services remain dependencies.
+
+### A10.22 — Administrative activity and configuration history
+
+- **Behavior** — Show scoped administrative decisions and configuration history for operational review.
+- **Acceptance** — A fixture shows the actor, time, action, versions and recorded reason for accepted changes where available. Reviewers can filter and drill down to permitted changes. A restricted event discloses no confidential details.
+- **Boundary** — Authoritative audit recording, retention and permissions require backend enforcement.
+
+## A11 — Platform management and intelligence
+
+### A11.01 — Platform operations overview
+
+- **Behavior** — Summarize permitted service, error, performance, synchronization, AI and data-quality signals for operations staff.
+- **Acceptance** — A fixture overview identifies the current state, reporting period, freshness and simulation status. A summary opens the relevant permitted records. Loading, empty, partial-data, stale and error states are distinguishable.
+- **Boundary** — Frontend views may use mock telemetry. Real monitoring and protection require integrated systems.
+
+### A11.02 — Service availability and health
+
+- **Behavior** — Show the health and availability of authorized services with source and freshness information.
+- **Acceptance** — A fixture differentiates available, degraded, unavailable and unknown or stale services. Availability values identify their observation period and coverage. Unreported health is not shown as healthy.
+- **Boundary** — Status definitions, probes and monitoring execution require backend telemetry. Simulated status is labelled.
+
+### A11.03 — Application error monitoring
+
+- **Behavior** — Show permitted application error summaries and sanitized event details.
+- **Acceptance** — A fixture groups errors by approved display dimensions and shows count and time range. Failed retrieval produces a useful error state. The interface and responses omit secrets, credentials and sensitive infrastructure detail.
+- **Boundary** — Error collection, redaction and operational storage require backend services. Event visibility is scoped.
+
+### A11.04 — Performance and capacity monitoring
+
+- **Behavior** — Show scoped performance and capacity measurements relevant to operational decisions.
+- **Acceptance** — Latency and capacity fixtures display the correct units, time window, source and missing coverage. Observed values and simulations are distinguished, and the detail view uses the same scope as the overview.
+- **Boundary** — Measurement definitions, telemetry collection and thresholds require validation and approval.
+
+### A11.05 — AI service and model status
+
+- **Behavior** — Show permitted AI service availability and the reported status of eligible model versions.
+- **Acceptance** — A fixture shows which model version a service reports for its approved use, with freshness and simulation status. Unavailable AI is visible, while the critical safety review and escalation path remains available.
+- **Boundary** — Service telemetry and deployment information require integrated AI infrastructure. Operational controls depend on authorization.
+
+### A11.06 — AI model versions and evaluation
+
+- **Behavior** — Show versioned model evaluation results when validated evaluation data is available.
+- **Acceptance** — A fixture for a reviewed version displays appropriate measures such as precision, recall and F1 with its evaluation population and provenance. Recall is shown as an aggregate evaluation metric distinct from confidence on an individual prediction. Unvalidated results are visibly simulated or unavailable.
+- **Boundary** — Evaluation datasets, formulas and review criteria require validation. Automatic retraining and model deployment are outside this scope.
+
+### A11.07 — AI assessment quality and failures
+
+- **Behavior** — Summarize authorized AI assessment outcomes and failures alongside eligible human review results.
+- **Acceptance** — A fixture shows assessed, failed and inconclusive cases as distinct categories, with the relevant period and coverage. Drilldown shows matching permitted records without automatically rejecting low-confidence reports.
+- **Boundary** — Inference results, human reference data and failure categories require integration. No confidence threshold is assumed.
+
+### A11.08 — Data quality monitoring
+
+- **Behavior** — Surface scoped data quality issues that can affect operational interpretation.
+- **Acceptance** — A fixture distinguishes missing, stale or inconsistent inputs and shows their affected dataset and coverage. Unknown measurement is separate from zero. Permitted drilldown opens evidence supporting the issue.
+- **Boundary** — Data checks, severity rules and dataset ownership require validated source contracts.
+
+### A11.09 — Ingestion and synchronization monitoring
+
+- **Behavior** — Show authorized ingestion and synchronization outcomes and freshness.
+- **Acceptance** — A fixture identifies the last service-confirmed successful update and any pending, partial or failed operation. Partial completion does not advance the success indicator for the full dataset. A synchronization failure is distinguishable from no activity.
+- **Boundary** — Ingestion and synchronization execution, recovery and audit require backend services.
+
+### A11.10 — Integration register
+
+- **Behavior** — List approved integrations visible to the current authority scope.
+- **Acceptance** — The register distinguishes configured integrations from pending or disabled entries using supplied metadata. No unapproved or out-of-scope integration exposes its technical details.
+- **Boundary** — Institutional and external integration approvals and access are dependencies. The register does not authorize adding a provider.
+
+### A11.11 — Integration status and configuration metadata
+
+- **Behavior** — Show authorized integration status and approved non-secret configuration metadata.
+- **Acceptance** — A fixture displays the service-reported state, allowed version or owner fields and freshness. Credentials, API secrets, private keys and sensitive infrastructure details are absent from frontend responses and exports.
+- **Boundary** — Backend services maintain integration configuration and enforce metadata disclosure. Secret handling is outside frontend scope.
+
+### A11.12 — Integration failures and recovery
+
+- **Behavior** — Let operations staff review permitted integration failures and their service-reported recovery outcomes.
+- **Acceptance** — A fixture identifies a failure and any pending, accepted or unsuccessful retry or recovery. The interface never shows recovery complete before service confirmation. If policy offers an authorized retry action, rejected attempts leave the prior state intact.
+- **Boundary** — Recovery execution and retry controls require backend management, authorization and audit.
+
+### A11.13 — Privacy processing monitoring
+
+- **Behavior** — Show authorized visibility into the progress and failures of privacy processing.
+- **Acceptance** — A fixture distinguishes pending, failed and completed processing and preserves evidence access restrictions. A processing failure does not expose unredacted evidence, private metadata or reporter identity through monitoring views.
+- **Boundary** — Anonymization, processing checks and evidence access enforcement require integrated services.
+
+### A11.14 — Backup and recovery status
+
+- **Behavior** — Show permitted backup and recovery status with source, time and simulation labels.
+- **Acceptance** — A fixture differentiates the last reported successful backup from a reported recovery verification. Missing or stale information is visible, and a successful backup alone does not appear as proof of successful recovery.
+- **Boundary** — Backup execution, restore testing and recovery execution are backend responsibilities. Frontend displays cannot provide operational protection.
+
+### A11.15 — Platform configuration and feature management
+
+- **Behavior** — Let authorized staff review and propose supported platform or feature configuration changes under versioned governance.
+- **Acceptance** — A fixture shows the proposed and active settings separately. A sensitive change requires validation, authorized approval and a recorded reason under A10.20. A rejected change leaves active behavior unchanged.
+- **Boundary** — Actual configuration enforcement and feature rollout require backend services. Configuration views omit secrets and sensitive infrastructure details.
+
+### A11.16 — Technical incident history and reporting
+
+- **Behavior** — Show scoped technical incident history and produce permitted operational reports.
+- **Acceptance** — A fixture report includes the authorized status history, timestamps, reporting period and data freshness. Simulated incidents are labelled. Reports and exports do not expose confidential credentials, private information or sensitive infrastructure details.
+- **Boundary** — Technical incident collection, analytics definitions, retention and reporting delivery require integration.
+
+## A12 — Governance and accountability
+
+### A12.01 — Governance and oversight overview
+
+- **Behavior** — Show scoped accountability indicators and decisions needing oversight in the authority application.
+- **Acceptance** — A fixture shows the permitted pending reviews, escalations and exceptions, and each indicator opens the corresponding authorized worklist. The overview does not confer platform administration or operational approval.
+- **Boundary** — Oversight eligibility, governance metrics and workflow state require scoped services.
+
+### A12.02 — National and regional infrastructure oversight
+
+- **Behavior** — Let authorized oversight users review national or regional infrastructure outcomes under their granted scope.
+- **Acceptance** — An eligible user can compare aggregates and drill into permitted regions or records. Moving from a regional to national view never reveals records outside the granted scope. Public pages disclose approved aggregates only.
+- **Boundary** — National or regional mandates and detail access require policy and backend authorization.
+
+### A12.03 — Authority accountability and performance review
+
+- **Behavior** — Support documented authority reviews using comparable operational performance measures.
+- **Acceptance** — A fixture identifies comparable periods, scopes, units and meaningful denominators, with evident gaps in coverage. An authorized reviewer can record the review outcome and reason without turning unsupported differences into a ranking.
+- **Boundary** — Metric definitions and review authority require analytics and institutional approval.
+
+### A12.04 — Scoped audit log exploration
+
+- **Behavior** — Let eligible users search and filter audit events within their authorized record and organizational scope.
+- **Acceptance** — Filtering a fixture by supported criteria shows only matching permitted events and approved fields. A direct request for a restricted event exposes no confidential data or personal reporter information.
+- **Boundary** — Audit storage, event integrity, search and effective scope require backend enforcement and approved audit policy.
+
+### A12.05 — Sensitive action and decision history
+
+- **Behavior** — Show the traceable history of sensitive operational, platform and administrative actions.
+- **Acceptance** — A fixture shows allowed action details including actor, time, scope, reason, outcome and recorded approvals. A subsequent correction is distinguishable and preserves the original history for authorized reviewers.
+- **Boundary** — Audit event schema, visibility and immutable history require approved policy and backend services.
+
+### A12.06 — Service-level compliance monitoring
+
+- **Behavior** — Assess operational records against the applicable approved service-level policy version.
+- **Acceptance** — A fixture displays evaluated records with the applicable policy, period, denominator and exemptions or missing input where relevant. An unevaluated record is not reported as compliant. Authorized drilldown preserves the reporting scope.
+- **Boundary** — SLA durations, calculations, eligible states and exceptions remain open. The backend supplies authoritative outcomes.
+
+### A12.07 — Escalation and unresolved exception oversight
+
+- **Behavior** — Allow authorized reviewers to track unresolved escalations and policy exceptions that need action.
+- **Acceptance** — A scoped view shows a fixture exception’s reason, age, responsible party where set and next available action. An accepted follow-up updates the history and leaves unresolved items open unless an authorized disposition changes them.
+- **Boundary** — Escalation ownership, role permissions and timing rules require institutional agreement and services.
+
+### A12.08 — Inter-authority transfer oversight
+
+- **Behavior** — Show the status of coordinated work and transfers between authorities within approved oversight access.
+- **Acceptance** — A fixture distinguishes a proposed, pending or completed transfer, with its reason, authorized source and destination and event history. Unresolved ownership remains visible without assuming a fixed institutional hierarchy. Oversight alone does not allow the transfer to be approved.
+- **Boundary** — Transfer rules, coordination records and oversight access depend on approved institutional workflows.
+
+### A12.09 — Separation-of-duties review
+
+- **Behavior** — Let authorized reviewers examine whether sensitive decisions used independently authorized actors.
+- **Acceptance** — A fixture flags a case where a repair completer also attempted approval. The outcome is reviewable without giving the reviewer extra operational privileges. Platform administration alone does not permit repair approval, and government oversight alone does not grant administration.
+- **Boundary** — Final role conflicts and exceptions require Batch 03. Backend enforcement is required for approvals and independent review.
+
+### A12.10 — Privacy and data protection governance
+
+- **Behavior** — Let authorized personnel review privacy processing and disclosure decisions and preserve recorded reasons and approvals.
+- **Acceptance** — A fixture shows a data protection review’s scope, recorded decision, actor and status. Unauthorized viewers receive no reporter data or unredacted evidence. The interface makes formal assessment status distinguishable from routine monitoring or workflow completion.
+- **Boundary** — Ghana’s Data Protection Act, 2012 (Act 843) is a design consideration. Formal compliance assessment is required before production, and frontend workflows establish no legal compliance claim.
+
+### A12.11 — Retention and data-subject requests
+
+- **Behavior** — Support authorized oversight of configured retention policies and data-subject requests.
+- **Acceptance** — A fixture shows a request’s approved scope, reviewer, applicable policy and service-reported state. An unresolved request remains pending, with personal information visible only to an authorized reviewer. Actions and reasons are traceable.
+- **Boundary** — Retention periods, statutory obligations, identity checks and request processing require formal compliance assessment, approval and backend integration.
+
+### A12.12 — Approve aggregate statistics for publication
+
+- **Behavior** — Require authorized review of aggregate information before it can reach public channels.
+- **Acceptance** — A published fixture exposes only the approved aggregate version. Draft, rejected or superseded data remains unavailable publicly. Publication cannot expose individual incidents, maps, detailed maintenance activity or personal reporter data.
+- **Boundary** — Publication approval, disclosure controls and delivery depend on integrated services. A public accountability board, external open-data access and institutional integrations require further policy, partnership and privacy approval.
+
+### A12.13 — Governance and compliance reporting
+
+- **Behavior** — Produce authorized oversight reports with their evidence, scope, and applicable policy context.
+- **Acceptance** — A fixture report identifies reporting period, scope, metric definitions, policy version and missing data. Authorized users can open permitted evidence or decision history. A report’s status does not assert legal compliance from frontend behavior.
+- **Boundary** — Reporting requirements, audit policy and institutional mandates require formal approval. Source data and delivery require backend services.
+
+### A12.14 — Scoped audit and oversight export
+
+- **Behavior** — Let authorized reviewers export an eligible oversight or audit view with the required context.
+- **Acceptance** — An accepted export contains only approved fields and records for the selected filters and scope, identifies the period and freshness, and records the export action. Denied or expired access returns no restricted file or personal reporter data.
+- **Boundary** — Export authorization, privacy filtering, retention and audit recording require backend enforcement.
+
 ## Decisions pending reconciliation
 
-- Approve the proposed detailed wording and acceptance criteria for A01–A09.
+- Approve the proposed detailed wording and acceptance criteria for A01–A12.
 - Confirm the identity provider and institutional invitation, identity verification, MFA, recovery and session policies. Reconcile final roles, organizations, jurisdictions, record scope and sensitive action permissions.
 - Define analytics populations, event dates, denominators, units, geography, data completeness, targets and comparison rules in the analytics documentation batch. SLA durations, performance thresholds and priority formulas remain open.
 - Reconcile lifecycle transitions and permissions, engineering assessment criteria, assignment and transfer policy, evidence processing, temporary hazard expiry and reconfirmation, audit retention, and export scope.
@@ -1083,4 +1406,7 @@ Resource views and moderation queues retain contextual analytics in the single a
 - Confirm resource inventory fields, team and contractor eligibility, capacity and scheduling rules, cost categories, and access to resource and personnel history.
 - Reconcile detailed metric definitions, calculation rules and visualization standards in Batch 06. Confirm forecast and recommendation validation, analytical disclosure and comparison rules. Predictive models, scoring formulas, KPI targets and thresholds remain open.
 - Confirm AI confidence interpretation, human verification criteria, evidence quality and privacy rules, trust signals and permitted uses, restriction policies, appeal deadlines and independent review exceptions. No moderation bypass is approved.
+- Reconcile detailed access and separation-of-duties rules in Batch 03, including administrative delegation, authority approval and oversight scope. Confirm jurisdiction and ownership data, routing rules and exceptions, priority weights, service-level durations, and configuration approval and rollback policies.
+- Confirm telemetry sources and model evaluation data, disclosure boundaries, monitoring and recovery contracts, and any future integration proposals. This draft selects no paid monitoring service or unapproved integration.
+- Confirm audit policy, retention, data-subject request processing and publication approval. Complete formal compliance assessment for Ghana’s Data Protection Act, 2012 (Act 843) before production. Public accountability boards, external open-data access and institutional integrations remain subject to policy, partnership and privacy approval.
 - Preserve the outstanding guest-map alignment issue and the existing [implementation and tooling limitations](../implementation/progress.md#tooling-observations).

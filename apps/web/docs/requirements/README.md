@@ -24,7 +24,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 - Detailed citizen permissions and authority role and organization boundaries remain open. The approved product definition and architecture govern access while detailed rules are being documented.
 - Batch 01 leaves exact evidence rules by category, subtype identifiers, detailed lifecycle transitions and permissions, citizen-facing status mappings, temporary-hazard expiry policies, and numerical priority rules and service-level durations for later reconciliation. Emergency contact numbers require verification before release.
 - Batch 02B drafts wording and acceptance criteria for all 127 citizen requirements, pending detailed product-owner approval. The C01–C08 ID and title allocations are provisionally accepted. The [citizen draft](citizen-functional-requirements.md#decisions-pending-reconciliation) records additional content, policy and integration decisions.
-- Batches 02C.1–02C.3 draft 171 authority requirements for A01–A09, pending detailed product-owner approval. The A01–A06 ID and title allocations are provisionally accepted. The [authority draft](authority-functional-requirements.md#decisions-pending-reconciliation) records open operational, resource, analytics and moderation decisions.
+- Batches 02C.1–02C.4 draft all 223 authority requirements for A01–A12, pending detailed product-owner approval. The A01–A09 ID and title allocations are provisionally accepted. The [authority draft](authority-functional-requirements.md#decisions-pending-reconciliation) records open operational, analytical, access, platform and governance decisions.
 
 ## Documentation batches
 
@@ -36,6 +36,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 | 02C.1 | [Authority functional requirements, Part 1](authority-functional-requirements.md) · Drafted, pending detailed product-owner approval |
 | 02C.2 | [Authority functional requirements, Part 2](authority-functional-requirements.md#a04--geospatial-intelligence) · Drafted, pending detailed product-owner approval |
 | 02C.3 | [Authority functional requirements, Part 3](authority-functional-requirements.md#a07--resource-management) · Drafted, pending detailed product-owner approval |
+| 02C.4 | [Authority functional requirements, Part 4](authority-functional-requirements.md#a10--administration) · Completes the authority draft, pending detailed product-owner approval |
 | 03 | Roles, permissions and governance |
 | 04 | User journeys and maintenance workflows |
 | 05 | Information architecture and interface inventory |
