@@ -1,13 +1,16 @@
-# Authority functional requirements, Part 1
+# Authority functional requirements, Parts 1 and 2
 
-**Batch 02C.1 status** — Drafted, pending detailed product-owner approval. These 52 proposed formulations derive from the approved [module scopes and ID allocations](functional-requirements.md#authority-modules) in the Blueprint v1.0 baseline and the Batch 02C.1 brief. The baseline approves the module scopes. This document proposes individual behaviors and acceptance criteria.
+**Batch 02C.2 status** — Drafted, pending detailed product-owner approval. The Blueprint v1.0 baseline supplies the approved [module scopes and ID allocations](functional-requirements.md#authority-modules). Batch 02C.1 drafted 52 entries in A01–A03 and its ID and title allocations are provisionally accepted. Batch 02C.2 adds 55 proposed formulations in A04–A06. Detailed wording and acceptance criteria for all 107 entries remain pending approval.
 
 | Module | Stable ID range | Drafted |
 | --- | --- | ---: |
 | Authority authentication | `A01.01`–`A01.12` | 12 |
 | Executive dashboard | `A02.01`–`A02.15` | 15 |
 | Incident management | `A03.01`–`A03.25` | 25 |
-| **Total** | | **52** |
+| Geospatial intelligence | `A04.01`–`A04.16` | 16 |
+| Maintenance management | `A05.01`–`A05.24` | 24 |
+| Infrastructure asset management | `A06.01`–`A06.15` | 15 |
+| **Total** | | **107** |
 
 Roadwatch Ghana has two authenticated web experiences, citizen and authority, alongside the informational public website. Apply the [product access rules](../../PRODUCT.md#experiences-and-access) to both interfaces and data responses. Guests may see approved public information and aggregates. Maps, individual incidents and operational maintenance information remain restricted. The draft guest-map discrepancy remains an [open alignment issue](README.md#open-product-alignment).
 
@@ -16,6 +19,8 @@ The [reporting taxonomy](reporting-taxonomy.md) and [incident lifecycle](../work
 All capabilities are planned. Future frontend work uses synthetic data and labelled stateful mock responses to exercise authorization and workflow states. Real identity, authorization, privacy processing, AI inference, routing and institutional operations require integrated services. Backend enforcement applies to records, protected actions, aggregates and exports. No identity provider or paid service is selected in this batch.
 
 Incident management uses contextual severity, backlog, ageing, confirmation, resolution performance and recurrence indicators where they support decisions. Apply the same effective scope to underlying records and analytics. Match aggregate indicators to authorized drilldowns with the same measure, scope and period. In fixture checks, reconcile totals with the related records and verify the same values in keyboard-accessible textual or tabular alternatives. Show freshness, data provenance and simulation status according to the [architecture direction](../architecture/overview.md#approved-direction).
+
+Geospatial, maintenance and asset views place contextual analytics alongside the operational decisions they support. Use consistent definitions, units, periods and denominators across indicators and their drilldowns. Identify observed data, estimates, simulations and predictions, and show freshness and coverage. In responsive web views, keep accessible alternatives and meaningful loading, empty, stale, partial-data and error states. Use realistic, scoped service fixtures for future frontend validation. Authoritative road, maintenance and asset records require integrated services.
 
 ## A01 — Authority authentication
 
@@ -335,10 +340,349 @@ Incident management uses contextual severity, backlog, ageing, confirmation, res
 - **Acceptance** — An accepted export contains only the permitted records and fields for the applied filters. An unauthorized request or a loss of access prevents retrieving restricted data. Confidential notes, reporter identifiers and unredacted evidence are excluded unless expressly authorized by export policy.
 - **Boundary** — Export fields, formats, access and audit expectations require approval and backend enforcement.
 
+## A04 — Geospatial intelligence
+
+### A04.01 — Scoped authority infrastructure map
+
+- **Behavior** — Provide an interactive infrastructure map for the current role, organization, jurisdiction and record scope.
+- **Acceptance** — Changing to another authorized organization updates map features and counts together. An out-of-scope record is absent from the map, lookup results and data responses. The map identifies its data sources, attribution and freshness.
+- **Boundary** — Use scope-aware synthetic fixtures. Spatial requests and geographic precision require backend enforcement. Tile and map data providers remain open.
+
+### A04.02 — Administrative and jurisdiction boundaries
+
+- **Behavior** — Display administrative areas and operational jurisdictions as separately identifiable geographic boundaries.
+- **Acceptance** — With overlapping jurisdictions in a fixture, selecting the overlap identifies each authorized boundary and its source. A boundary overlap implies neither institutional precedence nor asset ownership. Uncertain or outdated boundaries are labelled.
+- **Boundary** — Institutional boundary data, effective dates and any approved precedence rules require reconciliation.
+
+### A04.03 — Road network and road sections
+
+- **Behavior** — Show the authorized road network and identifiable road sections from their supplied geometry.
+- **Acceptance** — Selecting a segment displays its road and section information where known. Missing or uncertain geometry is identifiable. Attribution and source freshness are visible, including when fixture geometry is simulated.
+- **Boundary** — Authoritative road network data, section identifiers and coverage are integration dependencies.
+
+### A04.04 — Infrastructure asset map
+
+- **Behavior** — Show permitted infrastructure assets with their supplied locations and relevant operational context.
+- **Acceptance** — Selecting an authorized asset identifies its asset reference and class and opens its permitted record. Unknown ownership or approximate location is indicated. Restricted records and coordinates are absent from the response.
+- **Boundary** — Asset inventory, geographic precision and field access depend on the asset and spatial services.
+
+### A04.05 — Geographic incident search
+
+- **Behavior** — Let authority staff search and navigate to permitted incidents by location, road or incident reference.
+- **Acceptance** — A known in-scope fixture takes the user to the matching record or area and exposes the corresponding accessible result. An out-of-scope incident produces no restricted data. An empty result can be revised.
+- **Boundary** — Searchable geography, indexing and authorization depend on approved datasets and services.
+
+### A04.06 — Category and severity map filters
+
+- **Behavior** — Let authority staff filter incidents by approved taxonomy categories and recorded severity.
+- **Acceptance** — With both filters selected, the map, accessible results and relevant counts show matching permitted incidents. Missing severity is distinct from minor severity. Clearing the filters restores results in the active scope.
+- **Boundary** — Use Batch 01 taxonomy and severity data. The map filter does not derive severity from priority or AI confidence.
+
+### A04.07 — Configurable map layers
+
+- **Behavior** — Let authorized users control the visibility of available geographic layers.
+- **Acceptance** — Toggling a layer updates the map and its legend without changing unrelated layers. Keyboard controls support the same actions. Unavailable and restricted layers cannot return protected data.
+- **Boundary** — Visibility is frontend behavior. Layer catalogues, source attribution and institutional configuration permissions require approved contracts.
+
+### A04.08 — Marker clustering and geographic aggregation
+
+- **Behavior** — Aggregate authorized map features by zoom or configured geography while preserving their counting unit.
+- **Acceptance** — Cluster totals reconcile with scoped, filtered fixture records using the chosen measure. Zooming or selecting an aggregate reveals permitted underlying records or a narrower group. The legend identifies what is counted.
+- **Boundary** — Clustering may use frontend logic or a service. Geographic grouping, scale and any disclosure limits need approved definitions.
+
+### A04.09 — Infrastructure hotspot analysis
+
+- **Behavior** — Identify geographic concentrations for a named operational measure and provide access to the records behind them.
+- **Acceptance** — A known fixture produces the expected hotspot group under its configured measure and period. The view labels the method and limitations, offers an accessible equivalent, and opens only the authorized records behind it.
+- **Boundary** — Hotspot methods, minimum data and meaningful comparison rules require analytics reconciliation.
+
+### A04.10 — Incident density visualization
+
+- **Behavior** — Show the density of distinct incidents over an identified area and period, separate from report activity.
+- **Acceptance** — Multiple reports for one incident count once in the distinct-incident fixture. Switching to report activity, if enabled, changes the measure and legend. The view communicates the spatial basis and does not imply road condition from either density measure.
+- **Boundary** — Denominators, periods and spatial methods require analytics approval.
+
+### A04.11 — Road condition visualization
+
+- **Behavior** — Display condition information with its observation or analysis provenance.
+- **Acceptance** — An observed segment, an estimate, a simulation and a prediction are labelled distinctly when supplied. Each shows its source and date and any relevant limitations or uncertainty. Missing condition data is identifiable and cannot inherit a rating from reporting density.
+- **Boundary** — Condition sources and approved models remain dependencies. Simulations cannot stand in for verified engineering assessments.
+
+### A04.12 — Historical geographic comparisons
+
+- **Behavior** — Compare permitted geographic measures across areas or periods using identifiable source versions.
+- **Acceptance** — The comparison records the same measure and units on both sides and flags changes in boundary, source or coverage that limit comparability. Keyboard users can read the values without interacting with the map.
+- **Boundary** — Historical coverage, dataset versions, geographic comparability and metric definitions require service data and approval.
+
+### A04.13 — Maintenance activity map
+
+- **Behavior** — Show the geographic context of authorized planned and completed maintenance activity.
+- **Acceptance** — Selecting a displayed activity opens the permitted maintenance record. Its work-order state is distinguishable from the associated incident state. Unavailable or stale location data is identified.
+- **Boundary** — Work order locations, scope and status data depend on maintenance services.
+
+### A04.14 — Geographic measurement and context
+
+- **Behavior** — Let users measure distance or area on permitted geography and interpret the result in context.
+- **Acceptance** — A known geometry fixture yields the expected result in the stated unit under the configured method. The interface conveys relevant source accuracy and limitations and offers the result as text. Restricted coordinates are not exposed through the measurement interface.
+- **Boundary** — Coordinate and measurement methods require validation against known inputs. Results are planning aids and do not establish survey-grade accuracy.
+
+### A04.15 — Geographic record drilldown
+
+- **Behavior** — Let authorized users open the records behind map features or geographic indicators.
+- **Acceptance** — Selecting a fixture aggregate opens the underlying permitted records with matching measure, filters, geography and period. An expired permission prevents disclosure on drilldown even if the map had previously shown a feature.
+- **Boundary** — Spatial and record queries must share effective access rules. Backend authorization applies at each drilldown.
+
+### A04.16 — Accessible map alternatives and recovery
+
+- **Behavior** — Provide non-map exploration and recovery across data and map states.
+- **Acceptance** — A keyboard and screen-reader user can search, filter and open permitted records through an equivalent list or table. Loading, empty, stale, partial-data and error fixtures are distinguishable. A failed map load leaves an accessible alternative and retry without losing active filters.
+- **Boundary** — Use scoped fixtures to test equivalent results and failure states. Responsive delivery and constrained-network behavior are frontend concerns.
+
+## A05 — Maintenance management
+
+### A05.01 — Maintenance operations overview
+
+- **Behavior** — Summarize authorized workload and work needing action.
+- **Acceptance** — A fixture with assigned, overdue and held work generates the expected scoped summaries under its configured definitions. An actionable indicator opens matching work orders. Missing or stale data is distinguished from no work.
+- **Boundary** — Metric definitions and deadline policy remain open. Overview data depends on the maintenance and analytics services.
+
+### A05.02 — Work order register
+
+- **Behavior** — List distinct work orders in the active authority scope.
+- **Acceptance** — A known fixture shows each authorized order once with its own reference and state. Filtering and sorting apply to these work orders, including where several share an incident. Out-of-scope orders are absent from results.
+- **Boundary** — Backend scope and work-order fields require approved contracts.
+
+### A05.03 — Create a work order
+
+- **Behavior** — Allow authorized staff to create a work order for an eligible maintenance purpose.
+- **Acceptance** — Valid input accepted by the service produces a work-order reference and appears in the register. Rejected validation preserves correctable input without creating an order. The service can accept an eligible order originating from an approved plan without a citizen report.
+- **Boundary** — Creation fields, permissions and eligible origins are policy and service dependencies.
+
+### A05.04 — Link incidents and work orders
+
+- **Behavior** — Associate incidents and work orders many-to-many where operational policy permits.
+- **Acceptance** — A fixture supports two orders for one incident and two incidents for one order. Linking or removing a permitted association changes only that relationship and keeps both record IDs and their independent states. Denied links preserve existing relationships.
+- **Boundary** — Link eligibility, sensitive-change reasons and authoritative relationship history depend on approved policy and services.
+
+### A05.05 — Work order details and history
+
+- **Behavior** — Show work-order information and the authorized record of changes.
+- **Acceptance** — The work-order detail presents its reference, state, schedule and related eligible records. History identifies accepted changes with actor, time and required reason where available. Linked incident states are displayed separately.
+- **Boundary** — Field visibility, audit retention and authoritative history depend on backend enforcement.
+
+### A05.06 — Preventive maintenance planning
+
+- **Behavior** — Let authorized staff plan preventive work based on inspections, asset deterioration or approved maintenance plans.
+- **Acceptance** — An eligible inspection, asset deterioration record or approved plan can supply a preventive work origin without a citizen report. An accepted plan preserves its source and scope and appears in the maintenance view.
+- **Boundary** — Planning criteria, frequency and approvals require institutional policy. The draft sets no engineering thresholds.
+
+### A05.07 — Corrective maintenance planning
+
+- **Behavior** — Let authorized staff plan corrective work for an identified defect.
+- **Acceptance** — An accepted plan links to the applicable authorized defect or asset and shows its proposed work scope. Rejecting or revising the plan does not mark the defect resolved.
+- **Boundary** — Repair methods, scheduling constraints and approvals require approved engineering and operational guidance.
+
+### A05.08 — Emergency maintenance planning
+
+- **Behavior** — Let authorized staff record and coordinate urgent maintenance needs.
+- **Acceptance** — An eligible urgent fixture displays an emergency maintenance planning path. An accepted plan captures the reason and authorized next action. An unavailable AI assessment alone does not block handling of a critical hazard.
+- **Boundary** — Urgent routing, dispatch responsibilities and escalation authority depend on institutional policy. The workflow does not provide emergency dispatch.
+
+### A05.09 — Maintenance schedule and calendar
+
+- **Behavior** — Display and manage authorized maintenance schedules using a calendar and an accessible equivalent.
+- **Acceptance** — An accepted schedule appears for the correct work order and period in both calendar and list views. A reported conflict preserves the last accepted schedule and shows a path to resolve it.
+- **Boundary** — Scheduling rules, resource availability and time interpretation require maintenance service contracts.
+
+### A05.10 — Schedule inspections
+
+- **Behavior** — Let authorized staff schedule an inspection for an eligible asset, incident or work order.
+- **Acceptance** — An accepted inspection schedule shows the intended record, date and authorized assignee where supplied. A rejected reschedule retains the prior appointment and explains the issue.
+- **Boundary** — Eligibility, schedule conflicts and inspection assignment permissions remain open.
+
+### A05.11 — Record inspection findings
+
+- **Behavior** — Let authorized inspectors record execution and findings for an eligible inspection.
+- **Acceptance** — An accepted inspection records when it occurred, its assessor, findings and permitted evidence. Incomplete or rejected submission remains distinguishable from a completed inspection. Findings alone do not verify repair completion.
+- **Boundary** — Inspection form standards, evidence policy and assessor permissions require approval.
+
+### A05.12 — Assign maintenance teams
+
+- **Behavior** — Let authorized staff assign or reassign an eligible maintenance team to a work order.
+- **Acceptance** — The interface offers only eligible teams. A service-accepted reassignment updates the work order and logs the actor, time and reason. Rejection retains the existing assignment.
+- **Boundary** — Team eligibility, workload constraints and assignment permissions depend on institutional resource services.
+
+### A05.13 — Assign contractors
+
+- **Behavior** — Let authorized staff associate an eligible contractor with a work order.
+- **Acceptance** — Only permitted contractor records are available to assign. An accepted change updates the order and records the required reason for reassignment. Rejection leaves the prior assignment intact.
+- **Boundary** — Contractor identity and authorization require resource integration. Procurement and contractor payment workflows are outside this scope.
+
+### A05.14 — Allocate equipment and materials
+
+- **Behavior** — Let authorized staff record operational allocations of equipment and materials for work orders.
+- **Acceptance** — An accepted allocation shows the selected resource, amount or unit where relevant, and associated work order. A service-reported availability conflict preserves the last accepted allocation and gives a correction path.
+- **Boundary** — Inventory, availability rules and resource reservations require integration. This supports operational planning and monitoring.
+
+### A05.15 — Work order priority and dependencies
+
+- **Behavior** — Let authorized staff record work-order priority and identify dependencies affecting execution.
+- **Acceptance** — A fixture order with an incomplete prerequisite shows the blocking dependency. Work-order priority is distinguishable from incident priority and severity. A permitted sensitive override requires a recorded reason and leaves an audit event after acceptance.
+- **Boundary** — Dependency rules, override permissions and priority policy require reconciliation. No scoring formula or SLA duration is prescribed.
+
+### A05.16 — Track maintenance progress
+
+- **Behavior** — Show the authorized progress of work orders using their approved state information.
+- **Acceptance** — An accepted work update changes the work-order progress and history. Related incident status remains independent, and completed work is identifiable as awaiting verification when applicable.
+- **Boundary** — Progress definitions, transitions and permissions depend on maintenance services.
+
+### A05.17 — Record delays, holds and rescheduling
+
+- **Behavior** — Let authorized staff record operational delays, holds, reschedules or cancellations with reasons.
+- **Acceptance** — An accepted change displays the updated state or schedule and records its reason, actor and time. A missing reason or rejected change leaves the last accepted state and schedule intact.
+- **Boundary** — Permitted transitions, cancellation policy and required reviews need institutional approval and service enforcement.
+
+### A05.18 — Estimate maintenance costs
+
+- **Behavior** — Let authorized staff enter and review work-order cost estimates for planning.
+- **Acceptance** — An accepted estimate shows the amount, currency and estimate basis supplied by the service. Revising it preserves the relevant history and leaves actual expenditure separate.
+- **Boundary** — Estimate categories, permissions and currency handling require approved contracts. This does not establish an accounting system.
+
+### A05.19 — Record actual maintenance expenditure
+
+- **Behavior** — Let authorized staff record actual work expenditure for operational monitoring.
+- **Acceptance** — An accepted entry appears as actual expenditure with its amount, currency and work-order reference. It can be compared to an estimate without overwriting it. A rejected entry leaves totals unchanged.
+- **Boundary** — Financial data authority, expense categories and review requirements remain open. General accounting and payments are outside the scope.
+
+### A05.20 — Before-and-after repair evidence
+
+- **Behavior** — Associate authorized pre-repair and post-repair evidence with the work order.
+- **Acceptance** — Accepted attachments retain their before or after context. A failed attachment can be retried without removing accepted evidence. Viewers without unredacted access receive only the permitted version after privacy processing.
+- **Boundary** — Evidence capture, storage, processing and file permissions depend on approved policy and services.
+
+### A05.21 — Submit work completion
+
+- **Behavior** — Let authorized staff submit a work completion record for verification.
+- **Acceptance** — A valid accepted submission identifies the work order, completion time and required supporting evidence. The work order shows the service-reported completion state, while any linked incident remains unverified until authorized review.
+- **Boundary** — Completion evidence rules and workflow transitions are open. Service acceptance controls the recorded state.
+
+### A05.22 — Independent repair verification and approval
+
+- **Behavior** — Require an authorized reviewer independent of repair completion to verify and approve repair outcomes.
+- **Acceptance** — A fixture rejects approval by the person who submitted completion. An eligible independent reviewer can accept or return work for follow-up, and the decision and reason appear in history. Incident resolution changes only through the applicable A03.23 path.
+- **Boundary** — Backend enforcement is required for separation of duties. Reviewer roles, evidence checks and decision policy remain open.
+
+### A05.23 — Maintenance performance analytics
+
+- **Behavior** — Give staff scoped measures for completion rates, overdue work, workload, repair duration, expenditure, recurring defects and maintenance effectiveness.
+- **Acceptance** — For known fixtures the measures reconcile with authorized work, incident and expenditure records. The view identifies measures, periods, denominators, units, freshness and omissions. It separates estimates from actuals and provides accessible drilldown into eligible records.
+- **Boundary** — Detailed definitions, effectiveness measures and deadline rules require analytics reconciliation. No approved targets or accounting treatment are assumed.
+
+### A05.24 — Maintenance history and reporting
+
+- **Behavior** — Provide authorized maintenance history and reporting by work order, asset, location or period where supported.
+- **Acceptance** — A fixture report matches the active scope and accepted maintenance events and identifies its filters and coverage. Missing history is distinguishable from no maintenance. Exports omit restricted records and fields.
+- **Boundary** — History retention, reporting fields and export delivery depend on policy and maintenance services.
+
+## A06 — Infrastructure asset management
+
+### A06.01 — Scoped infrastructure asset register
+
+- **Behavior** — List infrastructure assets that the authority user is permitted to view.
+- **Acceptance** — Fixtures for roads, road sections, bridges, drains, signals, signs, lighting and pedestrian assets appear under their supplied classes. Authorized records remain discoverable when ownership or historical data is incomplete. Assets outside the effective scope are absent.
+- **Boundary** — Class coverage and effective access depend on approved asset inventory and authorization services.
+
+### A06.02 — Create and update asset records
+
+- **Behavior** — Let authorized users create assets or update fields they may maintain.
+- **Acceptance** — A valid accepted creation appears once in the register. An accepted edit updates the eligible fields and history. A denied or rejected change leaves the previous record intact and identifies what needs correction when permitted.
+- **Boundary** — Creation permissions, editable fields, assignment of IDs and history enforcement depend on the asset service.
+
+### A06.03 — Asset identification and classification
+
+- **Behavior** — Identify assets by their own reference and supported infrastructure classification.
+- **Acceptance** — An asset and a linked incident or report display distinct references. An asset classified under an approved fixture class is discoverable by that class. Incomplete classification is identified without substituting a report category for the asset class.
+- **Boundary** — Asset classification standards and identifier governance await approval. The reporting taxonomy remains applicable to reported issues.
+
+### A06.04 — Asset location and road section
+
+- **Behavior** — Record and display the permitted asset location and any supported road or road section association.
+- **Acceptance** — An accepted location change shows the updated position and linked section with source or confidence where available. An absent or uncertain association is identifiable. Unauthorized geographic detail is absent from responses.
+- **Boundary** — Road network sources, coverage, spatial matching and geographic precision depend on approved datasets and policies.
+
+### A06.05 — Asset ownership and jurisdiction
+
+- **Behavior** — Represent confirmed and uncertain asset ownership alongside relevant authorized jurisdictions.
+- **Acceptance** — An overlap fixture shows each applicable authorized jurisdiction and an unresolved owner when ownership is unknown. Changing the ownership record requires an authorized decision and retains its source or audit history.
+- **Boundary** — Official ownership sources, jurisdiction boundaries and institutional precedence remain open. The interface does not infer authority from an overlap.
+
+### A06.06 — Asset details and supporting documents
+
+- **Behavior** — Provide an authorized asset detail view with associated technical or operational documents.
+- **Acceptance** — A permitted user can see the correct asset identity, available information and approved documents. Unavailable documents are distinguishable from missing asset fields. Restricted files and links are absent from unauthorized responses.
+- **Boundary** — Document retention, access and delivery require approved policies and storage services.
+
+### A06.07 — Asset condition assessment
+
+- **Behavior** — Let authorized assessors review or record an asset condition assessment with provenance.
+- **Acceptance** — An accepted assessment shows its source, assessment date, assessor where permitted, and relevant limitations or uncertainty. A simulated or estimated score is visibly distinguished from an authorized observed assessment and cannot be presented as verified engineering evidence.
+- **Boundary** — Assessment standards, score interpretation, permissions and engineering verification require approval and integration.
+
+### A06.08 — Historical asset condition records
+
+- **Behavior** — Show authorized condition observations over time and preserve previous assessments.
+- **Acceptance** — A newer accepted assessment leaves earlier records accessible where permitted. The history identifies source, assessment date and gaps or limitations. An absence of earlier data is identifiable and does not imply good condition.
+- **Boundary** — Historical datasets and retention are service dependencies. Comparability across methods requires approved rules.
+
+### A06.09 — Asset incidents and recurring defects
+
+- **Behavior** — Show permitted incidents associated with an asset and indicate recurring defects using the approved basis.
+- **Acceptance** — Several reports on one incident appear as one associated incident. A recurrence fixture shows the records behind the indicator and their applicable period. Distinct defects are not automatically merged simply because they share an asset.
+- **Boundary** — Association and recurrence methods require approval. Follow Batch 01 duplicate and unique confirmation rules.
+
+### A06.10 — Asset inspection history
+
+- **Behavior** — Show authorized inspections associated with an infrastructure asset.
+- **Acceptance** — The view distinguishes scheduled inspections from completed inspections and links to available permitted findings. Gaps in the record are apparent, and unauthorized findings are absent.
+- **Boundary** — Inspection history and access depend on maintenance and asset service contracts.
+
+### A06.11 — Asset maintenance and repair history
+
+- **Behavior** — Show authorized work and repair history for an asset, including verification state where available.
+- **Acceptance** — Linked work orders retain their own identities and states. Where present, the view distinguishes reported work completion from independent approval and verified incident resolution. Incomplete records are identified.
+- **Boundary** — Maintenance history, verification outcomes and asset associations depend on integrated services.
+
+### A06.12 — Monitor asset deterioration
+
+- **Behavior** — Show condition changes that may warrant authorized review or preventive planning.
+- **Acceptance** — A time-series fixture labels observations, estimates, simulations and predictions according to their provenance. A gap or noncomparable assessment is flagged rather than interpreted as a condition change. An authorized user can inspect the supporting records.
+- **Boundary** — Deterioration models, warning criteria and thresholds require reconciliation. No replacement trigger is assigned by this requirement.
+
+### A06.13 — Asset lifecycle status
+
+- **Behavior** — Show the approved lifecycle status of an asset separately from condition and associated incident states.
+- **Acceptance** — A known lifecycle state appears with its source or effective date where available. An authorized accepted change updates the status and history without changing incident states. An unknown state is distinct from a known active state.
+- **Boundary** — Lifecycle vocabulary, allowed transitions and update permissions await institutional approval.
+
+### A06.14 — Asset condition and maintenance analytics
+
+- **Behavior** — Summarize scoped asset condition and maintenance history and enable drilldown into supporting records.
+- **Acceptance** — Fixture totals match permitted assets, inspections, incidents and maintenance records. Measures show source, freshness, units, period and limitations. Missing history and simulated scores remain identifiable, and authorized drilldown and an accessible equivalent present consistent results.
+- **Boundary** — Metric definitions, asset scoring and replacement policy remain open. Calculations and record access require validated integration.
+
+### A06.15 — Asset search, filters and scoped export
+
+- **Behavior** — Let users find authorized assets and export eligible results using the same active filters.
+- **Acceptance** — A search filtered by supported fields returns the expected asset subset. An accepted export contains only matching permitted records and fields and identifies its filters. An unauthorized asset or field is absent from both outputs.
+- **Boundary** — Search fields, export formats and authorization require approved service contracts.
+
 ## Decisions pending reconciliation
 
-- Approve the proposed detailed wording and acceptance criteria for A01–A03.
+- Approve the proposed detailed wording and acceptance criteria for A01–A06.
 - Confirm the identity provider and institutional invitation, identity verification, MFA, recovery and session policies. Reconcile final roles, organizations, jurisdictions, record scope and sensitive action permissions.
 - Define analytics populations, event dates, denominators, units, geography, data completeness, targets and comparison rules in the analytics documentation batch. SLA durations, performance thresholds and priority formulas remain open.
 - Reconcile lifecycle transitions and permissions, engineering assessment criteria, assignment and transfer policy, evidence processing, temporary hazard expiry and reconfirmation, audit retention, and export scope.
+- Confirm authoritative road, boundary and asset data sources, geographic accuracy and privacy rules, attribution and map provider selection. Confirm the treatment of overlapping jurisdictions and unresolved ownership.
+- Confirm maintenance schedules, inspection standards, resource availability and allocation rules, costs and expenditure fields, independent approval steps, and maintenance metric definitions. Procurement, contractor payments and full financial management are outside this scope.
+- Confirm asset classes, lifecycle statuses, condition indicators and supporting assessment definitions. Condition scoring formulas, deterioration models and replacement thresholds remain open.
 - Preserve the outstanding guest-map alignment issue and the existing [implementation and tooling limitations](../implementation/progress.md#tooling-observations).
