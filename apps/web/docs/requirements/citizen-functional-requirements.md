@@ -1,6 +1,6 @@
-# Citizen functional requirements, Part 1
+# Citizen functional requirements
 
-**Batch 02B.1 status** — Drafted, pending product-owner review. The 64 entries are proposed detailed formulations derived from the approved [module scopes and ID allocations](functional-requirements.md#citizen-modules) and the Batch 02B.1 brief. The Blueprint v1.0 baseline supplies the module scope. This document proposes the individual wording and acceptance criteria.
+**Batch 02B status** — Complete citizen requirements draft, pending detailed product-owner approval. The Blueprint v1.0 baseline supplies the approved [module scopes and ID allocations](functional-requirements.md#citizen-modules). Batch 02B.1 drafted C01–C04 and its ID and title allocations are provisionally accepted. Batch 02B.2 adds proposed C05–C08 formulations. Detailed wording and acceptance criteria for all 127 entries remain pending approval.
 
 | Module | Stable ID range | Drafted |
 | --- | --- | ---: |
@@ -8,11 +8,17 @@
 | Citizen authentication | `C02.01`–`C02.12` | 12 |
 | Citizen workspace | `C03.01`–`C03.10` | 10 |
 | Infrastructure reporting | `C04.01`–`C04.30` | 30 |
-| **Total** | | **64** |
+| Infrastructure exploration | `C05.01`–`C05.18` | 18 |
+| Report management | `C06.01`–`C06.18` | 18 |
+| Citizen engagement | `C07.01`–`C07.12` | 12 |
+| Citizen settings and support | `C08.01`–`C08.15` | 15 |
+| **Total** | | **127** |
 
 The [product access rules](../../PRODUCT.md#experiences-and-access), [reporting taxonomy](reporting-taxonomy.md) and [incident lifecycle](../workflows/incident-lifecycle.md) govern these proposals. The informational public website sits alongside the two authenticated web experiences for citizens and authorities. Native mobile, phone OTP, passive dashcam and paid services are outside this batch.
 
 All requirements describe planned behavior. Browser capabilities and eligible local operations can work locally during future implementation. Real identity, account operations, authorization, routing, evidence processing, duplicate detection, AI inference and submission depend on integrated services. Frontend development uses synthetic data and clearly identified stateful simulations for those service outcomes.
+
+Both parts follow the [architecture’s accessibility and performance direction](../architecture/overview.md#approved-direction), including the WCAG 2.2 AA target, responsive controls and usable low-bandwidth alternatives. Place personal reporting activity, contribution history, report outcomes and relevant infrastructure trends where they support citizen decisions. Use concise summaries in settings and transactional forms. Published citizen views and their data responses exclude confidential authority analytics and other reporters’ personal information. Background driving alerts remain deferred.
 
 ## C01 — Public website
 
@@ -400,11 +406,399 @@ All requirements describe planned behavior. Browser capabilities and eligible lo
 - **Acceptance** — A failure shows an actionable next step and retains entered data and recoverable evidence. Retry reuses the intended submission. An uncertain response stays unresolved until the service confirms an outcome, and retry must not create a second accepted report for the same attempt.
 - **Boundary** — Local state recovery is frontend behavior. Safe retry and resolution of uncertain outcomes depend on the upload and reporting contracts.
 
+## C05 — Infrastructure exploration
+
+### C05.01 — Authenticated infrastructure map
+
+- **Behavior** — Let authenticated citizens pan and zoom an interactive map of infrastructure incidents they are permitted to view.
+- **Acceptance** — A signed-in citizen can change the visible area and see permitted incidents in that area. A guest opening the map is sent to sign-in, and the page and data responses disclose no protected incident data.
+- **Boundary** — Map interaction is frontend behavior. Use scoped mock data during development. Production access and map data require integration. Tile provider selection remains open.
+
+### C05.02 — Accessible incident list
+
+- **Behavior** — Offer an accessible list for the same authorized exploration results shown on the map.
+- **Acceptance** — With the same search, area and filters, the list displays the corresponding permitted incidents. A keyboard and screen-reader user can identify a result and open it without using the map.
+- **Boundary** — Use the same scoped incident data and query contract as the map.
+
+### C05.03 — Place and road-name search
+
+- **Behavior** — Let citizens search the exploration view by geographic place or road name.
+- **Acceptance** — Selecting a result for a known place or road updates the explored area and its incident results. A query with no match shows an empty state, and the citizen can revise or clear it.
+- **Boundary** — Geographic search and road-name data require an approved provider or dataset. Fixtures can exercise queries in development.
+
+### C05.04 — Discover nearby incidents
+
+- **Behavior** — Show authorized incidents near a position the citizen selects or shares.
+- **Acceptance** — A chosen position displays permitted nearby results or a clear empty state. If browser permission is denied or unavailable, manual location selection remains usable.
+- **Boundary** — Browser location is local. Nearby search and its geographic scope depend on the exploration contract and location privacy rules.
+
+### C05.05 — Filter by infrastructure category
+
+- **Behavior** — Filter exploration results using categories from the approved reporting taxonomy.
+- **Acceptance** — Selecting a category shows only matching incidents in the map and list. Clearing the selection restores the applicable results under the other active filters.
+- **Boundary** — Use the registered category IDs. Production filtering uses the authorized exploration service.
+
+### C05.06 — Filter by severity and status
+
+- **Behavior** — Offer filters for permitted severity levels and citizen-visible operational statuses.
+- **Acceptance** — A fixture with multiple severity levels and statuses returns only results matching the selected filters. The map and list agree. The filter choices and results omit restricted operational labels.
+- **Boundary** — Use Batch 01 severity definitions. Citizen-visible status mappings and filtering permissions require approval.
+
+### C05.07 — Marker clustering and zoom
+
+- **Behavior** — Group nearby markers at suitable zoom levels and let citizens inspect the grouped incidents.
+- **Acceptance** — Zooming towards a cluster separates or narrows its visible incidents. A cluster with coincident markers still lets the citizen reach its permitted incidents. Counts exclude incidents outside the active filters or access scope.
+- **Boundary** — Clustering can be implemented in the frontend or provided by a service. Rendering and data scale requirements remain open.
+
+### C05.08 — Incident map previews
+
+- **Behavior** — Show a brief citizen-visible incident summary when a marker is selected.
+- **Acceptance** — Selecting a permitted marker opens the matching incident preview and offers a way to open its detail. Closing the preview returns focus to a usable map control. The preview contains only authorized fields.
+- **Boundary** — Preview content uses the access-scoped incident contract.
+
+### C05.09 — Incident details
+
+- **Behavior** — Show the authorized description, location, category and current progress of an incident.
+- **Acceptance** — An authorized citizen can open an incident and see the relevant fields approved for citizens. An inaccessible incident reveals no restricted detail or whether it exists. The view identifies the incident as distinct from an individual submission or work order.
+- **Boundary** — Field visibility and final status mappings depend on permissions and the incident service.
+
+### C05.10 — Privacy-safe incident evidence
+
+- **Behavior** — Show only evidence versions the citizen is authorized to view after the required privacy processing.
+- **Acceptance** — A citizen without unredacted access receives only the permitted processed version. Pending or unavailable processing shows an appropriate evidence state without exposing originals, reporter identity or restricted metadata in the page or data response.
+- **Boundary** — Mocks can demonstrate access states. Production privacy processing and file access must be enforced by the backend.
+
+### C05.11 — Infrastructure hotspot visualization
+
+- **Behavior** — Show hotspots using a named measure of authorized reports or incidents, with context for interpretation.
+- **Acceptance** — The hotspot view identifies the measure, area, period and active filters and offers an accessible summary. A dense reporting area is described using the displayed measure, with no road-quality rating inferred from density.
+- **Boundary** — Calculation and data quality depend on the analytics contract. Label simulated results and check fixture totals against known inputs.
+
+### C05.12 — Map layer controls
+
+- **Behavior** — Let citizens show or hide permitted exploration layers and understand what each displays.
+- **Acceptance** — Toggling a layer updates the visible map and its legend. Keyboard controls can change the same setting. Layers outside the citizen’s permissions are absent from controls and data responses.
+- **Boundary** — Display controls are frontend behavior. Layer data and permission checks depend on services.
+
+### C05.13 — Explore road conditions
+
+- **Behavior** — Let authenticated citizens inspect available condition information for an authorized road or area.
+- **Acceptance** — The view labels observed, estimated and simulated condition data according to source and shows when relevant data is unavailable. Reporting density is not used as a direct road-quality measure. A guest receives no condition data.
+- **Boundary** — Condition sources, methods, freshness and coverage depend on approved data contracts.
+
+### C05.14 — Explore maintenance activity
+
+- **Behavior** — Show citizen-visible maintenance activity for a selected authorized location.
+- **Acceptance** — An authenticated citizen can see permitted activity and progress for the selected location. Guests and unauthorized requests receive no detailed maintenance data. The view omits internal work-order fields and authority notes.
+- **Boundary** — Publication scope and operational status mappings depend on the maintenance service and approved permissions.
+
+### C05.15 — Compare areas and time periods
+
+- **Behavior** — Let citizens compare relevant infrastructure trends across permitted areas or periods using a common measure.
+- **Acceptance** — A comparison identifies areas, periods, units, denominators where applicable and missing data. The result separates observed and simulated values and offers an accessible textual or tabular equivalent. Incompatible data is clearly identified and cannot yield a misleading comparison.
+- **Boundary** — Metric definitions, eligibility and data provenance depend on the analytics service. Validate calculations against known fixtures.
+
+### C05.16 — Share an authenticated incident link
+
+- **Behavior** — Provide a stable incident link that preserves the authenticated access boundary.
+- **Acceptance** — Following a shared link while signed out leads to sign-in and returns to the intended incident only if authorized. A signed-in user without access gets no protected incident data. The link and its guest preview disclose no confidential details.
+- **Boundary** — Reuse C02.12 for return-to-action. The incident service must enforce access after sign-in.
+
+### C05.17 — Low-bandwidth exploration
+
+- **Behavior** — Let citizens search, filter and open permitted incidents without requiring map assets or evidence media to load first.
+- **Acceptance** — With slow connectivity or data saving enabled, the accessible list and core controls remain usable. Map assets and media can be requested when needed, and switching views retains active search and filters.
+- **Boundary** — Frontend loading and user preferences can be tested locally. Performance depends on agreed data limits and service behavior.
+
+### C05.18 — Map states and recovery
+
+- **Behavior** — Show clear loading, empty, error and recovery states during map exploration.
+- **Acceptance** — Loading is announced accessibly. An empty result gives a way to change filters or area. A failed load offers retry or list access and preserves the last selected area and filters. Retry can recover when the fixture service responds.
+- **Boundary** — Simulate request loading, empty results and recoverable map or data failures through fixtures.
+
+## C06 — Report management
+
+### C06.01 — Personal report register
+
+- **Behavior** — Show an authorized citizen’s own reports and a concise summary of personal reporting activity and outcomes.
+- **Acceptance** — The register displays the signed-in citizen’s reports and summary values that match the fixture records for the stated period. An empty account has a clear starting state. Other reporters’ records and confidential authority analytics are absent.
+- **Boundary** — Report ownership, outcome definitions and source data depend on the reporting contract.
+
+### C06.02 — Search personal reports
+
+- **Behavior** — Let citizens search their own report register by report reference or supported report text.
+- **Acceptance** — Searching for a known reference or supported text finds the matching owned report. A query with no match provides a clear reset option. Searching for another citizen’s reference yields no protected data.
+- **Boundary** — Searchable fields depend on the reporting service and access policy.
+
+### C06.03 — Filter the report register
+
+- **Behavior** — Let citizens narrow their own reports by category, date range and citizen-visible status.
+- **Acceptance** — Combined filters return only owned reports satisfying each selected condition. The date basis is shown. Clearing filters restores the available register.
+- **Boundary** — The service supplies authorized results. Approved status mappings and supported date fields determine available choices.
+
+### C06.04 — View report details
+
+- **Behavior** — Let a citizen open their own submission and inspect its reference, observations, evidence and citizen-facing state.
+- **Acceptance** — Opening an owned report shows the original submitted observations and available evidence with applicable access controls. An unowned report reveals no protected data. Associated incidents and work orders are distinct records.
+- **Boundary** — Ownership and evidence access require service enforcement. Draft and queue entries retain their distinct local states.
+
+### C06.05 — Citizen-facing status timeline
+
+- **Behavior** — Show the chronological citizen-visible events for a report.
+- **Acceptance** — A fixture with multiple events displays them in time order with readable labels. A request for information is visible when permitted. Confidential notes and restricted authority states are absent.
+- **Boundary** — Exact event visibility and status mappings require approval. Use scoped fixtures until the timeline service is integrated.
+
+### C06.06 — Associated incident information
+
+- **Behavior** — Let citizens open permitted incident information from an associated report.
+- **Acceptance** — When the service supplies an authorized association the report links to the matching incident. An unassociated report remains usable, and a restricted association reveals no protected incident or work-order details.
+- **Boundary** — Association and permissions come from the backend. Preserve the original report independently of the incident.
+
+### C06.07 — Submit additional evidence
+
+- **Behavior** — Let citizens add evidence to a submitted report where the policy permits it.
+- **Acceptance** — An eligible citizen can review and send new evidence. Accepted evidence appears alongside the existing submission history. A failed upload preserves the report and offers a retry, and ineligible actions are unavailable.
+- **Boundary** — Eligibility, evidence rules, privacy processing and uploads depend on approved policies and integrated services.
+
+### C06.08 — Request report withdrawal
+
+- **Behavior** — Let citizens request withdrawal of their own report under the applicable policy.
+- **Acceptance** — The interface identifies the report, asks for confirmation and shows the service-reported request state. Cancelling sends no request. A withdrawal does not automatically delete an incident supported by other reporters.
+- **Boundary** — Approval, retention and audit rules remain open. The backend enforces withdrawal and incident integrity.
+
+### C06.09 — Manage report drafts
+
+- **Behavior** — Let citizens find, resume or discard their own saved drafts using the draft capabilities in C04.
+- **Acceptance** — A saved draft opens for editing. Cancelling a discard leaves it in place, and confirming removes only the selected draft. Submitted reports and offline queue entries are unaffected.
+- **Boundary** — Reuse C04.25 and C04.26. Local storage and any synchronization follow approved privacy and retention rules.
+
+### C06.10 — Manage the offline queue
+
+- **Behavior** — Let citizens inspect queued submissions, see delivery status and manage items awaiting transmission.
+- **Acceptance** — While offline, the queue identifies pending items and never labels them submitted. The citizen can remove an unsent item after confirmation. A transmitted item follows the service outcome flow instead of being discarded as if unsent.
+- **Boundary** — Reuse C04.27. Local queue controls are frontend behavior. Timing, delivery and conflict handling depend on queue and service contracts.
+
+### C06.11 — Retry or recover a failed submission
+
+- **Behavior** — Make the C04.30 recovery flow reachable from report management.
+- **Acceptance** — A failed or uncertain attempt in the register or queue opens recovery with the preserved details. After a fixture accepts the retry, only one submission and reference are shown. If the outcome remains uncertain, the interface shows that state.
+- **Boundary** — Reuse C04.30. Safe retries and authoritative outcome lookup require the reporting service.
+
+### C06.12 — Confirm an issue is still present
+
+- **Behavior** — Let an eligible citizen report that a known issue remains present and provide permitted supporting evidence.
+- **Acceptance** — An accepted observation is linked to the incident. Repeated confirmations by the same eligible reporter count once in unique confirmation metrics. Citizen input alone does not change the incident to an open or closed state.
+- **Boundary** — Eligibility, counting and audit history require an integrated service. Severity and priority follow Batch 01 rules.
+
+### C06.13 — Report an issue that appears resolved
+
+- **Behavior** — Let a citizen tell authorities that an issue appears resolved.
+- **Acceptance** — A successful service response records the observation separately from the verified status. The incident stays in its current state unless an authorized decision changes it.
+- **Boundary** — Independent authorized verification remains necessary for closure. The service handles review and the audit trail.
+
+### C06.14 — Provide repair quality feedback
+
+- **Behavior** — Let eligible citizens give feedback about the apparent quality of a repair.
+- **Acceptance** — Feedback is associated with the intended incident and marked received only after acceptance. It can be available for review without exposing confidential notes or immediately reopening or closing the incident.
+- **Boundary** — Eligibility and review routing depend on approved policy. Verification and disposition remain with authorized personnel.
+
+### C06.15 — Request reassessment
+
+- **Behavior** — Let eligible citizens request reassessment of an incident and explain why.
+- **Acceptance** — A valid request shows its service-reported acknowledgement or failure and can be distinguished from an incident status change. Submitting a request does not automatically reopen or close the incident.
+- **Boundary** — Reassessment eligibility, workflow and disposition are dependencies. Preserve independent authorized review.
+
+### C06.16 — Appeal a moderation decision
+
+- **Behavior** — Let a citizen submit an appeal for a moderation decision the service identifies as appealable.
+- **Acceptance** — An eligible decision offers an appeal entry and displays the subsequent service response. An ineligible decision shows the approved explanation when available. An appeal does not itself reverse the original decision.
+- **Boundary** — Appeal eligibility, deadlines, evidence rules, retention and status mappings require approval.
+
+### C06.17 — Follow an existing incident
+
+- **Behavior** — Let an authorized citizen follow a permitted incident from its detail view.
+- **Acceptance** — Following an accessible incident adds it to the same tracking view used by C03.10. Repeating the action does not create duplicate entries. A restricted incident cannot be followed.
+- **Boundary** — Reuse the existing follow capability. Persistence and authorization depend on the service.
+
+### C06.18 — Manage followed incidents
+
+- **Behavior** — Let citizens view their own followed incidents and stop following selected items.
+- **Acceptance** — The list contains only the citizen’s accessible followed incidents. Unfollowing removes the chosen item without altering the incident or other follows. Loss of access removes restricted detail from view.
+- **Boundary** — Persistence, permission changes and future update eligibility depend on the subscription service.
+
+## C07 — Citizen engagement
+
+### C07.01 — Notification centre
+
+- **Behavior** — Give citizens an inbox for their own authorized notifications.
+- **Acceptance** — The centre shows received notifications in order, communicates empty or unavailable states, and opens only authorized destinations. Notifications for another citizen are absent from the feed and data responses.
+- **Boundary** — Use scoped fixtures until an authenticated notification service is available.
+
+### C07.02 — Unread notification indicators
+
+- **Behavior** — Show citizens when unread notifications are available.
+- **Acceptance** — With unread items in a fixture, the notification entry point exposes the correct unread count visually and to assistive technology. A zero count clears the indicator.
+- **Boundary** — The count must use authorized notification state. Persistent read state comes from the service.
+
+### C07.03 — Report status notifications
+
+- **Behavior** — Notify a citizen of eligible status changes to their own reports.
+- **Acceptance** — An eligible fixture event shows the correct citizen-visible status and opens the associated report. Internal notes and restricted states remain absent. Ineligible events create no notification.
+- **Boundary** — Reuse approved status mappings and notification eligibility rules when available.
+
+### C07.04 — Requests for additional information
+
+- **Behavior** — Surface authorized requests for more information and route the citizen to the response action.
+- **Acceptance** — A permitted request identifies the relevant report and opens the correct action. A request that is unavailable or whose access has changed presents a useful state without disclosing restricted information.
+- **Boundary** — Request eligibility, lifecycle and response delivery depend on backend contracts.
+
+### C07.05 — Maintenance progress notifications
+
+- **Behavior** — Notify citizens of eligible maintenance progress on incidents they are permitted to track.
+- **Acceptance** — An approved maintenance event displays citizen-visible progress and links to the permitted activity. Restricted notes, resources and internal work-order details are absent.
+- **Boundary** — Event eligibility and public-facing milestone mappings depend on maintenance and notification services.
+
+### C07.06 — Followed incident updates
+
+- **Behavior** — Deliver eligible updates for followed incidents while the citizen has access.
+- **Acceptance** — A fixture update for a followed, permitted incident appears in the inbox. A new update for an unfollowed or restricted incident is excluded.
+- **Boundary** — Subscription evaluation, current access and delivery require integrated services.
+
+### C07.07 — Saved-location infrastructure alerts
+
+- **Behavior** — Surface relevant alerts for the citizen’s enabled saved locations.
+- **Acceptance** — An eligible fixture incident near an enabled location generates a permitted alert. A disabled or removed location produces no new alert. The alert reveals no private location data belonging to another citizen.
+- **Boundary** — Matching rules and notification delivery require services. Background driving alerts remain deferred.
+
+### C07.08 — Notification preferences
+
+- **Behavior** — Let a citizen view and change supported notification categories and delivery channels.
+- **Acceptance** — Saving a supported preference shows the accepted setting. A failed save preserves the last confirmed setting and offers recovery. Unavailable channels are identified as such.
+- **Boundary** — Real push and external messaging delivery remain integration dependencies. Category rules and consent requirements need approval.
+
+### C07.09 — Manage notification read state
+
+- **Behavior** — Let a citizen mark a notification read or unread in the inbox.
+- **Acceptance** — Changing one item updates its state and the unread indicator consistently. If persistence fails, the interface reconciles to the confirmed state and offers retry.
+- **Boundary** — The UI can simulate this flow with stateful mocks. Service persistence is required for cross-device read state.
+
+### C07.10 — Share an incident through supported channels
+
+- **Behavior** — Let a citizen use a supported browser share action or copy an authenticated incident link.
+- **Acceptance** — If sharing is available, the citizen can send the same protected link used in C05.16. If browser sharing is unavailable, copying the link remains available. The shared content contains no restricted preview, evidence or reporter identity.
+- **Boundary** — Native browser share and clipboard capabilities can work locally. Authentication and access remain server-enforced, and direct external messaging delivery requires separate integration.
+
+### C07.11 — Responsible contribution recognition
+
+- **Behavior** — Recognize useful participation using authorized personal contribution information.
+- **Acceptance** — A fixture with approved contributions displays recognition tied to useful actions, such as an eligible confirmation or accepted evidence. Repeated equivalent submissions alone do not increase recognition. Recognition grants no special moderation handling.
+- **Boundary** — Recognition criteria remain open. No scoring formula, trust threshold or moderation bypass is approved here.
+
+### C07.12 — Platform announcements
+
+- **Behavior** — Show published announcements to the intended citizen audience.
+- **Acceptance** — An active announcement for the citizen’s audience appears with its published content. An unpublished, expired or differently scoped fixture is excluded.
+- **Boundary** — Publication lifecycle, audience selection and delivery require an approved content workflow and service.
+
+## C08 — Citizen settings and support
+
+### C08.01 — View profile information in settings
+
+- **Behavior** — Show the current citizen profile in the settings area using the account capability from C02.08.
+- **Acceptance** — The profile section displays the signed-in citizen’s approved fields. A loading or unavailable state does not show another user’s data or misleading values.
+- **Boundary** — Reuse the account contract and its access restrictions.
+
+### C08.02 — Open profile editing from settings
+
+- **Behavior** — Let citizens access and return from the profile editor through settings.
+- **Acceptance** — Choosing Edit opens the editor used by C02.08. An accepted update is reflected on return, and cancelling leaves the saved profile unchanged.
+- **Boundary** — Reuse existing validation, persistence and profile field policy.
+
+### C08.03 — Access account security settings
+
+- **Behavior** — Surface the supported citizen security controls in settings.
+- **Acceptance** — The account section displays the service-reported security state and links to supported actions such as the optional MFA flow in C02.09. An unavailable action is clearly identified.
+- **Boundary** — Reuse the account security flows. Real enforcement remains with the identity service, and supported factors require approval.
+
+### C08.04 — View and manage sessions in settings
+
+- **Behavior** — Show authorized session information and provide access to supported session actions.
+- **Acceptance** — Settings identifies the current session and lists other sessions when the service returns them. Selecting an available session action invokes the session capability and refreshes the display after the accepted response.
+- **Boundary** — Reuse C02.07. Session metadata, revocation permissions and backend enforcement depend on the identity contract.
+
+### C08.05 — Privacy preferences
+
+- **Behavior** — Let citizens view and manage approved privacy choices.
+- **Acceptance** — Available controls explain their scope and display the confirmed state after saving. A failed save shows the last confirmed state and offers recovery. Restricted choices are never presented as available.
+- **Boundary** — Permitted controls, defaults, consent and enforcement depend on approved privacy policy and account services.
+
+### C08.06 — Location permission preferences
+
+- **Behavior** — Let citizens manage the site’s location-use preference and understand the browser’s permission state.
+- **Acceptance** — Turning site location use off stops app-initiated location requests. If the browser denies permission, enabling the site preference still leaves GPS unavailable and manual location usable. Settings explains how to review browser permissions.
+- **Boundary** — The browser controls permission. Site preferences govern app behavior only.
+
+### C08.07 — Language preferences
+
+- **Behavior** — Let citizens view and select supported interface languages using a localization-ready preference.
+- **Acceptance** — A supported language changes available interface strings and applicable formatting. An unavailable language uses the agreed fallback and is clearly labelled if shown as planned. Future Ghanaian languages can use the same locale mechanism.
+- **Boundary** — Approved language list, translations and fallback policy remain dependencies. Translation coverage is not implied.
+
+### C08.08 — Light, dark and system appearance
+
+- **Behavior** — Let citizens choose light mode, dark mode or the current system preference.
+- **Acceptance** — The selected theme is applied and persists locally. In system mode, changing the device theme updates the interface. Controls remain readable and operable in each mode.
+- **Boundary** — Theme selection and system preference detection are local frontend behavior.
+
+### C08.09 — Text size and accessibility preferences
+
+- **Behavior** — Let citizens adjust supported text presentation and accessibility options in settings.
+- **Acceptance** — The selected text size or supported setting is reflected across the interface. At the largest supported setting, core actions and controls remain reachable by keyboard and usable on a narrow viewport.
+- **Boundary** — Apply supported changes locally. Exact options remain subject to accessibility design review.
+
+### C08.10 — Reduced-motion preferences
+
+- **Behavior** — Respect reduced-motion needs and let citizens request less motion in the interface.
+- **Acceptance** — When the system requests reduced motion or the citizen enables the site’s reduced-motion option, nonessential movement is suppressed and controls still communicate status and allow the same actions.
+- **Boundary** — Local browser settings and app preferences control presentation.
+
+### C08.11 — Data-saving preferences
+
+- **Behavior** — Let citizens reduce automatic media and map loading while keeping core journeys usable.
+- **Acceptance** — When data saving is on, the site defers nonessential media and map assets while core forms, lists and their status information remain available. A citizen can request deferred content intentionally.
+- **Boundary** — Local settings control frontend loading. Payload sizing and performance goals depend on service contracts.
+
+### C08.12 — Offline storage and queue preferences
+
+- **Behavior** — Let citizens view and manage available local storage and offline queue preferences.
+- **Acceptance** — Settings shows whether offline storage is available and links to C06.10 for individual pending items. Changing a supported preference explains its effect and preserves pending submissions unless the citizen explicitly confirms a permitted removal.
+- **Boundary** — Storage controls can work locally. Approved retention, storage limits and queue conflict behavior are dependencies.
+
+### C08.13 — Help and support access
+
+- **Behavior** — Give citizens a settings entry point for help and approved support channels.
+- **Acceptance** — From settings, the citizen can open relevant help without losing the current session. If a support channel is unavailable, the interface displays the available help or guidance. Support links disclose no private report data by default.
+- **Boundary** — Support content and contact routes require approval. Message delivery, if offered, requires integration.
+
+### C08.14 — Access personal data export
+
+- **Behavior** — Give citizens a settings entry point for the account export capability in C02.11.
+- **Acceptance** — Selecting export opens the existing request flow and shows its authorized service state. The settings interface reports completion only when the real service confirms availability, or shows a labelled simulated state during development.
+- **Boundary** — Reuse the account export workflow. Real export requires a backend service and approved identity and data policies.
+
+### C08.15 — Access account deletion
+
+- **Behavior** — Give citizens a settings entry point for the account deletion capability in C02.10.
+- **Acceptance** — Selecting deletion opens the existing request flow with the approved consequences and confirmation options. Closing or cancelling it leaves the account unchanged. Any displayed completion reflects the service outcome or an explicitly labelled simulation.
+- **Boundary** — Reuse the account deletion workflow. Real deletion and retention enforcement require backend integration and approved policy.
+
 ## Decisions pending reconciliation
 
-- Approve the proposed wording and acceptance criteria for all 64 identifiers.
+- Approve the proposed wording and acceptance criteria for all 127 identifiers.
 - Reconcile the draft guest-map proposal with the approved informational-only public boundary. Approve public content and aggregate measures, privacy and legal text, and public contact channels.
 - Confirm identity providers, security and recovery policies, optional citizen MFA factors, editable profile fields, export and deletion policy, and detailed citizen permissions.
 - Confirm subtype identifiers, category field and evidence rules, approved geographic data, media constraints, evidence handling, and draft and queue storage and retention rules.
 - Confirm citizen-facing status mappings, duplicate matching and eligibility policy, AI assessment policy, routing and submission contracts, and evidence and privacy integrations. Batch 01 leaves engineering thresholds, priority scoring and operational transition rules open.
 - Verify emergency guidance and any emergency contact numbers before release.
+- Confirm map data and tile providers, layer and geographic search coverage, incident and maintenance field visibility, condition provenance, and citizen analytics measures, periods and denominators. Provider selection and paid services remain outside this batch.
+- Confirm withdrawal, reassessment and appeal policy including applicability, deadlines, audit and retention. Confirm notification channels, consent, alert relevance, recognition criteria, supported settings, localization and support delivery.
