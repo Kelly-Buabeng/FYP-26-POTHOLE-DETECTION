@@ -33,6 +33,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 - Batch 04A drafts [15 citizen user journeys](../workflows/citizen-user-journeys.md), CJ01–CJ15, covering public discovery, account access, reporting, duplicate handling, offline recovery, exploration, tracking, feedback and preferences. The 15 allocations are provisionally accepted; detailed formulations and reconciliation remain pending.
 
 - Batch 04B drafts [20 authority user journeys](../workflows/authority-user-journeys.md), AJ01–AJ20, with incident, inspection, maintenance, resource and analytical flows. Detailed approval and reconciliation remain pending. The [authority reconciliation topics](../workflows/authority-user-journeys.md#reconciliation-and-outstanding-decisions) preserve the seven Batch 03C and seven Batch 04A topics and identify inspection-assignment, work-order, relationship, reopening and resource-editing gaps.
+- Batch 04C drafts [10 moderation and verification journeys](../workflows/moderation-user-journeys.md), MJ01–MJ10, covering queue review, human verification, limited pothole AI assistance, report decisions, duplicate correction, evidence privacy, trust, appeals and quality analysis. Detailed approval and reconciliation remain pending. Seven new moderation topics preserve all earlier open items; governance journeys have not begun.
 
 ## Documentation batches
 
@@ -53,6 +54,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 | 04 | User journeys and maintenance workflows |
 | 04A | [Citizen user journeys and workflows](../workflows/citizen-user-journeys.md) · Drafted, pending detailed product-owner approval and reconciliation |
 | 04B | [Authority user journeys and operational workflows](../workflows/authority-user-journeys.md) · Drafted, pending detailed product-owner approval and reconciliation |
+| 04C | [Moderation and verification user journeys](../workflows/moderation-user-journeys.md) · Drafted, pending detailed product-owner approval and reconciliation |
 | 05 | Information architecture and interface inventory |
 | 06 | Analytics and intelligence |
 | 07 | Requirements traceability and final reconciliation |
