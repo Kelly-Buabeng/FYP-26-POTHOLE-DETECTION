@@ -1,6 +1,6 @@
 # Roadwatch Ghana implementation progress
 
-**Current milestone** — Batch 02C.2 authority requirements are drafted, pending detailed product-owner approval. The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
+**Current milestone** — Batch 02C.3 authority requirements are drafted, pending detailed product-owner approval. The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
 
 The frontend foundation is being integrated under `apps/web/` in the shared repository. The approved workflow uses feature branches from `production`, pull requests into `production` for integration testing, then reviewed pull requests into `main`.
 
@@ -16,7 +16,7 @@ The remote `PLAN.md` is a draft and proposes guest access to an incident map. Th
 - Detailed requirements Batch 01. The [requirements register](../requirements/README.md) links the approved reporting taxonomy and incident lifecycle, records planned behavior and identifies open alignment items and deferred integrations.
 - Functional requirements Batch 02A. The [module-level register](../requirements/functional-requirements.md) reserves 380 identifiers across citizen, authority and shared requirements. Atomic wording and acceptance criteria remain pending reconciliation.
 - Citizen functional requirements Batch 02B. The [citizen draft](../requirements/citizen-functional-requirements.md) records 64 requirements from Part 1 across public access, authentication, workspace and reporting. Part 2 adds 63 across exploration, report management, engagement, and settings and support. The C01–C08 ID and title allocations are provisionally accepted. Wording and acceptance criteria for all 127 remain pending detailed product-owner approval.
-- Authority functional requirements Batches 02C.1 and 02C.2. The [authority draft](../requirements/authority-functional-requirements.md) preserves 52 requirements for authentication, executive dashboard and incident management and adds 55 for geospatial intelligence, maintenance and assets. The A01–A03 ID and title allocations are provisionally accepted. Detailed wording and acceptance criteria for all 107 remain pending product-owner approval.
+- Authority functional requirements Batches 02C.1–02C.3. The [authority draft](../requirements/authority-functional-requirements.md) preserves 107 requirements for A01–A06 and adds 64 for resource management, analytics and infrastructure intelligence, and moderation and verification. The A01–A06 ID and title allocations are provisionally accepted. Detailed wording and acceptance criteria for all 171 remain pending product-owner approval.
 
 These items record planning work. Further requirements batches and product interfaces are pending.
 

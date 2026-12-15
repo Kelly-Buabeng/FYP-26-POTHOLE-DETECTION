@@ -1,6 +1,6 @@
-# Authority functional requirements, Parts 1 and 2
+# Authority functional requirements, Parts 1–3
 
-**Batch 02C.2 status** — Drafted, pending detailed product-owner approval. The Blueprint v1.0 baseline supplies the approved [module scopes and ID allocations](functional-requirements.md#authority-modules). Batch 02C.1 drafted 52 entries in A01–A03 and its ID and title allocations are provisionally accepted. Batch 02C.2 adds 55 proposed formulations in A04–A06. Detailed wording and acceptance criteria for all 107 entries remain pending approval.
+**Batch 02C.3 status** — Drafted, pending detailed product-owner approval. The Blueprint v1.0 baseline supplies the approved [module scopes and ID allocations](functional-requirements.md#authority-modules). Batches 02C.1 and 02C.2 drafted 107 entries in A01–A06, with their ID and title allocations provisionally accepted. Batch 02C.3 adds 64 proposed formulations in A07–A09. Detailed wording and acceptance criteria for all 171 entries remain pending approval.
 
 | Module | Stable ID range | Drafted |
 | --- | --- | ---: |
@@ -10,7 +10,10 @@
 | Geospatial intelligence | `A04.01`–`A04.16` | 16 |
 | Maintenance management | `A05.01`–`A05.24` | 24 |
 | Infrastructure asset management | `A06.01`–`A06.15` | 15 |
-| **Total** | | **107** |
+| Resource management | `A07.01`–`A07.14` | 14 |
+| Analytics and infrastructure intelligence | `A08.01`–`A08.30` | 30 |
+| Moderation and verification | `A09.01`–`A09.20` | 20 |
+| **Total** | | **171** |
 
 Roadwatch Ghana has two authenticated web experiences, citizen and authority, alongside the informational public website. Apply the [product access rules](../../PRODUCT.md#experiences-and-access) to both interfaces and data responses. Guests may see approved public information and aggregates. Maps, individual incidents and operational maintenance information remain restricted. The draft guest-map discrepancy remains an [open alignment issue](README.md#open-product-alignment).
 
@@ -21,6 +24,8 @@ All capabilities are planned. Future frontend work uses synthetic data and label
 Incident management uses contextual severity, backlog, ageing, confirmation, resolution performance and recurrence indicators where they support decisions. Apply the same effective scope to underlying records and analytics. Match aggregate indicators to authorized drilldowns with the same measure, scope and period. In fixture checks, reconcile totals with the related records and verify the same values in keyboard-accessible textual or tabular alternatives. Show freshness, data provenance and simulation status according to the [architecture direction](../architecture/overview.md#approved-direction).
 
 Geospatial, maintenance and asset views place contextual analytics alongside the operational decisions they support. Use consistent definitions, units, periods and denominators across indicators and their drilldowns. Identify observed data, estimates, simulations and predictions, and show freshness and coverage. In responsive web views, keep accessible alternatives and meaningful loading, empty, stale, partial-data and error states. Use realistic, scoped service fixtures for future frontend validation. Authoritative road, maintenance and asset records require integrated services.
+
+Resource views and moderation queues retain contextual analytics in the single authority application. The infrastructure intelligence centre supports cross-module investigation under the same scope as the underlying records. Use synthetic, permission-scoped service fixtures to exercise access, responsive interaction and recoverable states. Filter controls and accessible data alternatives can work in the frontend with fixtures. Real source data, authorization, inference, forecasts, recommendations, anonymization, workflow decisions and audit enforcement require integration. Label forecasts and recommendations as simulated until validated services are integrated.
 
 ## A01 — Authority authentication
 
@@ -676,13 +681,406 @@ Geospatial, maintenance and asset views place contextual analytics alongside the
 - **Acceptance** — A search filtered by supported fields returns the expected asset subset. An accepted export contains only matching permitted records and fields and identifies its filters. An unauthorized asset or field is absent from both outputs.
 - **Boundary** — Search fields, export formats and authorization require approved service contracts.
 
+## A07 — Resource management
+
+### A07.01 — Resource management overview
+
+- **Behavior** — Summarize authorized personnel, team, contractor, equipment and material capacity for operational planning.
+- **Acceptance** — A fixture with a material shortage, overlapping equipment bookings and uneven team assignments shows each issue in its relevant scope. Each indicator opens the permitted records behind it. Unknown availability is distinguishable from zero capacity.
+- **Boundary** — Use scoped fixtures. Resource availability and constraint definitions require approved contracts.
+
+### A07.02 — Personnel register
+
+- **Behavior** — Provide a register of personnel eligible to support maintenance and inspections.
+- **Acceptance** — The register shows permitted identity, team association and operational availability fields. An out-of-scope staff record returns no personal details, and missing availability remains distinguishable from unavailable.
+- **Boundary** — Personnel fields and permissions need approved policy and source data. The register does not cover payroll or employee surveillance.
+
+### A07.03 — Manage maintenance teams
+
+- **Behavior** — Let authorized staff manage team composition for operational assignments.
+- **Acceptance** — An accepted team membership change updates eligible assignments and history. A denied or conflicting change preserves the previous roster and reports the issue. Historical work keeps its original team attribution.
+- **Boundary** — Membership eligibility and assignment conflict rules require organizational and resource services.
+
+### A07.04 — Contractor register
+
+- **Behavior** — List contractors available for authorized operational work.
+- **Acceptance** — The register shows permitted contractors, their supported services and relevant availability status. Ineligible or out-of-scope records are not selectable for assignment.
+- **Boundary** — Eligibility and institutional contractor data require integration. Procurement and payment workflows are outside this scope.
+
+### A07.05 — Contractor assignments and performance
+
+- **Behavior** — Show contractor work assignments and contextual performance measures from authorized maintenance records.
+- **Acceptance** — An authorized user can inspect a contractor’s eligible assignments and associated completion or timing measures with their period and coverage. Incomplete records are visible as such. Unsupported rankings and individual staff tracking are absent.
+- **Boundary** — Reuse A05.13 for assigning contractors. Metric definitions and source coverage require reconciliation.
+
+### A07.06 — Equipment inventory
+
+- **Behavior** — Show authorized equipment records, operational status and relevant allocation information.
+- **Acceptance** — A known inventory fixture presents the correct equipment reference, type, status and owning organization where known. An unknown equipment state is visibly distinct from available.
+- **Boundary** — Equipment identifiers, operational fields and inventory ownership depend on the resource service.
+
+### A07.07 — Equipment availability and allocation
+
+- **Behavior** — Show when equipment is available and let authorized staff reserve it through the operational allocation flow.
+- **Acceptance** — An overlap fixture shows the scheduling conflict before confirming a second booking. A service-accepted reservation appears in equipment and work-order views. Rejected allocations leave the prior reservation intact.
+- **Boundary** — Reuse A05.14. Conflict rules, reservation enforcement and availability data depend on services.
+
+### A07.08 — Material inventory
+
+- **Behavior** — Show authorized material stock by location and relevant unit.
+- **Acceptance** — The inventory shows a known quantity in its supplied unit and separates stock on hand from quantities allocated where available. Missing or stale stock records are marked so they are not read as zero.
+- **Boundary** — Stock source, freshness, units and location access depend on the inventory service.
+
+### A07.09 — Material allocation and consumption
+
+- **Behavior** — Let authorized staff associate material allocations and actual consumption with maintenance work.
+- **Acceptance** — An accepted allocation and a later consumption entry remain distinct on the work order. A shortage or rejected entry leaves confirmed stock unchanged and provides a correction path.
+- **Boundary** — Reuse A05.14. Stock reconciliation, unit conversions and corrections require approved service rules.
+
+### A07.10 — Resource capacity and availability
+
+- **Behavior** — Show available and committed capacity over an authorized planning period.
+- **Acceptance** — A fixture shows the difference between supported capacity and existing commitments and highlights a constraint when demand exceeds available capacity. Missing capacity data is not treated as either spare capacity or a shortage.
+- **Boundary** — Capacity units, availability rules and planning periods require approved definitions.
+
+### A07.11 — Team workload distribution
+
+- **Behavior** — Show work assignments across authorized teams so staff can identify workload imbalances.
+- **Acceptance** — A fixture reconciles team assignments with eligible work orders and shows the chosen workload measure and period. Selecting a team opens permitted assignments. The view provides no individual surveillance or unsupported personnel ranking.
+- **Boundary** — Workload definitions, personnel visibility and allocation thresholds require approval.
+
+### A07.12 — Resource utilization analytics
+
+- **Behavior** — Summarize resource use against available capacity within the user’s operational scope.
+- **Acceptance** — A known fixture yields the expected use and capacity values for the same period and unit. The presentation identifies the denominator and marks unavailable or zero capacity explicitly. Drilldown excludes restricted records.
+- **Boundary** — Utilization formulas, eligibility and capacity definitions will be reconciled in Batch 06.
+
+### A07.13 — Resource costs and expenditure analysis
+
+- **Behavior** — Show estimated, allocated and actual resource expenditure for operational planning and monitoring with GHS as the default currency.
+- **Acceptance** — A fixture displays estimates, allocations and actual expenditure as separate values with their period, scope and currency. Comparisons use compatible amounts and flag missing data. The view does not post accounts or initiate payments.
+- **Boundary** — Financial source data and category definitions require integration. Payroll, procurement, accounting, contractor payments and banking remain outside this scope.
+
+### A07.14 — Resource history and scoped reporting
+
+- **Behavior** — Show resource changes and allocations over time and allow authorized reporting on them.
+- **Acceptance** — A selected period returns the expected permitted allocation and history events. An export matches the filters and strips restricted records and fields. Unknown or incomplete history is identifiable.
+- **Boundary** — History retention, audit fields and export permissions require backend enforcement.
+
+## A08 — Analytics and infrastructure intelligence
+
+### A08.01 — Infrastructure intelligence centre
+
+- **Behavior** — Provide a dedicated centre for descriptive, diagnostic, predictive and prescriptive analysis within the authority application.
+- **Acceptance** — An authorized user can reach the appropriate analysis from the centre and related context from an operational module such as incidents or maintenance. Restricted records and forecasts outside the user’s scope remain inaccessible.
+- **Boundary** — Use shared metric definitions and scoped service contracts. The intelligence centre complements analytics in operational modules.
+
+### A08.02 — Global analytics filters and geographic scope
+
+- **Behavior** — Let users apply shared authorized organization, jurisdiction, geography and other supported filters across analytical views.
+- **Acceptance** — Applying a fixture filter updates relevant indicators, drilldowns and exports to the same scope. An unauthorized geography or organization cannot widen results. Views identify a filter that does not apply to a metric.
+- **Boundary** — Filter vocabulary and authorization require approved contracts and backend enforcement.
+
+### A08.03 — Analytical date ranges and comparisons
+
+- **Behavior** — Compare metrics across selected current and reference periods with comparable coverage.
+- **Acceptance** — The view shows both periods, period basis and units. A known fixture returns the expected values for each window. Unequal windows or partial coverage are flagged explicitly before interpretation.
+- **Boundary** — Period rules, comparison definitions and relevant event timestamps will be reconciled in Batch 06.
+
+### A08.04 — Metric definitions and data provenance
+
+- **Behavior** — Explain how each analytical metric is defined and where its values come from.
+- **Acceptance** — A displayed metric identifies its counting unit, applicable denominator, filters, source and freshness. Observed, estimated, simulated and predicted result types are identified wherever present.
+- **Boundary** — Authoritative metric definitions, calculations and visualization standards will be reconciled in Batch 06.
+
+### A08.05 — Citizen report volume analysis
+
+- **Behavior** — Show volume and trends for individual citizen submissions within the selected scope.
+- **Acceptance** — A fixture with multiple reports attached to one incident counts each eligible report once. The measure shows the selected period and report population and does not present reporting volume as road quality.
+- **Boundary** — Report inclusion rules, treatment of withdrawn or rejected submissions and event dates require Batch 06 reconciliation.
+
+### A08.06 — Unique incident volume analysis
+
+- **Behavior** — Show the number and trend of distinct infrastructure incidents independently of report volume.
+- **Acceptance** — A fixture with three eligible submissions associated with one incident returns one distinct incident. Changes due to approved merges follow the supplied analytical rule and remain explainable through authorized drilldown.
+- **Boundary** — Incident identity and merge history come from services. Date and merge treatment in metrics remain open.
+
+### A08.07 — Category and severity analysis
+
+- **Behavior** — Analyze authorized incidents by approved taxonomy and assessed severity.
+- **Acceptance** — Category and severity groups match a known fixture. Unassessed incidents are visible separately and AI confidence does not replace severity. Historical category assignments are preserved under the applicable version rule.
+- **Boundary** — Metric grouping and taxonomy version treatment require Batch 06 reconciliation.
+
+### A08.08 — Incident status and backlog analysis
+
+- **Behavior** — Show incident state distribution and the unresolved workload in context.
+- **Acceptance** — The breakdown counts records by incident state. Selecting a backlog group opens matching permitted records with the same period and filters. Unknown states and incomplete data are visible.
+- **Boundary** — Reuse A02.05 and A02.06 definitions when approved. State grouping and backlog inclusion rules remain open.
+
+### A08.09 — Backlog ageing analysis
+
+- **Behavior** — Show the time unresolved for the eligible incident backlog.
+- **Acceptance** — Using a declared fixture age start event and reference date, values and groups match known records. Missing dates are shown separately and drilldown preserves the ageing definition.
+- **Boundary** — Age start, group boundaries and time conventions require Batch 06 reconciliation. No SLA duration is assumed.
+
+### A08.10 — Geographic distribution and hotspot analysis
+
+- **Behavior** — Show where a named infrastructure measure is concentrated across permitted geographies.
+- **Acceptance** — Fixture totals reconcile with authorized records. The display identifies measure, area, period, method and any unavailable location data, with an equivalent accessible view. A hotspot does not imply a road-condition rating or establish a cause.
+- **Boundary** — Reuse A04 geographic services and analytics definitions. Approved spatial methods remain open.
+
+### A08.11 — Road and asset condition analysis
+
+- **Behavior** — Analyze permitted condition observations and other condition data with their sources and limitations.
+- **Acceptance** — A comparison identifies observed, estimated, simulated and predicted data separately. Missing or outdated assessments remain visible. Categories of reporting activity are not used as verified condition measures.
+- **Boundary** — Condition data and engineering interpretations require approved sources and validated models.
+
+### A08.12 — Recurring infrastructure defect analysis
+
+- **Behavior** — Show repeated defects using the approved relationship to an asset, road section or location.
+- **Acceptance** — A fixture using an authorized recurrence rule shows the related records and period. Multiple reports for one incident do not automatically create a recurrence, and distinct physical defects are not merged to produce the metric.
+- **Boundary** — Recurrence rules and historical matching require Batch 06 reconciliation and service integration.
+
+### A08.13 — Response and acknowledgement performance
+
+- **Behavior** — Measure elapsed time to defined response and acknowledgement events for the eligible population.
+- **Acceptance** — A fixture with known event pairs and a missing acknowledgement yields the expected intervals and clearly identifies missing coverage. The measure states its start and end events, units and population.
+- **Boundary** — Event definitions and populations require Batch 06 reconciliation. No approved target or service duration is assumed.
+
+### A08.14 — Resolution time analysis
+
+- **Behavior** — Analyze time to the approved resolution event without treating work completion as verified incident resolution.
+- **Acceptance** — A fixture that records completion before independent resolution verification uses the supplied verified-resolution event when required by the metric. Unresolved and missing-data cases remain identifiable.
+- **Boundary** — Resolution date, reopening treatment, population and time conventions require reconciliation.
+
+### A08.15 — Maintenance completion and overdue work analysis
+
+- **Behavior** — Analyze completed and overdue work under the selected scope and approved schedule definitions.
+- **Acceptance** — A fixture produces distinct completed and overdue totals with the relevant period and denominator. Missing due dates are distinct from work confirmed on time. Authorized drilldown opens the matching work orders.
+- **Boundary** — Completion and overdue definitions, schedule changes and targets remain open.
+
+### A08.16 — Preventive versus corrective maintenance analysis
+
+- **Behavior** — Compare eligible preventive and corrective work using their supplied operational classifications.
+- **Acceptance** — A fixture with both classifications shows comparable counts or selected measures for the same period and scope. Unclassified or other work remains visible without being forced into either class.
+- **Boundary** — Work classification and analytical comparison rules require approved maintenance and analytics contracts.
+
+### A08.17 — Inspection coverage and findings analysis
+
+- **Behavior** — Show inspection coverage against an explicitly defined eligible population and summarize findings.
+- **Acceptance** — A known fixture separates scheduled inspections from completed inspections and displays the coverage denominator, period and missing records. Findings link only to authorized inspections.
+- **Boundary** — Coverage definitions, findings groupings and inspection source data require approval.
+
+### A08.18 — Maintenance expenditure and cost analysis
+
+- **Behavior** — Analyze authorized maintenance costs by scope, period and eligible category.
+- **Acceptance** — Estimates, allocated amounts where available and actual expenditure have separate totals. GHS is the default display currency, and incomplete or incompatible amounts are identified before comparison.
+- **Boundary** — Relevant categories, cost allocation rules and any conversion method remain open. This is operational analysis.
+
+### A08.19 — Resource capacity and utilization analysis
+
+- **Behavior** — Compare available capacity, committed resources and utilization across eligible operations.
+- **Acceptance** — A fixture reconciles capacity, allocations and use under the same period and units. Zero or unknown capacity is clearly distinguishable. Drilldown exposes only permitted resource and work records.
+- **Boundary** — Reuse A07 definitions when approved. Capacity and utilization calculations require Batch 06 reconciliation.
+
+### A08.20 — Authority and jurisdiction comparisons
+
+- **Behavior** — Compare comparable performance measures across organizations and jurisdictions inside the authorized scope.
+- **Acceptance** — A comparison displays the same definitions, eligible population, time periods and appropriate denominators for each group. Material differences in coverage or scope are flagged and unsupported institutional rankings are absent.
+- **Boundary** — Cross-organization permissions, comparison populations and normalization methods require approval.
+
+### A08.21 — Citizen participation and confirmations
+
+- **Behavior** — Show authorized aggregate participation and eligible independent confirmations as distinct measures.
+- **Acceptance** — A fixture with repeated confirmations by one eligible reporter on the same incident counts that reporter once for the incident. Aggregate results omit reporter identity unless a separate authorized record purpose permits access.
+- **Boundary** — Participation definitions, eligible confirmation logic and privacy rules require service validation and Batch 06 reconciliation.
+
+### A08.22 — Repair feedback and reopening analysis
+
+- **Behavior** — Analyze citizen repair feedback, reassessment and authorized reopening as distinct outcomes.
+- **Acceptance** — A fixture with feedback but no reopening counts only the feedback and its actual review outcome. Reopened cases use the authorized state event, and eligible drilldown preserves access control.
+- **Boundary** — Feedback and reopening populations, dates and classifications require reconciliation. Feedback alone cannot reopen or close an incident.
+
+### A08.23 — Moderation and verification performance
+
+- **Behavior** — Analyze moderation workload, review times, decisions, duplicate outcomes, evidence quality and appeals within scope.
+- **Acceptance** — A fixture produces expected counts and review-time measures from the authorized moderation events. The view identifies outcome definitions, eligibility, missing data and the applicable period.
+- **Boundary** — Reuse A09 decision history. Definitions, reliability rules and performance targets require Batch 06 reconciliation.
+
+### A08.24 — AI assessment quality and model performance
+
+- **Behavior** — Show the quality of pothole AI assessment against an identified set of reviewed cases.
+- **Acceptance** — A simulated evaluation identifies its model or fixture provenance, comparison data and stated limitations. Cases without eligible human reference are identifiable. Results distinguish AI confidence, assessment quality and physical severity.
+- **Boundary** — Validated model evaluation and any approved performance measures require later integration. No confidence or acceptance threshold is assumed.
+
+### A08.25 — Diagnostic investigation and drilldown
+
+- **Behavior** — Let users explore patterns and compare contributing dimensions without implying causes.
+- **Acceptance** — Selecting a metric opens the corresponding authorized records with matching scope and context. A fixture showing co-occurrence labels it as an association and makes relevant filters and limitations visible.
+- **Boundary** — Drilldown requires scoped service queries. Causal claims require separate validated evidence and methods.
+
+### A08.26 — Predictive deterioration analysis
+
+- **Behavior** — Show a forward-looking indication of potential infrastructure deterioration for authorized planning.
+- **Acceptance** — A fixture prediction is labelled simulated, with its time horizon, input provenance and available uncertainty visible. The interface distinguishes the prediction from observed condition and verified assessments.
+- **Boundary** — Validated prediction services, uncertainty methods and evaluation criteria remain open. No deterioration model is approved by this draft.
+
+### A08.27 — Maintenance demand and workload forecasting
+
+- **Behavior** — Show projected maintenance demand and workload over a stated horizon.
+- **Acceptance** — A simulated forecast identifies the target period, scope, inputs and limitations and is separate from confirmed work orders. Missing inputs or unavailable forecast data are explained without substituting an observed total.
+- **Boundary** — Validated forecasting and capacity data require integration. Forecast methods and thresholds are for later reconciliation.
+
+### A08.28 — Prescriptive maintenance and resource scenarios
+
+- **Behavior** — Let users compare maintenance and resource allocation scenarios as decision support.
+- **Acceptance** — A simulated recommendation displays its assumptions, resource constraints and trade-offs. Comparing scenarios does not create, change or assign work. Any operational action follows its authorized workflow separately.
+- **Boundary** — Prescriptive models and validation criteria remain open. Until validated services exist, recommendations are labelled simulated.
+
+### A08.29 — Analytical reporting and scoped export
+
+- **Behavior** — Let authorized users export analytical results with their interpretation context.
+- **Acceptance** — An accepted export matches the accessible results and scope and includes the measure, filters, dates, units, denominator where applicable, freshness and estimate or simulation labels. Denied requests produce no restricted file.
+- **Boundary** — Export layout, permissions, delivery and disclosure controls depend on approved services.
+
+### A08.30 — Data quality and analytical limitations
+
+- **Behavior** — Communicate missing data, age, uncertainty and limitations before users act on analytics.
+- **Acceptance** — Loading, empty, stale, partial-data and error fixtures produce distinguishable states. Where available, uncertainty and coverage appear alongside values and in accessible data alternatives. An unknown value is never represented as zero.
+- **Boundary** — Data quality signals and uncertainty rules require validated inputs and Batch 06 reconciliation.
+
+## A09 — Moderation and verification
+
+### A09.01 — Moderation operations overview
+
+- **Behavior** — Summarize authorized moderation workload and cases requiring action.
+- **Acceptance** — A fixture reconciles queue volume, review time, approval, rejection, duplicate, evidence-quality and appeal indicators with scoped records. A summary opens the permitted queue or cases behind it. Stale, incomplete and unavailable data remain distinguishable.
+- **Boundary** — Reuse A08.23 definitions once approved. Queue visibility and analytics require authenticated services.
+
+### A09.02 — Incoming report review queue
+
+- **Behavior** — List individual reports awaiting moderation within the active authority scope.
+- **Acceptance** — The queue shows eligible reports once with their review state and permitted submission context. An out-of-scope report is absent even if its associated incident is elsewhere visible. An empty queue is distinct from a failed load.
+- **Boundary** — Eligibility, queue ownership and effective record access depend on the moderation service.
+
+### A09.03 — Queue search, filters and prioritization
+
+- **Behavior** — Let reviewers find incoming reports and apply approved review ordering.
+- **Acceptance** — A known scoped fixture returns matching reports for supported search and filters. An urgent hazard can reach the appropriate safety review path when AI assessment is unavailable. Report volume alone cannot displace a critical hazard.
+- **Boundary** — Review ordering, escalation eligibility and filters depend on approved moderation policy. No score or threshold is set here.
+
+### A09.04 — Report review details
+
+- **Behavior** — Show the original submission, permitted evidence, current review state and associations to authorized reviewers.
+- **Acceptance** — An authorized reviewer can distinguish the original citizen observation from later review notes, AI output and verified findings. The review shows an incident association as a separate record and hides restricted reporter data.
+- **Boundary** — Field access, original data retention and evidence processing require backend enforcement.
+
+### A09.05 — Evidence quality assessment
+
+- **Behavior** — Let authorized reviewers record whether evidence is useful for verification under approved guidance.
+- **Acceptance** — An accepted quality assessment records the reviewed evidence, reviewer, outcome and reason. Missing or inconclusive evidence remains distinct from an assessed defect. The assessment preserves the original evidence and creates no automatic rejection by itself.
+- **Boundary** — Evidence standards, requiredness and review vocabularies remain open.
+
+### A09.06 — Review pothole AI assessments
+
+- **Behavior** — Present available pothole AI results as input to a human review.
+- **Acceptance** — A pothole fixture shows its assessment with provenance and an explicit simulation label when applicable. A reviewer can continue when the result is missing. Other categories remain available for human verification.
+- **Boundary** — Potholes are the initial AI use case. Production inference and model outputs require later integration.
+
+### A09.07 — AI confidence and limitations
+
+- **Behavior** — Communicate AI confidence as an assessment signal and record its limitations.
+- **Acceptance** — A low-confidence fixture displays its confidence context or explanatory state separately from physical severity. Low confidence alone does not reject the report. An unavailable result does not block critical safety escalation.
+- **Boundary** — Confidence interpretation, thresholds and validated model limits remain open.
+
+### A09.08 — Human verification across categories
+
+- **Behavior** — Let authorized reviewers verify observations for every approved infrastructure category.
+- **Acceptance** — A fixture report from a non-pothole category can receive an authorized human verification decision. Verification history records the reviewer, time and basis and keeps the original citizen observation distinguishable from verified findings.
+- **Boundary** — Verification criteria and role permissions require approval. The workflow does not assume AI coverage beyond the approved initial use case.
+
+### A09.09 — Approve a report
+
+- **Behavior** — Let authorized reviewers approve an eligible report with a recorded decision.
+- **Acceptance** — After service acceptance, the approved report state and attributed decision appear in history. A failed or unauthorized request leaves the prior state in place. Approval does not itself verify incident resolution.
+- **Boundary** — Approval eligibility and any downstream routing depend on approved moderation and lifecycle policies.
+
+### A09.10 — Reject a report with a reason
+
+- **Behavior** — Let authorized reviewers reject an eligible report with a recorded reason and preserve the original record.
+- **Acceptance** — A reason is required before an eligible rejection is accepted. Rejection preserves the original observation and evidence and records the actor, time and reason. AI confidence alone cannot trigger it.
+- **Boundary** — Reason codes, citizen disclosure and appeal eligibility require approval and service enforcement.
+
+### A09.11 — Reclassify a report
+
+- **Behavior** — Let authorized reviewers correct a report’s classification while preserving its original submission.
+- **Acceptance** — Changing an eligible RW22 fixture to a matching approved category records the original classification, replacement, decision reason and actor. A rejected request leaves the previous classification intact.
+- **Boundary** — Use approved taxonomy identifiers and preserve history. Subtype identifiers and reclassification permissions remain open.
+
+### A09.12 — Request additional evidence
+
+- **Behavior** — Let authorized reviewers request further evidence or information when needed.
+- **Acceptance** — An accepted request records the linked report, requested information and review state and appears through the citizen’s authorized request channel. Denied requests are not sent, and messages do not expose private operational notes or ask citizens to collect evidence unsafely.
+- **Boundary** — Trigger rules, delivery and citizen status mappings require approval and integration.
+
+### A09.13 — Compare potential duplicates
+
+- **Behavior** — Let reviewers inspect scoped candidate matches before making an association decision.
+- **Acceptance** — Candidate comparison shows permitted geography, category, subtype, asset, evidence and active status with the original submissions separate. Nearby but physically distinct defects remain distinguishable and are not merged automatically.
+- **Boundary** — Candidate generation and matching thresholds require service validation. Batch 01 matching and access rules apply.
+
+### A09.14 — Associate reports or merge incidents
+
+- **Behavior** — Let authorized reviewers link reports to an incident or approve a supported merge of incidents representing the same physical defect.
+- **Acceptance** — The interface distinguishes report association from merging separate incident records. An accepted action records a reason and preserves original evidence and history. Eligible confirmations are counted once per reporter per incident after the change. A denied action leaves associations unchanged.
+- **Boundary** — Relationship integrity, merge permissions and unique-confirmation enforcement depend on integrated services.
+
+### A09.15 — Correct or reverse a merge
+
+- **Behavior** — Let authorized reviewers correct a mistaken incident merge and record the outcome.
+- **Acceptance** — A service-accepted correction restores or revises the relevant associations, preserves original evidence and the prior decision, and recomputes eligible unique confirmations for each resulting incident. A reason and actor appear in the audit history.
+- **Boundary** — Correction eligibility and transactional restoration of history and associations require backend support.
+
+### A09.16 — Review evidence privacy and anonymization
+
+- **Behavior** — Let authorized reviewers inspect the privacy state of evidence before disclosure.
+- **Acceptance** — A fixture with pending processing is withheld from viewers without unredacted access. After approved processing, those viewers receive only the permitted version. The workflow records processing status and does not expose reporter identity or embedded private data in restricted responses.
+- **Boundary** — Real redaction and file access depend on integrated privacy services and approved policy.
+
+### A09.17 — Review reporter trust and suspected abuse
+
+- **Behavior** — Let authorized reviewers consider relevant trust and suspected-abuse signals with access restrictions.
+- **Acceptance** — Available signals identify their provenance and limitations. A signal alone neither bypasses normal verification nor applies a restriction, and missing trust data is not treated as evidence of abuse.
+- **Boundary** — Approved signal definitions, review permissions and any scoring method remain open. Sensitive reporter details require enforcement.
+
+### A09.18 — Apply authorized reporting restrictions
+
+- **Behavior** — Let authorized reviewers record a permitted reporting restriction after a documented decision.
+- **Acceptance** — A fixture with an authorized policy and sufficient reason records the decision, its scope and actor after service acceptance. An unauthorized user or missing reason leaves reporting access unchanged. Trust signals do not apply restrictions automatically.
+- **Boundary** — Restriction categories, duration, notice, review and appeal policy are open. Real enforcement requires the backend.
+
+### A09.19 — Appeals and independent review
+
+- **Behavior** — Provide an authorized appeal review path that supports independent review where operationally possible.
+- **Acceptance** — An appeal shows the original decision and available evidence to a permitted reviewer. Where an independent reviewer is eligible, the case can be routed to that reviewer. If unavailable, the case follows the approved exception path or remains pending. Acceptance records the reviewer, outcome and reason while retaining the original decision.
+- **Boundary** — Eligibility, deadlines, reviewer independence rules and exception paths require institutional approval.
+
+### A09.20 — Moderation quality analytics and decision history
+
+- **Behavior** — Provide authorized decision history and contextual moderation quality measures for auditing and improvement.
+- **Acceptance** — A fixture with approvals, rejections, duplicates, quality assessments and appeals produces matching scoped counts and review-time information. Drilldown shows permitted events with actor, time and reason where recorded and preserves original and corrective decisions.
+- **Boundary** — Audit integrity, retention and permissions depend on moderation services. Measure definitions will be reconciled in Batch 06.
+
 ## Decisions pending reconciliation
 
-- Approve the proposed detailed wording and acceptance criteria for A01–A06.
+- Approve the proposed detailed wording and acceptance criteria for A01–A09.
 - Confirm the identity provider and institutional invitation, identity verification, MFA, recovery and session policies. Reconcile final roles, organizations, jurisdictions, record scope and sensitive action permissions.
 - Define analytics populations, event dates, denominators, units, geography, data completeness, targets and comparison rules in the analytics documentation batch. SLA durations, performance thresholds and priority formulas remain open.
 - Reconcile lifecycle transitions and permissions, engineering assessment criteria, assignment and transfer policy, evidence processing, temporary hazard expiry and reconfirmation, audit retention, and export scope.
 - Confirm authoritative road, boundary and asset data sources, geographic accuracy and privacy rules, attribution and map provider selection. Confirm the treatment of overlapping jurisdictions and unresolved ownership.
 - Confirm maintenance schedules, inspection standards, resource availability and allocation rules, costs and expenditure fields, independent approval steps, and maintenance metric definitions. Procurement, contractor payments and full financial management are outside this scope.
 - Confirm asset classes, lifecycle statuses, condition indicators and supporting assessment definitions. Condition scoring formulas, deterioration models and replacement thresholds remain open.
+- Confirm resource inventory fields, team and contractor eligibility, capacity and scheduling rules, cost categories, and access to resource and personnel history.
+- Reconcile detailed metric definitions, calculation rules and visualization standards in Batch 06. Confirm forecast and recommendation validation, analytical disclosure and comparison rules. Predictive models, scoring formulas, KPI targets and thresholds remain open.
+- Confirm AI confidence interpretation, human verification criteria, evidence quality and privacy rules, trust signals and permitted uses, restriction policies, appeal deadlines and independent review exceptions. No moderation bypass is approved.
 - Preserve the outstanding guest-map alignment issue and the existing [implementation and tooling limitations](../implementation/progress.md#tooling-observations).
