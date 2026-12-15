@@ -1,0 +1,47 @@
+# Roadwatch Ghana implementation progress
+
+**Current milestone** — Foundational project documentation. The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
+
+The frontend foundation is being integrated under `apps/web/` in the shared repository. The approved workflow uses feature branches from `production`, pull requests into `production` for integration testing, then reviewed pull requests into `main`.
+
+The remote `PLAN.md` is a draft and proposes guest access to an incident map. The approved [product definition](../../PRODUCT.md) restricts guest access to incident maps, individual records and operational maintenance information. This discrepancy needs a team decision before implementation. Neither document is silently superseded here.
+
+## Completed planning and preparation
+
+- Product vision and high-level functional planning.
+- Reporting taxonomy, user role and workflow planning.
+- Information architecture and interface planning.
+- Development toolkit preparation and Neuvora Frontend Standards verification.
+- Technical architecture approval and workspace inspection.
+
+These items record planning work. Detailed specifications and product interfaces are pending.
+
+## Implemented and checked
+
+The Next.js foundation includes a root layout, metadata, global styles and a development placeholder. Initialization checks passed for dependency installation, strict type checking, import alias resolution, linting and production build. The development server returned HTTP 200 for the root page. Git was initialized on `main`.
+
+This validation covers the initial scaffold. A further foundation check is pending once modules, tooling and simulated services are in place.
+
+## Tooling observations
+
+### ESLint peer warnings
+
+The initialization npm log recorded three `ERESOLVE overriding peer dependency` warnings under `eslint-config-next` 16.5.1. The [lockfile](../../package-lock.json) confirms the affected versions. The declared ESLint peer ranges for `eslint-plugin-import` 2.32.0, `eslint-plugin-jsx-a11y` 6.10.2 and `eslint-plugin-react` 7.37.5 extend through ESLint 9 and exclude the installed 10.17.0.
+
+Installation exited successfully and lint passed on the placeholder. Compatibility across additional rules and future code remains unverified. Recheck peer support during tooling review before changing dependencies.
+
+The current decision is to retain ESLint 10.17.0 temporarily. Next.js supports it while some bundled plugins still declare peer ranges ending at ESLint 9. Keep the warnings visible and review official compatibility updates before changing versions.
+
+### Visualization specialists
+
+Native visualization specialists have been unavailable in the working skill catalog. Use a registered specialist when present. Otherwise follow `neuvora-frontend-standards/references/visualization.md` and its verified pinned source. Open only the selected specialist’s `SKILL.md` and resolve needed local, shared, asset and sibling references from its actual source directory. Report this as manual reference loading. If the source is inaccessible, disclose the gap and use available Neuvora guidance.
+
+## Pending work
+
+- Document detailed requirements, reporting taxonomy, permission matrices, lifecycle definitions and screen inventories.
+- Define application modules and routes. Install the remaining core dependencies incrementally and set up testing infrastructure.
+- Establish typed services and mock data, then verify the expanded foundation.
+- Approve brand identity and creative direction. Develop the design system and visual assets.
+- Build the public website, citizen application and restricted authority application.
+- Develop advanced analytics and infrastructure intelligence.
+- Complete comprehensive quality assurance and assess backend integration readiness.
