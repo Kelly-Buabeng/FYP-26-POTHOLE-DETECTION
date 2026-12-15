@@ -23,7 +23,8 @@ Frontend development uses synthetic data and planned simulated services. Product
 - The repository’s draft `PLAN.md` proposes guest access to an incident map. The approved [product definition](../../PRODUCT.md) restricts guests to public information and approved aggregate statistics and excludes access to incident maps, individual incident records and operational maintenance information. The team needs to reconcile the draft with the approved scope before implementing guest access.
 - Detailed citizen permissions and authority role and organization boundaries remain open. The approved product definition and architecture govern access while detailed rules are being documented.
 - Batch 01 leaves exact evidence rules by category, subtype identifiers, detailed lifecycle transitions and permissions, citizen-facing status mappings, temporary-hazard expiry policies, and numerical priority rules and service-level durations for later reconciliation. Emergency contact numbers require verification before release.
-- Batch 02B drafts wording and acceptance criteria for all 127 citizen requirements, pending detailed product-owner approval. The C01–C04 ID and title allocations are provisionally accepted. The [citizen draft](citizen-functional-requirements.md#decisions-pending-reconciliation) records additional content, policy and integration decisions.
+- Batch 02B drafts wording and acceptance criteria for all 127 citizen requirements, pending detailed product-owner approval. The C01–C08 ID and title allocations are provisionally accepted. The [citizen draft](citizen-functional-requirements.md#decisions-pending-reconciliation) records additional content, policy and integration decisions.
+- Batch 02C.1 proposes 52 authority requirements for A01–A03, pending detailed product-owner approval. The [authority draft](authority-functional-requirements.md#decisions-pending-reconciliation) records open identity, permissions, analytics and incident policy decisions.
 
 ## Documentation batches
 
@@ -32,6 +33,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 | 01 | [Reporting taxonomy](reporting-taxonomy.md) and [incident lifecycle](../workflows/incident-lifecycle.md) |
 | 02 | [Functional requirements](functional-requirements.md) · Batch 02A covers module scope and ID allocations |
 | 02B | [Citizen functional requirements](citizen-functional-requirements.md) · Parts 1 and 2 drafted, pending detailed product-owner approval |
+| 02C.1 | [Authority functional requirements, Part 1](authority-functional-requirements.md) · Drafted, pending detailed product-owner approval |
 | 03 | Roles, permissions and governance |
 | 04 | User journeys and maintenance workflows |
 | 05 | Information architecture and interface inventory |
