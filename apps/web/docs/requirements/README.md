@@ -7,7 +7,7 @@ The source for Batch 01 is the supplied brief and its continuation, derived from
 ## Requirement identifiers and status
 
 - Preserve the approved `RW01` through `RW22` reporting category identifiers. Use the category ID when referencing an entry across documents. Keep IDs stable when wording changes.
-- Preserve reserved functional requirement IDs in the forms `Cnn.nn` for citizen modules, `Ann.nn` for authority modules and `Snn` for shared requirements, where `n` represents a digit. Use the [functional requirements register](functional-requirements.md) for the approved ranges and module scopes. The 380 individual requirements are pending reconciliation.
+- Preserve reserved functional requirement IDs in the forms `Cnn.nn` for citizen modules, `Ann.nn` for authority modules and `Snn` for shared requirements, where `n` represents a digit. The [functional requirements register](functional-requirements.md) links all 380 drafted entries to the approved ranges and module scopes. Detailed product-owner approval and final reconciliation remain pending.
 - Record the source, version and section or decision reference for each requirement or group of related requirements. Assign additional requirement identifiers when their conventions are agreed and documented in this register.
 - Mark a requirement **Approved** when it follows an approved source or recorded human decision. Mark a candidate change **Proposed** until it receives approval. Record missing details and conflicting decisions as open alignment items.
 - Track delivery separately from approval. **Planned** means delivery is pending. **Implemented** requires verification evidence and a reference to implementation progress. Label simulations explicitly and identify the deferred real service they represent.
@@ -24,7 +24,8 @@ Frontend development uses synthetic data and planned simulated services. Product
 - Detailed citizen permissions and authority role and organization boundaries remain open. The approved product definition and architecture govern access while detailed rules are being documented.
 - Batch 01 leaves exact evidence rules by category, subtype identifiers, detailed lifecycle transitions and permissions, citizen-facing status mappings, temporary-hazard expiry policies, and numerical priority rules and service-level durations for later reconciliation. Emergency contact numbers require verification before release.
 - Batch 02B drafts wording and acceptance criteria for all 127 citizen requirements, pending detailed product-owner approval. The C01–C08 ID and title allocations are provisionally accepted. The [citizen draft](citizen-functional-requirements.md#decisions-pending-reconciliation) records additional content, policy and integration decisions.
-- Batches 02C.1–02C.4 draft all 223 authority requirements for A01–A12, pending detailed product-owner approval. The A01–A09 ID and title allocations are provisionally accepted. The [authority draft](authority-functional-requirements.md#decisions-pending-reconciliation) records open operational, analytical, access, platform and governance decisions.
+- Batches 02C.1–02C.4 draft all 223 authority requirements for A01–A12, pending detailed product-owner approval. The A01–A12 ID and title allocations are provisionally accepted. The [authority draft](authority-functional-requirements.md#decisions-pending-reconciliation) records open operational, analytical, access, platform and governance decisions.
+- Batch 02D drafts all 30 shared requirements for S01–S30. The [shared draft](shared-functional-requirements.md#decisions-pending-reconciliation) records open privacy, integration, localization, verification and analytics decisions. Batch 02 drafting is complete at 380 requirements, pending detailed product-owner approval and final reconciliation.
 
 ## Documentation batches
 
@@ -37,6 +38,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 | 02C.2 | [Authority functional requirements, Part 2](authority-functional-requirements.md#a04--geospatial-intelligence) · Drafted, pending detailed product-owner approval |
 | 02C.3 | [Authority functional requirements, Part 3](authority-functional-requirements.md#a07--resource-management) · Drafted, pending detailed product-owner approval |
 | 02C.4 | [Authority functional requirements, Part 4](authority-functional-requirements.md#a10--administration) · Completes the authority draft, pending detailed product-owner approval |
+| 02D | [Shared functional requirements](shared-functional-requirements.md) · Completes Batch 02 drafting, pending detailed product-owner approval and final reconciliation |
 | 03 | Roles, permissions and governance |
 | 04 | User journeys and maintenance workflows |
 | 05 | Information architecture and interface inventory |

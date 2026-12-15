@@ -2,14 +2,14 @@
 
 Batch 02A records the approved module-level baseline for Roadwatch Ghana, a Neuvora product. Its source is the *Roadwatch Ghana Frontend Master Specification & Implementation Blueprint*, v1.0, dated 14 December 2026, as supplied in the Batch 02A brief. The [requirements index](README.md) tracks document status and open alignment decisions.
 
-The baseline allocates **380 requirement identifiers** across eight citizen modules, twelve authority modules and one shared range. Each range is inclusive. Its identifiers are reserved for individual requirements whose wording and acceptance criteria are **pending reconciliation**. The scope in each row applies to the module as a whole. All listed capabilities are planned.
+The baseline allocates **380 requirement identifiers** across eight citizen modules, twelve authority modules and one shared range. Each range is inclusive. Batch 02 drafting is complete for all allocated IDs. Detailed wording and acceptance criteria remain pending product-owner approval and final reconciliation. The scope in each module row is approved at module level. All listed capabilities are planned.
 
-| Area | Allocated requirements |
-| --- | ---: |
-| Citizen, including the public website | 127 |
-| Authority | 223 |
-| Shared | 30 |
-| **Total** | **380** |
+| Area | Allocated and drafted | Detailed draft |
+| --- | ---: | --- |
+| Citizen, including the public website | 127 | [Citizen functional requirements](citizen-functional-requirements.md) |
+| Authority | 223 | [Authority functional requirements](authority-functional-requirements.md) |
+| Shared | 30 | [Shared functional requirements](shared-functional-requirements.md) |
+| **Total** | **380** | |
 
 ## Citizen modules
 
@@ -49,11 +49,11 @@ The authority application is the second authenticated experience. Operations, mo
 
 | Reserved identifiers | Count | Approved scope | Related documentation |
 | --- | ---: | --- | --- |
-| `S01`–`S30` | 30 | Responsive design, WCAG 2.2 AA target, interface states, validation, offline behavior, performance, localization, keyboard accessibility, privacy, mock services, API contracts, testing, data freshness, concurrency and recovery. | [Architecture](../architecture/overview.md#approved-direction), [reporting fields and recovery](reporting-taxonomy.md#reporting-fields-and-recovery) |
+| `S01`–`S30` | 30 | Responsive design, WCAG 2.2 AA target, interface states, validation, offline behavior, performance, localization, keyboard accessibility, privacy, mock services, API contracts, testing, data freshness, concurrency and recovery. | [Shared requirements draft](shared-functional-requirements.md), [architecture](../architecture/overview.md#approved-direction), [reporting fields and recovery](reporting-taxonomy.md#reporting-fields-and-recovery) |
 
 ## Implementation boundaries and reconciliation
 
 - Future frontend implementation will use synthetic data and stateful mock services through typed API contracts. Real backend services, AI, authentication and authorization remain integration dependencies. Backend enforcement is required for real access controls and organizational boundaries.
 - Native mobile, phone OTP, passive dashcam, background driving alerts and on-device AI remain deferred.
 - The Batch 01 reporting, safety, privacy and lifecycle rules still govern related modules. A locally queued report requires service acceptance before the interface shows successful submission. Priority and severity remain separate, and evidence disclosure and repair verification follow the [incident lifecycle](../workflows/incident-lifecycle.md).
-- Reconcile each reserved ID to approved atomic wording and acceptance criteria before treating it as individually specified. Detailed permissions, integration contracts and the existing [open product alignment items](README.md#open-product-alignment) remain pending.
+- Review the drafted wording and acceptance criteria for each ID with the product owner and reconcile them against the approved baseline. Detailed permissions, integration contracts and the existing [open product alignment items](README.md#open-product-alignment) remain pending.
