@@ -8,6 +8,7 @@ The source for Batch 01 is the supplied brief and its continuation, derived from
 
 - Preserve the approved `RW01` through `RW22` reporting category identifiers. Use the category ID when referencing an entry across documents. Keep IDs stable when wording changes.
 - Preserve reserved functional requirement IDs in the forms `Cnn.nn` for citizen modules, `Ann.nn` for authority modules and `Snn` for shared requirements, where `n` represents a digit. The [functional requirements register](functional-requirements.md) links all 380 drafted entries to the approved ranges and module scopes. Detailed product-owner approval and final reconciliation remain pending.
+- Keep Batch 03C extensions separate from the 380 baseline requirements: `AC01`–`AC20` identify 20 proposed access control extensions and `GV01`–`GV25` identify 25 proposed governance extensions. These 45 entries elaborate the baseline and identify additional proposed obligations; they do not renumber or replace baseline requirements. Preserve R01–R15, the 115 proposed permission identifiers/allocations and PV01–PV32. Reconciliation issue keys are review labels, not additional requirement IDs.
 - Record the source, version and section or decision reference for each requirement or group of related requirements. Assign additional requirement identifiers when their conventions are agreed and documented in this register.
 - Mark a requirement **Approved** when it follows an approved source or recorded human decision. Mark a candidate change **Proposed** until it receives approval. Record missing details and conflicting decisions as open alignment items.
 - Track delivery separately from approval. **Planned** means delivery is pending. **Implemented** requires verification evidence and a reference to implementation progress. Label simulations explicitly and identify the deferred real service they represent.
@@ -28,6 +29,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 - Batch 02D drafts all 30 shared requirements for S01–S30. The [shared draft](shared-functional-requirements.md#decisions-pending-reconciliation) records open privacy, integration, localization, verification and analytics decisions. Batch 02 drafting is complete at 380 requirements, pending detailed product-owner approval and final reconciliation.
 - Batch 03A drafts 15 role templates and the proposed access control architecture. The role definitions and proposed default scopes are provisionally accepted; detailed policy approval remains pending. The [roles and access draft](roles-and-access-control.md#decisions-pending-approval) records open access, identity, institutional and workflow policies.
 - Batch 03B drafts [granular permissions and operational restrictions](permissions-matrix.md): 115 proposed permissions across 11 domains, explicit A/C/D allocations for all 15 roles, contextual and field restrictions, and 32 documentation-level access scenarios. Detailed product-owner approval remains pending; the [open decisions](permissions-matrix.md#decisions-pending-approval) include delegation, approval chains, sensitive disclosure and exceptional access. No production authorization is implemented by these documents.
+- Batch 03C drafts 20 [access control extensions](access-control-requirements.md) and 25 [governance extensions](governance-requirements.md), each with acceptance criteria, baseline/permission/condition references and integration boundaries. The [reconciliation register](governance-requirements.md#reconciliation-register) records seven proposed policy/contract corrections or ambiguities, including finite exceptional-access validity, independent sensitive-access review, audit references, privacy-case fields and deferred execution. Batch 03 drafting is complete, pending detailed product-owner approval and final reconciliation; existing baseline, role, permission and scenario documents remain unchanged.
 
 ## Documentation batches
 
@@ -44,6 +46,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 | 03 | Roles, permissions and governance |
 | 03A | [Role definitions and access control architecture](roles-and-access-control.md) · Drafted, pending detailed product-owner approval |
 | 03B | [Granular permissions matrix and operational restrictions](permissions-matrix.md) · Drafted, pending detailed product-owner approval |
+| 03C | [Access control](access-control-requirements.md) and [governance](governance-requirements.md) extensions · Completes Batch 03 drafting, pending detailed product-owner approval and final reconciliation |
 | 04 | User journeys and maintenance workflows |
 | 05 | Information architecture and interface inventory |
 | 06 | Analytics and intelligence |
