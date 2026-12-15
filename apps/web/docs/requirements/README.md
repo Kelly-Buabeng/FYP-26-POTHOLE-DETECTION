@@ -23,6 +23,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 - The repository’s draft `PLAN.md` proposes guest access to an incident map. The approved [product definition](../../PRODUCT.md) restricts guests to public information and approved aggregate statistics and excludes access to incident maps, individual incident records and operational maintenance information. The team needs to reconcile the draft with the approved scope before implementing guest access.
 - Detailed citizen permissions and authority role and organization boundaries remain open. The approved product definition and architecture govern access while detailed rules are being documented.
 - Batch 01 leaves exact evidence rules by category, subtype identifiers, detailed lifecycle transitions and permissions, citizen-facing status mappings, temporary-hazard expiry policies, and numerical priority rules and service-level durations for later reconciliation. Emergency contact numbers require verification before release.
+- Batch 02B.1 proposes wording and acceptance criteria for 64 citizen requirements pending product-owner review. The [citizen draft](citizen-functional-requirements.md#decisions-pending-reconciliation) records additional content, policy and integration decisions.
 
 ## Documentation batches
 
@@ -30,6 +31,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 | --- | --- |
 | 01 | [Reporting taxonomy](reporting-taxonomy.md) and [incident lifecycle](../workflows/incident-lifecycle.md) |
 | 02 | [Functional requirements](functional-requirements.md) · Batch 02A covers module scope and ID allocations |
+| 02B.1 | [Citizen functional requirements, Part 1](citizen-functional-requirements.md) · Drafted, pending product-owner review |
 | 03 | Roles, permissions and governance |
 | 04 | User journeys and maintenance workflows |
 | 05 | Information architecture and interface inventory |
