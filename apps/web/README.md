@@ -49,6 +49,7 @@ Next.js 16.5.1 with App Router and Turbopack, React and React DOM 19.3.1, strict
 ## Project documentation
 
 - [Product definition](PRODUCT.md) — scope and access boundaries
+- [Frontend requirements register](docs/requirements/README.md) — detailed requirements, batch index and open alignment items
 - [Architecture overview](docs/architecture/overview.md) — installed, approved, conditional and deferred technology
 - [ADR 0001](docs/decisions/0001-application-architecture.md) — why the experiences share one application
 - [Implementation progress](docs/implementation/progress.md) — completed work, open items and tooling observations

@@ -38,4 +38,4 @@ Design for national scale and citizen accessibility. Prioritize responsive web d
 
 Development starts with the frontend, realistic synthetic data and simulated workflows. Real backend services, authentication, AI and external integrations are deferred, as are native Android and iOS applications and passive dashcam collection. No external funding is secured. Paid services require human approval.
 
-Detailed functional requirements, taxonomy, permission matrices, lifecycle definitions and screen inventories will follow. This overview leaves those details open.
+The [frontend requirements register](docs/requirements/README.md) tracks detailed specifications and open decisions. Batch 01 covers the reporting taxonomy and incident lifecycle. Detailed functional requirements, permission matrices and screen inventories are planned for later batches.

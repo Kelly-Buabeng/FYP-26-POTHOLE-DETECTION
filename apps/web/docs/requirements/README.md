@@ -1,0 +1,40 @@
+# Roadwatch Ghana frontend requirements
+
+This directory is the detailed frontend requirements register for Roadwatch Ghana, a Neuvora product for national road maintenance, monitoring and infrastructure intelligence in Ghana. The platform connects road users and responsible authorities through infrastructure reporting, verification, maintenance coordination and analysis.
+
+The source for Batch 01 is the supplied brief and its continuation, derived from approved Roadwatch Ghana planning and the *Frontend Master Specification & Implementation Blueprint*, version 1.0, dated 14 December 2026. The [product definition](../../PRODUCT.md) establishes approved scope and access boundaries. The [architecture overview](../architecture/overview.md) records the accepted technical direction, and [implementation progress](../implementation/progress.md) tracks delivered work and verification.
+
+## Requirement identifiers and status
+
+- Preserve the approved `RW01` through `RW22` reporting category identifiers. Use the category ID when referencing an entry across documents. Keep IDs stable when wording changes.
+- Record the source, version and section or decision reference for each requirement or group of related requirements. Assign additional requirement identifiers when their conventions are agreed and documented in this register.
+- Mark a requirement **Approved** when it follows an approved source or recorded human decision. Mark a candidate change **Proposed** until it receives approval. Record missing details and conflicting decisions as open alignment items.
+- Track delivery separately from approval. **Planned** means delivery is pending. **Implemented** requires verification evidence and a reference to implementation progress. Label simulations explicitly and identify the deferred real service they represent.
+
+The current implementation is the Next.js foundation, including the root layout, metadata, global styles and development placeholder. Public, citizen and authority workflows, reporting, incident tracking, maintenance coordination and live analytics are planned capabilities.
+
+## Deferred dependencies
+
+Frontend development uses synthetic data and planned simulated services. Production identity, backend enforcement of access and organizational boundaries, API integration contracts, production storage and hosting, AI services and external providers remain deferred or open. Confirm contracts and access rules with the backend team before integration. Paid services require human approval.
+
+## Open product alignment
+
+- The repository’s draft `PLAN.md` proposes guest access to an incident map. The approved [product definition](../../PRODUCT.md) restricts guests to public information and approved aggregate statistics and excludes access to incident maps, individual incident records and operational maintenance information. The team needs to reconcile the draft with the approved scope before implementing guest access.
+- Detailed citizen permissions and authority role and organization boundaries remain open. The approved product definition and architecture govern access while detailed rules are being documented.
+- Batch 01 leaves exact evidence rules by category, subtype identifiers, detailed lifecycle transitions and permissions, citizen-facing status mappings, temporary-hazard expiry policies, and numerical priority rules and service-level durations for later reconciliation. Emergency contact numbers require verification before release.
+
+## Documentation batches
+
+| Batch | Scope |
+| --- | --- |
+| 01 | [Reporting taxonomy](reporting-taxonomy.md) and [incident lifecycle](../workflows/incident-lifecycle.md) |
+| 02 | Functional requirements |
+| 03 | Roles, permissions and governance |
+| 04 | User journeys and maintenance workflows |
+| 05 | Information architecture and interface inventory |
+| 06 | Analytics and intelligence |
+| 07 | Requirements traceability and final reconciliation |
+
+## Maintenance
+
+Update this register when an approved decision changes a requirement, a dependency is resolved or delivery evidence changes. Preserve stable identifiers and record the decision source, affected requirements and any open follow-up. Update implementation progress when verified delivery changes. Add links for later batches when their documents exist, and check relative links when moving or renaming a file.
