@@ -24,6 +24,17 @@ export type AccessResult = { allowed: true } | { allowed: false; reason: string 
 const supported = new Set<PermissionId>([
   "public_information.view",
   "citizen_reports.view",
+  "citizen_reports.create",
+  "citizen_evidence.submit",
+  "citizen_reports.withdraw",
+  "citizen_confirmations.create",
+  "citizen_review.request",
+  "citizen_incidents.follow",
+  "citizen_notifications.manage",
+  "citizen_links.share",
+  "citizen_account.manage",
+  "citizen_account.delete",
+  "personal_data.export",
   "citizen_infrastructure.view",
   "authority_workspace.view",
   "incidents.view",
@@ -48,7 +59,10 @@ export function evaluateAccess(r: AccessRequest): AccessResult {
   )
     return deny("membership-or-mfa-required");
   if (r.target.organizationId !== s.organizationId) return deny("organization-mismatch");
-  if (r.permission.startsWith("citizen_") !== (s.audience === "citizen"))
+  if (
+    (r.permission.startsWith("citizen_") || r.permission === "personal_data.export") !==
+    (s.audience === "citizen")
+  )
     return deny("audience-mismatch");
   if (s.audience === "citizen" && s.organizationId !== null)
     return deny("personal-context-required");

@@ -25,28 +25,32 @@ export function AccessBoundary({
       {t("signIn")}
     </Link>
   );
-  if (!mockMode)
-    return (
-      <>
-        <h1>{t("denied")}</h1>
-        <p>{t("disabled")}</p>
-        {link}
-      </>
-    );
-  if (mockStatus !== "ready")
+  if (mockMode && mockStatus !== "ready")
     return <p role="status">{t(mockStatus === "failed" ? "failed" : "loading")}</p>;
-  const valid = canEnter(session, audience);
-  if (!valid)
-    return (
-      <>
-        <h1>{t("denied")}</h1>
-        <p role="status">
-          {expired ? "Your session has expired. Sign in again to continue." : t("deniedDetail")}
-        </p>
-        {link}
-      </>
-    );
-  return <>{children}</>;
+  if (mockMode && canEnter(session, audience)) return <>{children}</>;
+  const message = (
+    <>
+      <h1>{t("denied")}</h1>
+      <p role="status">
+        {!mockMode
+          ? t("disabled")
+          : expired
+            ? "Your session has expired. Sign in again to continue."
+            : t("deniedDetail")}
+      </p>
+      {link}
+    </>
+  );
+  return mockMode && audience === "citizen" ? (
+    <main id="main-content" className="site rw-stack py-16" tabIndex={-1}>
+      {message}
+      <Link href="/" className="rw-link">
+        Public information
+      </Link>
+    </main>
+  ) : (
+    message
+  );
 }
 export function canEnter(
   session: import("./models").MockSession | null,

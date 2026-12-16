@@ -53,7 +53,7 @@ export default function EntryPreview({ initial }: { initial: Step }) {
   const authority = isInstitutional(step);
   const audience = authority ? "authority" : "citizen";
   const target = destination(audience, params.get("next"));
-  const next = target === "/citizen/explore" ? "?next=" + encodeURIComponent(target) : "";
+  const next = !authority && target !== "/citizen" ? "?next=" + encodeURIComponent(target) : "";
   const form = useForm<Values>({ resolver: zodResolver(schemaFor(step)), shouldUnregister: true });
   const {
     handleSubmit,

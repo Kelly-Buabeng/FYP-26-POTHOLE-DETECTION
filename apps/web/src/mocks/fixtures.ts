@@ -249,6 +249,17 @@ function session(
 export const personas = {
   citizen: session("citizen-ama", "Ama (fictional)", "R02", null, [
     "citizen_reports.view",
+    "citizen_reports.create",
+    "citizen_evidence.submit",
+    "citizen_reports.withdraw",
+    "citizen_confirmations.create",
+    "citizen_review.request",
+    "citizen_incidents.follow",
+    "citizen_notifications.manage",
+    "citizen_links.share",
+    "citizen_account.manage",
+    "citizen_account.delete",
+    "personal_data.export",
     "citizen_infrastructure.view",
   ]),
   contractor: session("contractor-kwame", "Kwame (fictional)", "R06", "org-coastal", [

@@ -1,3 +1,4 @@
+import { observation } from "@/features/reporting/observation";
 import Dexie, { type EntityTable } from "dexie";
 import { z } from "zod";
 import { categoryIds } from "@/features/reporting/taxonomy";
@@ -8,6 +9,7 @@ export const draftSchema = z
     organizationId: z.string().nullable(),
     categoryId: z.enum(categoryIds),
     note: z.string().max(2000),
+    observation: observation.optional(),
     updatedAt: z.iso.datetime(),
     idempotencyKey: z.string().uuid(),
     sync: z.discriminatedUnion("state", [
@@ -78,9 +80,24 @@ export function createDraftRepository(name = "roadwatch-foundation-drafts") {
     async list(scope: DraftScope): Promise<PersistenceResult<LocalDraft[]>> {
       try {
         const rows = await db.drafts.where("ownerId").equals(scope.ownerId).toArray();
-        return { ok: true, value: rows.filter((d) => matches(d, scope)) };
+        return {
+          ok: true,
+          value: rows.filter((d) => matches(d, scope) && draftSchema.safeParse(d).success),
+        };
       } catch {
         return { ok: false, reason: "unavailable" };
+      }
+    },
+    async remove(scope: DraftScope, id: string): Promise<boolean> {
+      try {
+        return await db.transaction("rw", db.drafts, async () => {
+          const row = await db.drafts.get(id);
+          if (!row || !matches(row, scope)) return false;
+          await db.drafts.delete(id);
+          return true;
+        });
+      } catch {
+        return false;
       }
     },
     async clearOwner(ownerId: string): Promise<PersistenceResult<number>> {
@@ -94,5 +111,5 @@ export function createDraftRepository(name = "roadwatch-foundation-drafts") {
     destroy: () => db.delete(),
   };
 }
-// Persistence is not enabled in product routes. No credentials or evidence blobs.
+// Citizen drafts contain no credentials or evidence blobs.
 // Schema validation is not proof of service acceptance; future sync must verify it.
