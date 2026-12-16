@@ -2,6 +2,10 @@
 
 **Consolidated Batches 04D, 04E, 05, 06 and 07: documentation drafted; detailed approval and production integration pending.** Neuvora · Roadwatch Ghana · 16 December 2026.
 
+## Public and identity readiness
+
+The [route and journey checklist](public-authentication.md) distinguishes public content, interactive simulations and blocked integrations. Public navigation is ready for review. Identity enforcement, delivery, legal and accessibility sign-off, approved aggregates and production origin remain outstanding. Citizen and authority workspaces are restricted foundation probes only.
+
 ## Completed specification
 
 The [requirements index](../requirements/README.md) links all canonical documents. This programme adds 14 governance journeys, 18 data-integrity extensions, proposed lifecycle transitions and separate entity models, information architecture, 479 interface specifications, analytics standards, 39 metric definitions, traceability and a consolidated decision register. Totals are 380 baseline requirements, 63 extensions, 22 categories, 15 roles, 115 permissions, 32 access scenarios and 59 journeys. Draft coverage is not implementation, product-owner approval, security assurance, verified WCAG compliance or validated AI performance.

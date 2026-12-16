@@ -4,7 +4,7 @@ A Neuvora Product. This is the frontend application for the shared [FYP-26-POTHO
 
 Roadwatch Ghana is a web platform in development for national road maintenance, monitoring and infrastructure intelligence in Ghana. The planned product connects road users with authorities across reporting, verification and maintenance.
 
-The [engineering foundation](docs/architecture/engineering-foundation.md) provides neutral public, authentication, citizen and authority route boundaries. Normal development and production deny operational access. No live authentication, infrastructure data or final product workflows are connected.
+The [public website and account entry pages](docs/implementation/public-authentication.md) use the [engineering foundation](docs/architecture/engineering-foundation.md). Normal development and production deny operational access. No live authentication, infrastructure data or final product workflows are connected.
 
 Frontend contributors own the web application, its accessibility, frontend tests and documentation under `apps/web/`. Coordinate API contracts and integration with the backend team. Preserve teammates' files outside this directory.
 
@@ -19,7 +19,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-For a local simulation, use `npm.cmd run dev:mock` instead of dev. Open /auth/sign-in or /authority/auth/sign-in, select a fictional identity and use the response selector to exercise scoped results, failure and recovery. A full reload ends the in-memory session. Use synthetic information only. The worker and mock controls require explicit development mode.
+For a local simulation, use `npm.cmd run dev:mock` instead of dev. Open /auth/sign-in or /authority/auth/sign-in, follow the simulation instructions or open Development tools to select a fictional identity. Use the workspace response selector to exercise scoped results, failure and recovery. A full reload ends the in-memory session. Use synthetic information only. The worker and mock controls require explicit development mode.
 
 Open the local URL printed by Next.js, usually `http://localhost:3000`. Stop the server with Ctrl+C. See the [installation observation](docs/implementation/progress.md#eslint-peer-warnings) for known npm warnings.
 
@@ -42,7 +42,7 @@ Next.js 16.5.1 with App Router and Turbopack, React and React DOM 19.3.1, strict
 
 | Repository path                              | Contents                                                                      |
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
-| [Public page](src/app/%28public%29/page.tsx) | Neutral public entry                                                          |
+| [Public page](src/app/%28public%29/page.tsx) | Public information homepage                                                   |
 | [src/app/layout.tsx](src/app/layout.tsx)     | Document shell and metadata                                                   |
 | [src/app/globals.css](src/app/globals.css)   | Tailwind import, base colors and local system fonts                           |
 | [next.config.ts](next.config.ts)             | Turbopack CSS handling and agent generation settings                          |

@@ -4,7 +4,7 @@ Use the [information architecture](information-architecture.md) and [decision re
 
 ## Module boundaries
 
-The single root layout supplies the en-GH document, messages and a provider instance per mounted tree. The public group owns /, authentication owns /auth/sign-in and /authority/auth/sign-in, citizen owns /citizen and /citizen/explore, and authority owns /authority. Group names never appear in URLs. Moderation, administration and regional or national oversight remain inside the authority application. No map or detailed operational view is public.
+The single root layout supplies the en-GH document, messages and a provider instance per mounted tree. The [public and authentication route inventory](../implementation/public-authentication.md) covers the public group and the two identity branches. The citizen group owns /citizen and /citizen/explore. The authority group owns /authority. Group names never appear in URLs. Moderation, administration and regional or national oversight remain inside the authority application. No map or detailed operational view is public.
 
 - Keep src/app responsible for routing, server composition and layout. Use client components at interactive boundaries. Never serialize private data into a page hidden by a client guard. A future trusted service must authorize each read and mutation.
 - Features own models, validation, service adapters and feature controls. Authentication owns access checks. Reporting owns the category vocabulary. Incidents own their separate status vocabulary and list contract. Geospatial, assets, inspections, maintenance, moderation and notifications own their respective records. Work links represent a many-to-many relationship. A completed job cannot close an incident. Feedback cannot reopen it.
