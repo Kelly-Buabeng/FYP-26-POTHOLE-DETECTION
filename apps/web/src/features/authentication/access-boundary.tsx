@@ -25,7 +25,24 @@ export function AccessBoundary({
     );
   if (mockStatus !== "ready")
     return <p role="status">{t(mockStatus === "failed" ? "failed" : "loading")}</p>;
-  const valid =
+  const valid = canEnter(session, audience);
+  if (!valid)
+    return (
+      <>
+        <h1>{t("denied")}</h1>
+        <p>{t("deniedDetail")}</p>
+        <Link href={audience === "citizen" ? "/auth/sign-in" : "/authority/auth/sign-in"}>
+          {t("signIn")}
+        </Link>
+      </>
+    );
+  return <>{children}</>;
+}
+export function canEnter(
+  session: import("./models").MockSession | null,
+  audience: "citizen" | "authority",
+) {
+  return (
     session?.audience === audience &&
     session.identity.status === "active" &&
     Date.parse(session.expiresAt) > Date.parse(simulationTime) &&
@@ -45,16 +62,6 @@ export function AccessBoundary({
           fields: ["workspace"],
           facts: { ORG: true },
           now: Date.parse(simulationTime),
-        }).allowed);
-  if (!valid)
-    return (
-      <>
-        <h1>{t("denied")}</h1>
-        <p>{t("deniedDetail")}</p>
-        <Link href={audience === "citizen" ? "/auth/sign-in" : "/authority/auth/sign-in"}>
-          {t("signIn")}
-        </Link>
-      </>
-    );
-  return <>{children}</>;
+        }).allowed)
+  );
 }

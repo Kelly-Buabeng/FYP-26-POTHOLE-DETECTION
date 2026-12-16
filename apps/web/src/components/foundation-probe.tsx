@@ -1,4 +1,6 @@
 "use client";
+import { CategoryIcon } from "@/features/reporting/category-icon";
+import { Button, Select } from "@/components/ui/controls";
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -16,21 +18,27 @@ export function FoundationProbe() {
   const result = useIncidents(scenario);
 
   return (
-    <section aria-label={t("foundation")}>
-      <p>{t("synthetic")}</p>
-      <p>{t("source")}</p>
-      <label htmlFor="scenario">{t("scenario")}</label>
-      <select
-        id="scenario"
-        value={scenario}
-        onChange={(e) => setScenario(e.target.value as MockScenario)}
-      >
-        {mockScenarios.map((s) => (
-          <option key={s} value={s}>
-            {scenarios(s)}
-          </option>
-        ))}
-      </select>
+    <section className="rw-stack" aria-label={t("foundation")}>
+      <div className="rw-between rw-inset">
+        <div>
+          <b>{t("synthetic")}</b>
+          <p>{t("source")}</p>
+        </div>
+        <div className="rw-label">
+          <label htmlFor="scenario">{t("scenario")}</label>
+          <Select
+            id="scenario"
+            value={scenario}
+            onChange={(e) => setScenario(e.target.value as MockScenario)}
+          >
+            {mockScenarios.map((s) => (
+              <option key={s} value={s}>
+                {scenarios(s)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
       {result.isPending ? (
         <p role="status">{t("loading")}</p>
       ) : result.isError ? (
@@ -40,12 +48,14 @@ export function FoundationProbe() {
               code: result.error instanceof ApiError ? result.error.code : "unknown",
             })}
           </p>
-          <button onClick={() => void result.refetch()}>{t("retry")}</button>
+          <Button onClick={() => void result.refetch()}>{t("retry")}</Button>
         </div>
       ) : (
         <>
-          <p role="status">{t("status", { quality: quality(result.data.meta.quality) })}</p>
-          <p>{formatTimestamp(result.data.meta.asOf)}</p>
+          <div className="rw-between text-sm">
+            <p role="status">{t("status", { quality: quality(result.data.meta.quality) })}</p>
+            <p>{formatTimestamp(result.data.meta.asOf)}</p>
+          </div>
           {result.data.data.length === 0 ? (
             <p>{t("noData")}</p>
           ) : (
@@ -53,16 +63,26 @@ export function FoundationProbe() {
               <p>{t("count", { count: result.data.data.length })}</p>
               <ul>
                 {result.data.data.map((i) => (
-                  <li key={i.id}>{i.title}</li>
+                  <li className="rw-between border-y border-divider py-5" key={i.id}>
+                    <div className="flex items-center gap-3">
+                      <CategoryIcon id={i.categoryId} />
+                      <b>{i.title}</b>
+                    </div>
+                    <small>{formatTimestamp(i.updatedAt)}</small>
+                    <span>{i.stage}</span>
+                  </li>
                 ))}
               </ul>
             </>
           )}
         </>
       )}
-      <p>
-        <button onClick={() => void store.getState().end()}>{t("signOut")}</button>{" "}
-        <Link href="/auth/sign-in">{t("selection")}</Link>
+      <p className="rw-actions text-sm">
+        <Button variant="outline" onClick={() => void store.getState().end()}>
+          {t("signOut")}
+        </Button>{" "}
+        <Link href="/auth/sign-in">{t("selection")}</Link>{" "}
+        <Link href="/authority">{t("authority")}</Link>
       </p>
     </section>
   );

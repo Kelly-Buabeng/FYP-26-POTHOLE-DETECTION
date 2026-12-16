@@ -1,0 +1,178 @@
+.rw-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.rw-shell > header,
+.rw-shell > footer,
+.rw-frame {
+  width: min(calc(100% - 2 * var(--gutter)), var(--content));
+  margin-inline: auto;
+}
+.rw-shell > header {
+  min-height: 5.75rem;
+  border-bottom: var(--divider);
+  padding-block: var(--s3);
+  font-size: var(--compact);
+  font-weight: 520;
+}
+.rw-shell > header a:hover,
+.rw-nav-item:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rw-shell > header nav {
+  gap: var(--s6);
+}
+.rw-shell > header nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+}
+.rw-shell > footer {
+  margin-top: auto;
+  padding-block: var(--s5);
+  border-top: var(--divider);
+  font-size: var(--caption);
+  color: var(--muted);
+}
+.rw-frame > main {
+  padding-block: var(--s12);
+  min-width: 0;
+  max-width: 72.5rem;
+}
+.rw-frame > main > p {
+  max-width: 68ch;
+}
+.rw-shell[data-shell="public"] h1 {
+  font-size: var(--display);
+  letter-spacing: -0.047em;
+}
+.rw-shell[data-shell="public"] main > p:first-of-type {
+  font-size: clamp(1.2rem, 2.1vw, 1.75rem);
+  max-width: 37ch;
+  line-height: 1.35;
+  color: var(--text);
+}
+.rw-shell[data-shell="public"] main {
+  padding-block: clamp(3rem, 9vw, 9rem);
+}
+.rw-shell[data-shell="authentication"] main {
+  max-width: 30rem;
+  margin-inline: auto;
+}
+.rw-frame:has(.rw-rail) {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  gap: var(--s8);
+}
+.rw-rail {
+  padding: var(--s6) var(--s3);
+  background: var(--canvas);
+  border-inline-end: var(--divider);
+}
+.rw-menu {
+  display: none;
+}
+.rw-group,
+.rw-group small {
+  display: grid;
+  gap: var(--s1);
+}
+.rw-group small {
+  padding: var(--s3);
+}
+.rw-dock {
+  display: flex;
+  gap: var(--s3);
+  padding-top: var(--s3);
+}
+.rw-nav-item {
+  padding: var(--s2) var(--s3);
+  min-height: var(--target);
+  border-radius: var(--radius-control);
+  font-size: var(--compact);
+  font-weight: 520;
+  transition: background-color var(--fast);
+}
+.rw-nav-item:hover {
+  background: var(--selected);
+}
+.rw-nav-item[aria-current] {
+  background: var(--action);
+  color: var(--on-action);
+}
+@media (max-width: 75rem) {
+  .rw-frame:has(.rw-rail) {
+    display: block;
+  }
+  .rw-rail {
+    display: none;
+  }
+  .rw-menu {
+    display: block;
+    position: absolute;
+    top: 1.5rem;
+    left: var(--gutter);
+  }
+  .rw-shell:has(.rw-menu) > header {
+    padding-left: 3.25rem;
+  }
+}
+@media (max-width: 46.25rem) {
+  .rw-menu {
+    top: 1rem;
+  }
+  .rw-shell .rw-inset .rw-label {
+    width: 100%;
+  }
+  .rw-shell .rw-brand {
+    font-size: 1.1875rem;
+  }
+  .rw-shell > header {
+    min-height: 4.75rem;
+    gap: var(--s1);
+  }
+  .rw-shell > header nav {
+    order: 3;
+    width: 100%;
+    font-size: var(--caption);
+    gap: var(--s3);
+    justify-content: space-between;
+  }
+  .rw-shell > header > .rw-actions {
+    gap: 0;
+  }
+  .rw-shell:has(.rw-dock) {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  .rw-dock {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    justify-content: space-evenly;
+    padding: var(--s2) 0 calc(var(--s2) + env(safe-area-inset-bottom));
+    border-top: var(--divider);
+    background: var(--surface);
+    z-index: var(--layer-nav);
+  }
+  .rw-dock .rw-nav-item {
+    flex-direction: column;
+    font-size: var(--caption);
+    gap: var(--s1);
+    color: var(--muted);
+  }
+  .rw-dock .rw-nav-item[aria-current] {
+    color: var(--text);
+    font-weight: 680;
+    background: transparent;
+  }
+  .rw-frame > main {
+    padding-block: var(--s6);
+  }
+  body:has(.rw-dock) :focus {
+    scroll-margin-bottom: 6rem;
+  }
+}

@@ -102,7 +102,6 @@ main:focus {
 .rw-actions,
 .rw-between,
 .rw-nav-item,
-.rw-appearance,
 .rw-choice,
 .rw-btn {
   display: flex;
@@ -166,8 +165,7 @@ main p a:hover {
   color: var(--info);
 }
 .rw-field,
-.rw-btn,
-.rw-appearance select {
+.rw-btn {
   border: 1px solid var(--field-border);
   border-radius: var(--radius-control);
   padding: var(--s2) var(--s4);
@@ -253,29 +251,19 @@ main p a:hover {
   border-color: var(--rule);
   cursor: not-allowed;
 }
-.rw-appearance,
 .rw-search,
 .rw-combo {
   position: relative;
 }
-.rw-appearance svg,
 .rw-search svg {
   position: absolute;
   left: var(--s3);
   pointer-events: none;
 }
-.rw-appearance select,
 .rw-search input {
   padding-left: var(--s10);
 }
-.rw-appearance select {
-  border-color: transparent;
-  background: transparent;
-  min-height: var(--target);
-}
-.rw-appearance select:hover {
-  background: var(--canvas);
-}
+
 .rw-search svg {
   top: calc(50% - 9px);
 }

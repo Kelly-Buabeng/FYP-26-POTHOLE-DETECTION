@@ -1,4 +1,5 @@
 "use client";
+import { Button, Select } from "@/components/ui/controls";
 
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -28,14 +29,14 @@ export default function MockIdentityControls() {
     router.push(next?.audience === "citizen" ? "/citizen" : "/authority");
   }
   return (
-    <section aria-label={t("selection")}>
+    <section className="rw-stack rw-inset" aria-label={t("selection")}>
       <p>{t("synthetic")}</p>
       {mockStatus !== "ready" && (
         <p role="status">{t(mockStatus === "failed" ? "failed" : "loading")}</p>
       )}
-      <form onSubmit={handleSubmit(activate)} noValidate>
+      <form className="rw-stack" onSubmit={handleSubmit(activate)} noValidate>
         <label htmlFor="persona">{t("selection")}</label>
-        <select
+        <Select
           id="persona"
           {...register("persona")}
           aria-invalid={!!errors.persona}
@@ -46,15 +47,15 @@ export default function MockIdentityControls() {
               {p.identity.displayName} — {p.identity.roles.join(", ")}
             </option>
           ))}
-        </select>
+        </Select>
         {errors.persona && (
           <p id="persona-error" role="alert">
             {t("deniedDetail")}
           </p>
         )}
-        <button disabled={!mocksReady || isSubmitting} type="submit">
+        <Button disabled={!mocksReady || isSubmitting} type="submit">
           {t("activate")}
-        </button>
+        </Button>
       </form>
     </section>
   );

@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
-export default function AuthenticationLayout({ children }: { children: ReactNode }) {
-  return (
-    <main id="main-content" tabIndex={-1}>
-      {children}
-    </main>
-  );
+import { Shell } from "@/components/patterns/shell";
+export default function Layout({ children }: { children: ReactNode }) {
+  return <Shell kind="authentication">{children}</Shell>;
 }

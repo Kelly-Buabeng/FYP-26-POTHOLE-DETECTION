@@ -1,6 +1,8 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { Moon, Sun, Monitor } from "lucide-react";
+import { Popout } from "./ui/overlays";
+import { Choice, IconButton } from "./ui/controls";
 const choices = ["system", "light", "dark"] as const;
 type Mode = (typeof choices)[number];
 const event = "rw-appearance";
@@ -32,6 +34,7 @@ function subscribe(listener: () => void) {
   window.addEventListener(event, listener);
   window.addEventListener("storage", sync);
   media.addEventListener("change", update);
+  update();
   return () => {
     window.removeEventListener(event, listener);
     window.removeEventListener("storage", sync);
@@ -42,27 +45,34 @@ export function Appearance() {
   const value = useSyncExternalStore(subscribe, mode, () => "system" as const);
   const Icon = { system: Monitor, light: Sun, dark: Moon }[value];
   return (
-    <label className="rw-appearance">
-      <Icon size={18} aria-hidden />
-      <select
-        aria-label="Appearance"
-        value={value}
-        onChange={(e) => {
-          const next = e.target.value as Mode;
-          apply(next);
-          try {
-            localStorage.setItem(key, next);
-          } catch {
-            /* The selection still applies to this tab. */
-          }
-        }}
-      >
+    <Popout
+      label="Appearance"
+      trigger={
+        <IconButton label={"Appearance: " + value}>
+          <Icon size={19} aria-hidden />
+        </IconButton>
+      }
+    >
+      <fieldset>
+        <legend>Appearance</legend>
         {choices.map((choice) => (
-          <option key={choice} value={choice}>
-            {choice[0].toUpperCase() + choice.slice(1)}
-          </option>
+          <Choice
+            key={choice}
+            name="appearance"
+            kind="radio"
+            label={choice[0].toUpperCase() + choice.slice(1)}
+            checked={value === choice}
+            onChange={() => {
+              apply(choice);
+              try {
+                localStorage.setItem(key, choice);
+              } catch {
+                /* Preference remains available in this tab. */
+              }
+            }}
+          />
         ))}
-      </select>
-    </label>
+      </fieldset>
+    </Popout>
   );
 }
