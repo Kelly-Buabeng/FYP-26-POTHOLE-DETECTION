@@ -1,12 +1,12 @@
 # Roadwatch Ghana implementation progress
 
-**Current milestone** — Consolidated Batches 04D, 04E, 05, 06 and 07 are drafted, pending detailed product-owner approval and unresolved policy/integration decisions. See [implementation readiness](readiness.md) and the [decision register](../requirements/decision-register.md). The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
+**Current milestone** — The [engineering foundation](engineering-foundation.md) extends specification baseline a0cd0ca. See [module ownership and service boundaries](../architecture/engineering-foundation.md) and [local verification](../../README.md#local-development). Brand identity and the Neuvora design system are next. Detailed specifications and policies remain subject to the [decision register](../requirements/decision-register.md).
 
 The frontend foundation is being integrated under `apps/web/` in the shared repository. The approved workflow uses feature branches from `production`, pull requests into `production` for integration testing, then reviewed pull requests into `main`.
 
 The remote `PLAN.md` is a draft and proposes guest access to an incident map. The approved [product definition](../../PRODUCT.md) restricts guest access to incident maps, individual records and operational maintenance information. This discrepancy needs a team decision before implementation. Neither document is silently superseded here.
 
-## Completed planning and preparation
+## Specification history through a0cd0ca
 
 - Consolidated milestone 07: [traceability](../requirements/traceability-and-reconciliation.md) accounts for 380 baseline requirements, 63 extensions, 22 categories, 15 roles, 115 preserved permissions, 32 preserved access scenarios, 59 journeys, 479 interfaces and 39 metrics. All 29 original reconciliation topics are retained in the 30-item [decision register](../requirements/decision-register.md); F1–F60 source details remain unavailable. The [readiness summary](readiness.md) recommends module architecture and foundation implementation as the next milestone, which has not begun.
 
@@ -39,7 +39,7 @@ The remote `PLAN.md` is a draft and proposes guest access to an incident map. Th
 
 These items record planning work. The requested specification programme is drafted; detailed approval and product implementation remain pending.
 
-## Consolidated specification validation
+## Consolidated specification validation at a0cd0ca
 
 On 16 December 2026, automated documentation checks verified 380 unique baseline IDs, 63 extensions (AC20/GV25/DI18), 15 roles, 115 distinct permission IDs, 32 access scenarios, 59 journeys, 479 interface IDs in the required family ranges, 22 categories and 39 metrics. All 29 original reconciliation topics appear in the consolidated crosswalk. The 14 GJ and 18 DI titles match the supplied brief, ignoring terminal sentence punctuation.
 
@@ -49,9 +49,9 @@ Review retained authenticated operational access, distinct entity states, indepe
 
 ## Implemented and checked
 
-The Next.js foundation includes a root layout, metadata, global styles and a development placeholder. Initialization checks passed for dependency installation, strict type checking, import alias resolution, linting and production build. The development server returned HTTP 200 for the root page. Git was initialized on `main`.
+The original Next.js scaffold included a root layout, metadata, global styles and a development placeholder. Initialization checks passed for dependency installation, strict type checking, import alias resolution, linting and production build. The development server returned HTTP 200 for the root page. Git was initialized on `main`.
 
-This validation covers the initial scaffold. A further foundation check is pending once modules, tooling and simulated services are in place.
+The engineering milestone replaces that placeholder with neutral route groups, local simulation, typed service and persistence contracts and a test harness. The [verification record](engineering-foundation.md#checkpoints) distinguishes current results from the earlier documentation checks.
 
 ## Tooling observations
 
@@ -71,8 +71,7 @@ Native visualization specialists have been unavailable in the working skill cata
 
 - Review the completed [specification drafts](../requirements/README.md#documentation-batches) and resolve the consolidated decision register, including the unavailable original F1–F60 source. Documentation coverage is not detailed approval.
 - Review all Batch 03 drafts with the product owner; reconcile institutional mandates, delegation, independent approval, field disclosure, finite exceptional-access validity, audit references and backend authorization/execution contracts. Resolve the [seven reconciliation items](../requirements/governance-requirements.md#reconciliation-register) before finalizing the affected policy; the drafts do not establish production controls.
-- Review proposed routes and define application modules under the next authorized foundation milestone. Install the remaining core dependencies incrementally and set up testing infrastructure.
-- Establish typed services and mock data, then verify the expanded foundation.
+- Coordinate shared CI approval. Review remaining routes, real service contracts and sensitive storage policies before affected features.
 - Approve brand identity and creative direction. Develop the design system and visual assets.
 - Build the public website, citizen application and restricted authority application.
 - Develop advanced analytics and infrastructure intelligence.

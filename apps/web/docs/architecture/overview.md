@@ -11,11 +11,11 @@ The [manifest](../../package.json) and [lockfile](../../package-lock.json) defin
 | Area | Installed packages |
 | --- | --- |
 | Framework and rendering | `next` 16.5.1 with Turbopack, `react` and `react-dom` 19.3.1 |
-| Type checking | `typescript` 5.9.3, `@types/node` 20.19.43, `@types/react` 19.3.4, `@types/react-dom` 19.3.0 |
+| Type checking | `typescript` 5.9.3, `@types/node` 24.13.6, `@types/react` 19.3.4, `@types/react-dom` 19.3.0 |
 | Styling | `tailwindcss` and `@tailwindcss/turbopack` 4.3.3 |
 | Linting | `eslint` 10.17.0 and `eslint-config-next` 16.5.1 |
 
-The [root layout](../../src/app/layout.tsx), [placeholder](../../src/app/page.tsx) and [global CSS](../../src/app/globals.css) are the full application source. [TypeScript](../../tsconfig.json) is strict with `@/*` resolving under `src/`. Base CSS variables exist. The design system is pending.
+The [root layout](../../src/app/layout.tsx) now composes the [engineering foundation](engineering-foundation.md). It supplies localization, isolated client state and neutral route groups. The design system remains pending.
 
 [Next.js configuration](../../next.config.ts) disables automatic agent instructions (`agentRules`) and upgrade guidance (`experimental.agentUpgrade`). Consult `node_modules/next/dist/docs/app/` for version-matched documentation after installing dependencies. See [progress](../implementation/progress.md) for validation history and lint peer warnings.
 
@@ -31,9 +31,9 @@ Keep calculations independent of chart rendering. Validate units, denominators, 
 
 Intended formatting defaults are locale `en-GH`, time zone `Africa/Accra` and currency `GHS`. Keep messages and formatting ready for localization. Plan for stale data, connectivity loss and recovery before adding offline storage. Review location sensitivity before caching data.
 
-## Approved additions, pending implementation
+## Approved additions and installation status
 
-Install dependencies incrementally when an approved feature needs them. Tailwind CSS and ESLint are already installed. The additional libraries below are not direct project dependencies yet. Review licensing, attribution, provider costs and privacy before adopting assets or services.
+Install dependencies incrementally when an approved feature needs them. Tailwind CSS and ESLint are already installed. The [foundation package review](engineering-foundation.md#dependency-review) distinguishes installed libraries from deferred components, charts, mapping and table tools. GitHub Actions remains a proposal pending shared repository approval. Review licensing, attribution, provider costs and privacy before adopting assets or services.
 
 | Responsibility | Intended choice |
 | --- | --- |
@@ -61,4 +61,4 @@ Backend implementation, identity infrastructure, production data storage, hostin
 
 ## Detailed specification and implementation readiness
 
-The [information architecture](information-architecture.md), [interface inventory](../requirements/interface-inventory.md), [analytics and intelligence specification](../analytics/analytics-and-intelligence.md) and [metric catalogue](../analytics/metric-catalogue.md) elaborate the approved direction. They are proposed detailed allocations, not implemented routes or live services. [Traceability](../requirements/traceability-and-reconciliation.md) connects requirements, permissions, journeys and interfaces; [readiness](../implementation/readiness.md) identifies decisions, dependencies and recommended sequencing. Preserve one shared authority application and authenticated operational maps; no unconditional privileged bypass is introduced.
+The [information architecture](information-architecture.md), [interface inventory](../requirements/interface-inventory.md), [analytics and intelligence specification](../analytics/analytics-and-intelligence.md) and [metric catalogue](../analytics/metric-catalogue.md) elaborate the approved direction. Detailed allocations remain proposals. The foundation implements only the neutral route boundaries described above. [Traceability](../requirements/traceability-and-reconciliation.md) connects requirements, permissions, journeys and interfaces; [readiness](../implementation/readiness.md) identifies decisions, dependencies and recommended sequencing. Preserve one shared authority application and authenticated operational maps; no unconditional privileged bypass is introduced.
