@@ -56,6 +56,7 @@ test("appearance survives a reload, respects system changes and reduced motion",
 });
 if (production) {
   test("development catalogue returns 404", async ({ request }) => {
+    expect((await request.get("/citizen-map/maplibre-gl-worker.mjs")).status()).toBe(404);
     const response = await request.get("/design-system");
     expect(response.status()).toBe(404);
     expect(await response.text()).not.toContain("Component families");
@@ -66,7 +67,7 @@ if (production) {
     expect(chunks.length).toBeGreaterThan(0);
     expect(
       chunks.filter((file) =>
-        /Component families|Only synthetic examples|Fictional geometry|preview-road|Simulate enquiry|Use officer@example/.test(
+        /Component families|Only synthetic examples|Fictional geometry|Neuvora · Synthetic geography|Simulate offline|report-castle|preview-road|Simulate enquiry|Use officer@example/.test(
           readFileSync(join(base, file), "utf8"),
         ),
       ),
@@ -134,12 +135,13 @@ if (production) {
       await page.getByText("Development tools", { exact: true }).click();
       await page.locator("#persona").selectOption(persona);
       await page.getByText("Use mock identity").click();
+      if (persona === "citizen") await page.getByText("Development scenarios").click();
       await expect(page.getByText(/Synthetic blocked drain/)).toBeVisible();
       await fits(page);
       await page.setViewportSize({ width: 390, height: 844 });
       if (persona === "citizen") {
         await page.getByRole("link", { name: "Explore", exact: true }).click();
-        await expect(page.getByRole("heading", { name: "Explore boundary" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
         await expect(page.getByRole("link", { name: "Explore", exact: true })).toHaveAttribute(
           "aria-current",
           "page",

@@ -1,10 +1,9 @@
-import { getTranslations } from "next-intl/server";
-export default async function ExploreBoundary() {
-  const t = await getTranslations("Citizen");
-  return (
-    <>
-      <h1>{t("explore")}</h1>
-      <p>{t("planned")}</p>
-    </>
-  );
+import { mockMode } from "@/config/environment";
+export const metadata = { title: "Explore · Roadwatch Ghana" };
+export default async function Page() {
+  if (process.env.NODE_ENV === "development" && mockMode) {
+    const { default: View } = await import("@/features/citizen/explore");
+    return <View />;
+  }
+  return null;
 }

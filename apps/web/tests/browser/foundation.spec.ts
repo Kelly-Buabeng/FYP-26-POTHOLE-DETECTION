@@ -50,12 +50,13 @@ if (production) {
     await page.getByText("Development tools", { exact: true }).click();
     await page.locator("#persona").selectOption("citizen");
     await page.getByRole("button", { name: "Use mock identity" }).click();
+    await page.getByText("Development scenarios").click();
     await expect(page.getByText(/Synthetic blocked drain/)).toBeVisible();
     await expect(page.getByText(/Synthetic surface defect/)).toHaveCount(0);
     await checkAccess(page);
     const scenario = page.getByLabel("Mock response scenario");
     await scenario.selectOption("restricted");
-    await expect(page.getByRole("main").getByRole("alert")).toContainText("forbidden");
+    await expect(page.locator("footer").getByRole("alert")).toContainText("forbidden");
     await scenario.selectOption("empty");
     await expect(page.getByText("No matching synthetic incidents.")).toBeVisible();
     await scenario.selectOption("normal");

@@ -37,7 +37,9 @@ if (process.env.DESIGN_REVIEW === "true" && process.env.FOUNDATION_PRODUCTION !=
         await page.getByText("Development tools", { exact: true }).click();
         await page.locator("#persona").selectOption(persona);
         await page.getByRole("button", { name: "Use mock identity" }).click();
-        await expect(page.getByText(/Synthetic blocked drain/)).toBeVisible();
+        await expect(
+          page.getByText(persona === "citizen" ? /Good morning/ : /Synthetic blocked drain/),
+        ).toBeVisible();
         await capture(persona === "citizen" ? "Citizen shell" : "Authority shell");
       }
       await page.goto("/design-system");

@@ -113,7 +113,7 @@ if (production) {
     await page.getByText("Continue to sign-in").click();
     await expect(page).toHaveURL(/auth\/sign-in/);
     await account(page, "ama");
-    await expect(page.getByRole("heading", { name: "Citizen foundation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Good morning/ })).toBeVisible();
   });
   test("safe return through sign-in, failed credentials, expiry and separation", async ({
     page,
@@ -126,14 +126,16 @@ if (production) {
     await account(page, "ama", "preview-wrong");
     await expect(page.getByRole("main").getByRole("alert")).toContainText("not recognised");
     await account(page, "ama");
-    await expect(page.getByRole("heading", { name: "Explore boundary" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
     await page.getByRole("link", { name: "Overview" }).click();
+    await page.getByText("Development scenarios").click();
     await page.getByText("Simulate session expiry").click();
     await expect(page.getByText(/Your session has expired/)).toBeVisible();
     await expect(page.getByText(/Synthetic blocked/)).toHaveCount(0);
     await page.goto("/auth/sign-in?next=https%3A%2F%2Fexample.test");
     await account(page, "ama");
     await expect(page).toHaveURL(/\/citizen$/);
+    await page.getByText("Development scenarios").click();
     await page.getByText("Authority workspace").click();
     await expect(page.getByRole("heading", { name: "Access restricted" })).toBeVisible();
   });

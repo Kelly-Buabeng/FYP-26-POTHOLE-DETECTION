@@ -1,14 +1,9 @@
-import { getTranslations } from "next-intl/server";
-export default async function CitizenPage() {
-  if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_ENABLE_MOCKS !== "true")
-    return null;
-  const { FoundationProbe } = await import("@/components/foundation-probe");
-  const t = await getTranslations("Citizen");
-  return (
-    <>
-      <h1>{t("title")}</h1>
-      <p>{t("detail")}</p>
-      <FoundationProbe />
-    </>
-  );
+import { mockMode } from "@/config/environment";
+export const metadata = { title: "Overview · Roadwatch Ghana" };
+export default async function Page() {
+  if (process.env.NODE_ENV === "development" && mockMode) {
+    const { default: View } = await import("@/features/citizen/overview");
+    return <View />;
+  }
+  return null;
 }
