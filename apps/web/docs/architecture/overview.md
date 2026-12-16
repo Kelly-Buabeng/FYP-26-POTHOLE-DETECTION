@@ -53,7 +53,7 @@ Install dependencies incrementally when an approved feature needs them. Tailwind
 - Consider D3.js for specialized visualization, deck.gl for demanding spatial layers and Turf.js for geographic calculations. Identify the specific gap in the approved stack first.
 - Consider Motion when native CSS and browser features cannot meet the interaction need.
 - Review DiceBear licensing and privacy, including any externally transmitted data, before adoption.
-- Lucide React is provisional for general icons pending creative-direction review. Original infrastructure category SVG icons require a defined need and approved visual direction.
+- The [production design-system foundation](../implementation/design-system.md) installs Lucide React, selected Radix primitives and TanStack Table. The typed category registry uses the approved RW01–RW22 drawings. Charting and mapping engines remain deferred.
 
 ## Deferred decisions
 

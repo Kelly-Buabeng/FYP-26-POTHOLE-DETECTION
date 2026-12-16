@@ -28,15 +28,10 @@ Trusted services must supply real identity/MFA, authorization at organization/ju
 
 Native mobile apps, dashcam reporting, background driving alerts, USSD, WhatsApp reporting, on-device AI and phone authentication remain deferred. Paid services, providers and external institutional commitments require approval. No secured external funding, fixed pilot budget or fixed delivery timeline is assumed.
 
+## Design-system readiness
+
+The [engineering foundation](engineering-foundation.md) and [design-system foundation](design-system.md) are implemented. The product owner approved the visual studies at `284e248`. DEC26 still requires module-specific route and interface decisions. Preserve the authenticated map boundary under DEC13 and the [ESLint limitation](progress.md#eslint-peer-warnings). The catalogue does not grant operational access.
+
 ## Recommended next milestone
 
-**Frontend module architecture and foundation implementation**, under separate task authorization:
-
-1. Review detailed allocations and prioritize the decision register; agree module/service contracts and route hierarchy within the single application.
-2. Resolve tooling compatibility and establish approved testing infrastructure; introduce dependencies only when needed and authorized.
-3. Implement shared shells, permission-aware presentation, scoped state, typed services and reproducible mocks with pending/denied/stale/offline/conflict outcomes.
-4. Establish approved brand/design tokens and accessible component foundations, then progress through public/authentication, citizen reporting and core authority operations.
-5. Expand inspections, maintenance, resources, moderation, governance and contextual intelligence; validate calculations and preserve security/integration boundaries.
-6. Complete integration readiness and production assurance against approved contracts and actual test evidence.
-
-Sequence follows P0–P4 inventory priorities without inventing schedule or capacity commitments. This task stops at documentation: the next implementation milestone has not begun.
+After authorisation, apply the shared system to the public information experience. Confirm public content, routes, aggregate disclosure and asset rights before release. Keep authenticated journeys and operational modules separate. Continue P0–P4 sequencing with scoped service, privacy, keyboard, accessibility and integration checks.

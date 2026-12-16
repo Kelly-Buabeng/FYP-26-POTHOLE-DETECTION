@@ -11,6 +11,10 @@ Neuvora is building a comprehensive national platform for road maintenance, moni
 
 Get approval before material scope or major architecture changes, significant dependencies, new creative directions or major redesigns, paid services, real authentication or infrastructure integrations, deployment, publishing, remote pushes and destructive or irreversible operations. Proceed with routine work within existing approvals.
 
+## Design governance
+
+Follow [Institutional Precision](DESIGN.md) and the [design-system implementation guide](docs/implementation/design-system.md). Reuse existing controls, layouts, typography, category paths and semantic roles from [production tokens](src/styles/tokens.css). Keep the Option C wordmark intact. Extend components for documented product needs and show the new states in the development catalogue. Avoid parallel palettes, one-off identities and duplicated controls. Check narrow and wide layouts, both themes, keyboard operation and reduced motion. Keep catalogue fixtures out of production.
+
 ## Implementation rules
 
 - Keep one Next.js App Router app. Organize by feature, use strict TypeScript and keep Server Components by default. Limit client boundaries to interactive or browser-dependent code.

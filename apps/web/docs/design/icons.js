@@ -59,8 +59,8 @@ const strokes = {
   clock: "M12 3a9 9 0 1 0 .1 0M12 7v5l4 2",
 };
 
-function icon(key, size = 20) {
+globalThis.icon = function icon(key, size = 20) {
   const path = typeof key === "number" ? categories[key - 1][1] : strokes[key];
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
-}
+};

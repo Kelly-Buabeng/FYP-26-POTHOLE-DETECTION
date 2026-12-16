@@ -1,18 +1,18 @@
 # Roadwatch Ghana — Design direction
 
-**Approved direction · Execution pending final visual review · 16 December 2026 · A Neuvora Product**
+**Institutional Precision · Approved direction and production design-system foundation · 16 December 2026 · A Neuvora Product**
 
-[Desktop gallery](docs/design/index.html#desktop) · [Mobile gallery](docs/design/index.html#mobile) · [Proposed tokens](docs/design/tokens.css)
+[Desktop gallery](docs/design/index.html#desktop) · [Mobile gallery](docs/design/index.html#mobile) · [Production tokens](src/styles/tokens.css) · [Implementation and catalogue](docs/implementation/design-system.md)
 
 Open the gallery locally with JavaScript enabled. Each preview links to a full-size responsive study. Preview frames show the first 1100 px at desktop width or 910 px at phone width. The full studies scroll. Navigation between studies, disclosure, category selection and paired map selections support review. Other controls illustrate appearance only. All operational content is synthetic. No application routes, external services or user submissions are involved.
 
-[Product scope](PRODUCT.md), [architecture](docs/architecture/overview.md) and the [decision register](docs/requirements/decision-register.md) govern this proposal. It leaves the [engineering foundation](docs/implementation/engineering-foundation.md) and its outstanding checks unchanged. This is the design recommendation for DEC26. It grants no product, route or implementation approval.
+[Product scope](PRODUCT.md), [architecture](docs/architecture/overview.md) and the [decision register](docs/requirements/decision-register.md) govern the system. The owner approved the desktop and mobile studies at `284e248`. This resolves the visual direction portion of DEC26. Detailed workflows, route allocations and integrations remain subject to their existing decisions.
 
 ## A shared institutional identity
 
 A resident notices a blocked drain. An officer receives several reports about it. An inspector needs to know which drain, and a reviewer needs to know who verified the repair. Use the **road name, current state and next safe action** as the thread through these views. Keep the distinctions between observation, assessment and resolution visible.
 
-The product owner approved a monochrome institutional identity, the stacked Option C wordmark, restrained national accents and realistic editorial photography. This supersedes the green palette, [archived W](docs/design/archive/mark.svg), illustrated road and Source Sans 3 from `f0e0ded`. No decorative road animation. The exact typography, tokens and seven compositions below are proposed executions.
+The product owner approved a monochrome institutional identity, the stacked Option C wordmark, restrained national accents and realistic editorial photography. This supersedes the green palette, [archived W](docs/design/archive/mark.svg), illustrated road and Source Sans 3 from `f0e0ded`. No decorative road animation. These seven compositions are the approved visual baseline.
 
 Use a recognisable Ghanaian setting on the public page. Move attention to tasks after sign-in. Give a citizen's next action and an officer's next decision equal care. Use alignment and weight to make them easy to find. Keep safety, scope, dates and limitations readable.
 
@@ -41,7 +41,7 @@ Use 23 px for the public signature, 21 px in the authority sidebar and 18–19 p
 
 ## Colour, type and space
 
-[Tokens](docs/design/tokens.css) are the sole proposed value source. Raw pigments and the neutral ramp feed semantic roles, then component aliases such as `--button-bg` and `--row-selected`. Carry this layering into scoped CSS variables and the existing Tailwind architecture after approval. Reference roles in components. Keep the photographic colour range separate from UI tokens.
+[Production tokens](src/styles/tokens.css) are the shared source of visual values. Raw pigments and the neutral ramp feed semantic roles, then component aliases such as `--button-bg` and `--row-selected`. Retain this layering when adding scoped CSS variables or Tailwind roles. Reference roles in components. Keep the photographic colour range separate from UI tokens.
 
 - **Brand** uses carbon #111111 for actions and headings, graphite #292929 for hover, slate #71717A for control edges, ash #E4E4E7 for dividers, off-white #F7F7F8 for supporting areas and white #FFFFFF for primary surfaces. Secondary text uses #595960. Reserve colour for the signature and meaningful states or data. Use carbon canvas, #1C1C1E raised panels, #C2C2C9 secondary labels and light actions in dark mode. Respect system and user preferences. The specimen demonstrates the reversed identity only.
 - **Interaction** uses default, hover and pressed action pairs. A selected surface also gets an inset rule and a check, label or current-state marker. Use a 3 px focus ring with 2 px contrasting separation. Substitute a surface halo over imagery. Thin rules only separate content. Essential boundaries use edge. Disabled controls retain legible text and explain unavailability.
@@ -100,7 +100,7 @@ Plan custom Neuvora components around native semantics and approved Radix primit
 
 Comfortable controls are 48 px high with 16 px insets. Use 44–52 px for a mobile next action and 36–40 px for compact pointer tools. Keep touch targets at least 44 × 44 px and avoid shrinking them for field staff. Every action needs an accessible name, visible keyboard focus, pressed feedback and an understandable busy or unavailable state. Include visible wording in the accessible name.
 
-| Family                         | Anatomy and behaviour to implement after approval                                                                                                                                                                                                                                                                                                                                         |
+| Family                         | Target anatomy and behaviour by family                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Buttons, icon buttons, links   | One filled primary per task, outline secondary, quiet inline and destructive with explicit consequence. Verb and optional leading glyph. Square icon tools get a name and hint. Underline inline destination links. During submission keep width, announce progress and block repeat activation.                                                                                          |
 | Inputs and textareas           | Persistent label, requirement, entry, hint and associated error. Support read-only, invalid and restored states. Let multiline evidence descriptions grow. Preserve pasted values. Use suitable keyboards and autocomplete.                                                                                                                                                               |
@@ -121,7 +121,7 @@ Comfortable controls are 48 px high with 16 px insets. Use 44–52 px for a mobi
 
 ### Icons and assets
 
-Prefer **Lucide React** for general tools. Its open outlines, current-colour sizing and modest corners fit forms and dense rows. The architecture lists no second general library. A fully custom general set would duplicate common actions and add maintenance. Reserve original drawings for the infrastructure vocabulary that general libraries cannot reliably distinguish.
+Use **Lucide React** for general tools. Its open outlines, current-colour sizing and modest corners fit forms and dense rows. The architecture lists no second general library. A fully custom general set would duplicate common actions and add maintenance. Reserve original drawings for the infrastructure vocabulary that general libraries cannot reliably distinguish.
 
 Use a 24-unit square with a 2-unit safe inset, 1.7-unit round strokes and joins. Centre optical mass against the label, snapping straight edges at small sizes. Use 16 px inline, 20 px navigation, 24 px category and 32 px instructional glyphs. Use the same action name everywhere. Hide decorative duplicates from speech. Never swap an action glyph for a different meaning by role.
 
@@ -158,17 +158,10 @@ Use [analytics guidance](docs/analytics/analytics-and-intelligence.md) and the [
 
 - [Inter v4.1](https://github.com/rsms/inter/tree/v4.1/docs/font-files) supplies the locally hosted upright InterVariable.woff2. The [SIL OFL 1.1](docs/design/inter-license.txt) permits commercial embedding. Preserve the copyright and licence. Never sell the font on its own. No Apple font or runtime font service.
 - [Circle the Wonderland](https://commons.wikimedia.org/wiki/File:Circle_the_Wonderland.jpg) by Goldenwabbit, 11 June 2023, shows Kwame Nkrumah Interchange in Accra. The [1920 px Wikimedia rendition](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Circle_the_Wonderland.jpg/1920px-Circle_the_Wonderland.jpg) is stored as `accra.jpg` with responsive display cropping. The photo and any adaptations of it are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Commercial use is permitted with attribution, licence link, indication of changes and ShareAlike on adaptations. Retain the credit when sharing the sheets. The photo provides context only and implies no partnership or deployment.
-- [Lucide's licence](https://github.com/lucide-icons/lucide/blob/main/LICENSE) permits commercial use under ISC with MIT terms for Feather-derived work. Preserve both notices and verify the exact package version before distribution. No package added. These checks do not clear trademarks or future data rights.
+- [Lucide's licence](https://github.com/lucide-icons/lucide/blob/main/LICENSE) permits commercial use under ISC with MIT terms for Feather-derived work. Preserve both notices and verify the exact package version before distribution. See the [distribution notices](public/design-notices.txt). These checks do not clear trademarks or future data rights.
 - Chrome review covered every study at 320, 390, 768, 1024, 1280 and 1440 px. The critique led to looser headline and signature tracking, a full-width mobile reporting action, clearer menu separation, left-aligned search and taller compact touch controls. No document-level horizontal overflow appeared at the six widths. Recheck native readers, real evidence workflows, zoom, font coverage, cross-browser input, colour perception and long operational records before release. These studies cannot establish compliance.
 - The two local, untracked review captures are `test-results/desktop-review.png` and `test-results/mobile-review.png`. For an individual full-size study, select its tile in either gallery. The phone and desktop previews share the same markup and reflow rules.
 
-**Final visual checkpoint.** Review the execution of Option C, public photography and typography, citizen flow, operational density and responsive behaviour. The direction is approved. The final execution and production implementation still need sign-off under DEC26. Detailed routes, status mappings, geographic disclosure, data rights and metric policies remain with their existing owners.
+## Production status
 
-After approval, sequence the work as follows.
-
-1. Validate small mark exports, glyph coverage and accessible colour pairings. Translate approved values into the existing CSS and theme boundaries.
-2. Build and test primitives, form feedback, shell navigation and density modes. Test keyboard, screen readers, forced colours, reduced motion, zoom, reflow and touch.
-3. Exercise one citizen report and one scoped authority review with stateful mocks, including offline recovery and independent verification. Test composable tables before integrating chart and map adapters.
-4. Validate data parity, privacy, performance and browser regressions before expanding to other modules. Keep real enforcement, evidence processing, AI, routing and institutional actions behind trusted integrations.
-
-This milestone stops at review.
+The shared identity, typography, tokens, appearance controls, primitives, operational patterns and responsive shell foundations are implemented. The original gallery remains a design reference. Use the [implementation guide](docs/implementation/design-system.md) for available components, the interactive development catalogue, test evidence and remaining limits. Scope-specific field rules, full product screens, live maps, chart engines and real services are separate milestones. Continue validating against the approved compositions on phones, laptops and desktops.

@@ -221,7 +221,7 @@ const queue = workspace(
  <div class="tools"><div class="input">${icon("search", 18)} Search by ID, road or issue</div>${btn("All severities " + down)}${btn("Active " + down)}</div>
  <div class="split"><section>
  <table class="records"><thead><tr><th>Incident</th><th>Severity</th><th>State</th><th>Updated ↓</th></tr></thead>
- <tbody>${incidents.map(([id, n, name, place, s, state, time], i) => `<tr><td><div class="titleCell">${icon(n, 20)}<div><b>${name}</b><small>${id} · ${place}</small></div></div></td><td>${level(s)}</td><td>${state}</td><td>${time}</td></tr>`).join("")}</tbody></table>
+ <tbody>${incidents.map(([id, n, name, place, s, state, time]) => `<tr><td><div class="titleCell">${icon(n, 20)}<div><b>${name}</b><small>${id} · ${place}</small></div></div></td><td>${level(s)}</td><td>${state}</td><td>${time}</td></tr>`).join("")}</tbody></table>
  <div class="between pager">1–8 of 286 active incidents <b>Next ${next}</b></div></section>
  <section class="detail"><small>Selected　/　INC-1482</small><h2>Flooded road</h2><p>Ring Road West · Accra</p>
  <dl><dt>Severity</dt><dd>${level(5)}</dd><dt>Priority</dt><dd>Pending review</dd><dt>Linked reports</dt><dd>6</dd><dt>State</dt><dd>Acknowledged</dd></dl>

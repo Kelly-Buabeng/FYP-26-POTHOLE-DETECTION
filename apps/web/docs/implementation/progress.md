@@ -1,6 +1,6 @@
 # Roadwatch Ghana implementation progress
 
-**Current milestone** — The [engineering foundation](engineering-foundation.md) extends specification baseline a0cd0ca. See [module ownership and service boundaries](../architecture/engineering-foundation.md) and [local verification](../../README.md#local-development). Brand identity and the Neuvora design system are next. Detailed specifications and policies remain subject to the [decision register](../requirements/decision-register.md).
+**Current milestone** — The [engineering foundation](engineering-foundation.md) extends specification baseline a0cd0ca. See [module ownership and service boundaries](../architecture/engineering-foundation.md) and [local verification](../../README.md#local-development). The product owner approved Institutional Precision at `284e248`. The [production design-system foundation](design-system.md) now provides shared tokens, controls, scoped shells and a development-only catalogue. Detailed specifications and policies remain subject to the [decision register](../requirements/decision-register.md).
 
 The frontend foundation is being integrated under `apps/web/` in the shared repository. The approved workflow uses feature branches from `production`, pull requests into `production` for integration testing, then reviewed pull requests into `main`.
 
@@ -72,7 +72,7 @@ Native visualization specialists have been unavailable in the working skill cata
 - Review the completed [specification drafts](../requirements/README.md#documentation-batches) and resolve the consolidated decision register, including the unavailable original F1–F60 source. Documentation coverage is not detailed approval.
 - Review all Batch 03 drafts with the product owner; reconcile institutional mandates, delegation, independent approval, field disclosure, finite exceptional-access validity, audit references and backend authorization/execution contracts. Resolve the [seven reconciliation items](../requirements/governance-requirements.md#reconciliation-register) before finalizing the affected policy; the drafts do not establish production controls.
 - Coordinate shared CI approval. Review remaining routes, real service contracts and sensitive storage policies before affected features.
-- Approve brand identity and creative direction. Develop the design system and visual assets.
+- Reuse the approved design system for future modules and evaluate each extension against the catalogue.
 - Build the public website, citizen application and restricted authority application.
 - Develop advanced analytics and infrastructure intelligence.
 - Complete comprehensive quality assurance and assess backend integration readiness.
