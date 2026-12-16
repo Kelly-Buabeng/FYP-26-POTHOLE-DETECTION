@@ -1,5 +1,1 @@
-import type { ReactNode } from "react";
-import { Shell } from "@/components/patterns/shell";
-export default function Layout({ children }: { children: ReactNode }) {
-  return <Shell kind="public">{children}</Shell>;
-}
+export { PublicFrame as default } from "@/features/publication/frame";

@@ -27,7 +27,7 @@ if (process.env.DESIGN_REVIEW === "true" && process.env.FOUNDATION_PRODUCTION !=
         );
       }
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "Roadwatch Ghana" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Report a road issue/ })).toBeVisible();
       await capture("Public shell");
       await page.goto("/auth/sign-in");
       await expect(page.getByText("Use mock identity")).toBeEnabled();

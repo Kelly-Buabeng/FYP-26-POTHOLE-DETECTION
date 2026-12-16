@@ -7,7 +7,7 @@ async function checkAccess(page: Page) {
 }
 test("public startup, keyboard skip link and responsive layout", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Roadwatch Ghana" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Report a road issue/ })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByText("Skip to content")).toBeFocused();
   await page.keyboard.press("Enter");

@@ -1,3 +1,4 @@
+import { entryRequest } from "./entry-contract";
 import { http, HttpResponse } from "msw";
 import { z } from "zod";
 import { incidents, resolvePersona, fixtureTime, incidentFields } from "./fixtures";
@@ -20,6 +21,13 @@ const error = (status: number) =>
 export function createMockHandlers() {
   const accepted = new Map<string, { fingerprint: string; reference: string }>();
   return [
+    http.post("*" + mockApiPath + "/entry", async ({ request }) => {
+      const result = entryRequest.safeParse(await request.json());
+      if (!result.success) return error(400);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      if (result.data.scenario === "error") return error(503);
+      return HttpResponse.json("accepted");
+    }),
     http.get("*" + mockApiPath + "/incidents", ({ request }) => {
       const session = resolvePersona(request.headers.get("x-mock-persona"));
       if (!session) return error(401);
