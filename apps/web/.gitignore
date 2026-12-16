@@ -43,3 +43,6 @@ next-env.d.ts
 # Existing local browser verification artifacts
 /desktop-visual-check.png
 /.playwright-mcp/
+/test-results/
+/playwright-report/
+/artifacts/

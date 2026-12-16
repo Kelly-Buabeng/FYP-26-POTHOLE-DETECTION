@@ -1,0 +1,14 @@
+node_modules
+.next
+package-lock.json
+next-env.d.ts
+public/mockServiceWorker.js
+test-results
+playwright-report
+artifacts
+# Preserved approved/proposed specification baseline is not reformatted.
+docs/requirements
+docs/workflows
+docs/analytics
+PRODUCT.md
+AGENTS.md
