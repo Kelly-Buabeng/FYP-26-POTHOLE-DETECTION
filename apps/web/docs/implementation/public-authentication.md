@@ -9,7 +9,7 @@
 | Institution | AJ01, A01.01–12, AUA01–13             | Invitation, activation, verification, MFA, recovery, scoped workspace and denial               |
 | Shared      | S01–11, S18, S20–22, S26–30           | Adaptation, accessibility, feedback, privacy, service separation and regression checks         |
 
-Citizen profile, optional security settings, deletion and export (AUT08–11) belong to later account work. No citizen reporting or institutional operations are included.
+The subsequent [citizen application](citizen.md) covers reporting, profile, optional security settings and simulated deletion and export requests (AUT08–11). Institutional operations remain outside this milestone.
 
 ## Implemented frontend
 
@@ -25,7 +25,7 @@ The public origin must come from an approved build-time `ROADWATCH_SITE_ORIGIN` 
 
 Run `npm.cmd run dev:mock` in `apps/web`. Use only test data. Normal development and production omit the simulation forms and show unavailable services. The development identity selector is separate under Development tools. Reloading the tab clears the simulated session and institutional challenge. No account or password change persists.
 
-- CJ02 uses `/auth/register` and `/auth/verify-email` for registration, expired code recovery, resend and verification. CJ03 uses `/auth/sign-in`, `/auth/recovery` and `/auth/reset`. Recovery gives the same acknowledgement for known and unknown names. A valid session can resume only the citizen workspace or its existing explore boundary. Sign-out and simulated expiry clear the scoped query cache and invoke owner cleanup.
+- CJ02 uses `/auth/register` and `/auth/verify-email` for registration, expired code recovery, resend and verification. CJ03 uses `/auth/sign-in`, `/auth/recovery` and `/auth/reset`. Recovery gives the same acknowledgement for known and unknown names. The citizen milestone extends safe return to the listed citizen routes. Unknown destinations fall back to the overview and writes are never replayed. Sign-out and simulated expiry clear the scoped query cache and invoke owner cleanup.
 - AJ01 uses `/authority/auth/invitation` for inspection and acceptance of a fixed synthetic association and for activation. `/authority/auth/verify` simulates email and identity checks. `/authority/auth/sign-in` leads to `/authority/auth/mfa`. A challenge must exist and can be cancelled, rejected, expired or consumed. `/authority/auth/recovery` contains both request and reset. Recovery never grants a session. Only the existing authority workspace can be resumed.
 - Follow the sample details in each form. Use `000000` for expiry, `111111` for invalid codes and `999999` for an outage. Use the local parts `pending`, `suspended`, `unassigned`, `multi` or `error` at `example.test` to exercise applicable identity scenarios. The multi-office fixture exercises AUA07–09 in the scoped probe. Its selector only lists assigned offices. AUA13 denies entry without an association. Actual revocation, step-up policy, role changes and scope enforcement are service responsibilities.
 - Enquiries can validate, fail, retain entered text and simulate acceptance. Use `error@example.test` for failure. The [mock transport](../../src/mocks/entry-client.ts) sends only action and scenario selectors. No messages, addresses, passwords or verification codes enter that transport. The mock accepts illustrative codes and outcomes and does not simulate a persistent credential database.

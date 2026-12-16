@@ -2,9 +2,13 @@
 
 **Consolidated Batches 04D, 04E, 05, 06 and 07: documentation drafted; detailed approval and production integration pending.** Neuvora · Roadwatch Ghana · 16 December 2026.
 
+## Citizen readiness
+
+The [citizen crosswalk and review record](citizen.md) covers CJ04–CJ15 and entry handoffs. Review the simulated journeys with the product owner. Release requires trusted authorization, durable submissions, evidence processing, approved geographic data, communications and privacy decisions. Keep guest access denied pending DEC13. Test real devices, assistive technologies, weak connections and approved provider contracts before release. The authority area remains a foundation probe.
+
 ## Public and identity readiness
 
-The [route and journey checklist](public-authentication.md) distinguishes public content, interactive simulations and blocked integrations. Public navigation is ready for review. Identity enforcement, delivery, legal and accessibility sign-off, approved aggregates and production origin remain outstanding. Citizen and authority workspaces are restricted foundation probes only.
+The [route and journey checklist](public-authentication.md) distinguishes public content, interactive simulations and blocked integrations. Public navigation is ready for review. Identity enforcement, delivery, legal and accessibility sign-off, approved aggregates and production origin remain outstanding.
 
 ## Completed specification
 
@@ -14,7 +18,7 @@ The [requirements index](../requirements/README.md) links all canonical document
 
 Keep one modular Next.js App Router application for public information, authenticated citizens and authenticated authority users. Moderation, administration, regional/national oversight and super administration remain within the authority application. Public visitors receive informational content and approved aggregate statistics only; maps, individual incidents, detailed maintenance and condition exploration require authentication. Citizen authentication is email-based; authority onboarding is invited with required MFA.
 
-The approved architecture remains strict TypeScript, feature organization, accessible reusable components, typed replaceable services and realistic stateful mocks; ECharts and MapLibre are the primary chart/map choices. Intended formatting is en-GH, Africa/Accra and GHS. No dependencies or providers are selected or installed by this programme.
+The approved architecture remains strict TypeScript, feature organization, accessible reusable components, typed replaceable services and realistic stateful mocks; ECharts and MapLibre are the primary chart/map choices. Intended formatting is en-GH, Africa/Accra and GHS. MapLibre now supports a local demonstration. Production providers and advanced analytics remain deferred.
 
 Individual interface titles/types/priorities, route proposals, GJ/DI details, transition permissions, status mappings and metric calculations require detailed review. Preserve accepted ID allocations and earlier requirements; substantive corrections must carry an approved decision reference. Brand direction, design tokens and finalized visual compositions remain subsequent work.
 

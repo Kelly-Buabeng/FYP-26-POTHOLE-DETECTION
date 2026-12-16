@@ -21,6 +21,8 @@ npm.cmd run dev
 
 For a local simulation, use `npm.cmd run dev:mock` instead of dev. Open /auth/sign-in or /authority/auth/sign-in, follow the simulation instructions or open Development tools to select a fictional identity. Use the workspace response selector to exercise scoped results, failure and recovery. A full reload ends the in-memory session. Use synthetic information only. The worker and mock controls require explicit development mode.
 
+For the [citizen application](docs/implementation/citizen.md), choose Ama in Development tools. Use the overview to start a report or explore synthetic incidents. Sign-out removes unsent device work. Set `$env:CITIZEN_REVIEW="true"` before the development browser suite for local desktop and mobile contact sheets in `artifacts/`.
+
 Open the local URL printed by Next.js, usually `http://localhost:3000`. Stop the server with Ctrl+C. See the [installation observation](docs/implementation/progress.md#eslint-peer-warnings) for known npm warnings.
 
 | Task                                              | Windows command         |
