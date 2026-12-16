@@ -1,0 +1,142 @@
+/* Proposed values for visual review only. Light is the default. */
+:root {
+  --pine: #006653;
+  --night: #103732;
+  --paint: #ffc555;
+  --clay: #ad421c;
+  --paper: #fbf7ed;
+  --n0: #fff;
+  --n50: #f5f7f5;
+  --n100: #edf1ee;
+  --n200: #d7e0db;
+  --n300: #b7c7c0;
+  --n400: #8a9f99;
+  --n500: #667e77;
+  --n600: #4f6862;
+  --n700: #38534e;
+  --n800: #233f3b;
+  --n900: #142e2a;
+  --n950: #0b211e;
+
+  --canvas: var(--n50);
+  --surface: var(--n0);
+  --text: var(--n900);
+  --muted: var(--n600);
+  --rule: var(--n200);
+  --edge: var(--n500);
+  --action: var(--pine);
+  --hover: #005443;
+  --pressed: #003d32;
+  --on-action: var(--n0);
+  --selected: #def3e9;
+  --focus: #304fd1;
+  --positive: #206434;
+  --warning: #804700;
+  --negative: #aa2338;
+  --info: #165ba1;
+  --minor: #536673;
+  --low: #236393;
+  --moderate: #885700;
+  --high: #b03d0c;
+  --critical: #a11344;
+  --priority: #583c97;
+  --working: #6746a7;
+  --completed: #096964;
+  --series-a: #006b60;
+  --series-b: #ac491d;
+  --series-c: #524cb0;
+  --series-d: #206093;
+  --series-e: #942c72;
+  --seq: #e2f3ed, #a9dece, #61b7a5, #248576, #085348;
+  --land: #efede3;
+  --block: #deded4;
+  --road: #ffffff;
+  --water: #a5d6de;
+  --park: #c5dcc1;
+  --boundary: #655580;
+  --map-label: #334940;
+  --asset: #395885;
+  --heat: #ffeeb6, #efae68, #b85b36, #73264c;
+
+  --sans: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+  --s16: 64px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --overlay: 0 6px 22px #0b211e24;
+  --fast: 100ms;
+  --standard: 160ms;
+  --panel: 220ms;
+  --enter: cubic-bezier(0.2, 0, 0, 1);
+  --exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+[data-tone="dark"] {
+  color-scheme: dark;
+  --canvas: var(--n950);
+  --surface: var(--n900);
+  --text: var(--n50);
+  --muted: var(--n300);
+  --rule: var(--n700);
+  --edge: var(--n400);
+  --action: #84e5c4;
+  --hover: #abf3d8;
+  --pressed: #5bceac;
+  --on-action: var(--n950);
+  --selected: #20483e;
+  --focus: var(--paint);
+  --positive: #9fe6a2;
+  --warning: #ffd076;
+  --negative: #ff9daa;
+  --info: #9bcfff;
+  --minor: #bdced7;
+  --low: #97cefa;
+  --moderate: #ffce79;
+  --high: #ffa277;
+  --critical: #ff93b1;
+  --priority: #cfbaff;
+  --working: #cbb5ff;
+  --completed: #81dfd5;
+  --series-a: #75d4bd;
+  --series-b: #ffad81;
+  --series-c: #c4bcff;
+  --series-d: #8bcfff;
+  --series-e: #f8a4d6;
+  --seq: #183f39, #286359, #418e7e, #72bcaa, #baefdc;
+  --land: #182825;
+  --block: #253734;
+  --road: #405450;
+  --water: #173d52;
+  --park: #254634;
+  --boundary: #d9b9fa;
+  --map-label: #f0f6ee;
+  --asset: #a6cfff;
+  --heat: #55203e, #b65342, #f5ae62, #fff0a3;
+}
+
+:root,
+[data-tone] {
+  --scheduled: var(--info);
+  --pending: var(--warning);
+  --verified: var(--positive);
+  --closed: var(--muted);
+  --button-bg: var(--action);
+  --button-fg: var(--on-action);
+  --row-selected: var(--selected);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0ms;
+    --standard: 0ms;
+    --panel: 0ms;
+  }
+}

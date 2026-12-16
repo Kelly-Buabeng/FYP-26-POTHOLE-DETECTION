@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 536">
+  <title>Illustration of a minibus on a winding road through a hillside town</title>
+  <defs>
+    <path id="leaf" d="M0 0Q16-29 52-17L41-16 45-14 36-14 39-10 27-12 30-8 17-10 19-7Z"/>
+    <g id="palm">
+      <path d="M-1 0Q5 43-14 105H-5Q7 51 2 0"/>
+      <use href="#leaf"/><use href="#leaf" transform="rotate(36)"/><use href="#leaf" transform="rotate(80) scale(.72)"/>
+      <use href="#leaf" transform="scale(-1 1) rotate(-4)"/>
+      <use href="#leaf" transform="scale(-1 1) rotate(45)"/>
+      <use href="#leaf" transform="scale(-.8 .8) rotate(85)"/>
+      <use href="#leaf" transform="rotate(-42) scale(.75)"/>
+    </g>
+    <g id="home">
+      <path fill="#fff2cd" d="M0 0h48v26H0z"/>
+      <path fill="#dda863" d="M0 0l10-13L21 0v26H0"/>
+      <path fill="#bd4a22" d="M-4 1l13-16h34L54 1H20L10-11 1 1"/>
+      <path fill="#224842" d="M5 10h8v16H5zm22-2h6v8h-6zm11 0h6v8h-6z"/>
+    </g>
+    <path id="tree" d="M0 60V32Q-35 34-32 21Q-40 10-20 8Q-12-8 8 1Q28 0 29 12Q54 26 9 31L6 60Z"/>
+    <g id="pole" stroke="#143f39" fill="none">
+      <path stroke-width="4" d="M0 0v140M-17 10h34M-12 5v5M12 5v5"/>
+      <path stroke-width="2" d="M0 42L12 10M0 42L-12 10"/>
+    </g>
+    <filter id="grain"><feTurbulence baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <path fill="#fbf7ed" d="M0 0h1200v536H0z"/>
+  <circle cx="924" cy="139" r="106" fill="#ffc555"/>
+  <path fill="#fffdf6" d="M700 134q26-9 72-8 37-40 81-3l75 11zm283-44q36-8 59-6 14-26 62-9l83 15z"/>
+  <path stroke="#19433f" stroke-width="2" fill="none" d="M742 72q11-1 16 7 6-11 19-11m-61 27q8-2 14 5 2-6 11-9m114-41q6 0 10 5 5-7 12-6"/>
+  <path fill="#e7c389" d="M440 260l150-48 80-6 64-18 39 4 66-33 83 10 19-6 124 40 135-55v236H440"/>
+  <path fill="#95b59b" d="M396 301L610 213l70 18 97-15 49 9 136-44 106-18 132 1v175H396"/>
+  <path fill="#508a74" d="M514 263l145-28 113 8 75-15 87 8 100-32 166-17v138H514"/>
+  <g fill="#286351">
+    <use href="#tree" transform="translate(690 231) scale(.65)"/><use href="#tree" transform="translate(890 220) scale(.6)"/>
+    <use href="#palm" transform="translate(990 170) scale(.83)"/>
+    <use href="#palm" transform="translate(1017 182) scale(.64)"/>
+    <use href="#palm" transform="translate(766 193) scale(.6)"/>
+  </g>
+  <use href="#home" transform="translate(730 248) scale(.7)"/>
+  <use href="#home" transform="translate(772 242) scale(.84)"/>
+  <use href="#home" transform="translate(925 234) scale(1.3)"/>
+  <use href="#home" transform="translate(968 245)"/>
+  <use href="#home" transform="translate(1052 226) scale(1.8)"/>
+  <path fill="#1f644e" d="M430 259l125-20 278 27 180-13 89-10 98 17v276H430"/>
+  <path fill="#dabb68" d="M389 296l359-32 162 2 290 26v64L434 534z"/>
+  <path fill="#cb611f" d="M420 419Q739 371 873 344C1127 298 837 298 840 264h13C875 285 1140 286 1054 351Q878 442 1005 536H310Z"/>
+  <path fill="#193f3e" d="M198 536C498 405 1043 355 971 309C949 294 836 283 843 264h8C856 286 1063 293 1043 333C1030 376 827 424 943 536Z"/>
+  <path fill="#fff3d0" d="M246 536C552 406 1058 356 974 309C937 290 835 283 845 264C838 286 953 293 979 310C1056 357 590 412 292 536ZM904 536C812 426 1024 373 1037 333Q1049 313 981 300Q1054 312 1041 334C1032 374 837 431 922 536Z"/>
+  <path fill="#ffc555" d="M539 536l133-62 20-1-114 63zm192-84 84-32h11l-75 32zm126-48 55-23h8l-51 23zm85-35 36-17h5l-32 17zm50-25q22-12 18-22 10 9-12 22zm16-29-19-9h4l18 9zm-35-14-36-10 39 9z"/>
+  <g fill="#123f37">
+    <use href="#tree" transform="translate(615 221) scale(1.6)"/>
+    <use href="#palm" transform="translate(693 161) scale(1.3)"/>
+    <use href="#palm" transform="translate(1165 56) scale(2.3)"/>
+    <use href="#tree" transform="translate(1176 238) scale(2)"/>
+    <path d="M0 357L625 258l70 22 33-9 71 54-89 14L379 436 0 491ZM1200 306l-107 51-100 86 68-13-72 71 96-16-48 51h163"/>
+  </g>
+  <g fill="#478168"><path d="M451 400l204-87-58 45 127-53-33 39 103-30-20 28zM1200 412l-100 38 47 2-78 35 85-12-37 61h83"/></g>
+  <use href="#pole" transform="translate(1116 108) scale(1.45)"/>
+  <use href="#pole" transform="translate(1026 184) scale(.73)"/>
+  <use href="#pole" transform="translate(933 224) scale(.37)"/>
+  <path stroke="#143f39" fill="none" d="M1200 62q-50 57-101 57-36 68-82 71-46 32-89 37l-36 17m308-168q-35 39-67 43-52 68-98 71-53 34-98 37l-43 18"/>
+  <g transform="translate(807 311) rotate(-4)">
+    <ellipse cx="52" cy="55" rx="66" ry="6" fill="#0a2828"/>
+    <path stroke="#0c2723" stroke-width="12" stroke-linecap="round" d="M5 46v6m28-6v6m53-14v6"/>
+    <path fill="#faeac3" d="M0 0Q0-6 8-6h54l29 9 8 21v20l-56 7H-4z"/>
+    <path fill="#123430" d="M3 1h36v22H1zm42 0 14 1v20H45zm17 1 13 3 3 17H62zm17 4 9 2 7 14H82z"/>
+    <path fill="#4c7f73" d="M4 2h29L3 17zm43 2h10L47 16z"/>
+    <path fill="#f69e21" d="M-4 26h47l56-2v6l-56 3H-4z"/>
+    <path stroke="#b53819" stroke-width="6" d="M1 36v7m37-7v7"/>
+    <path stroke="#19342f" stroke-width="5" d="M-5 48h48m-31-8h13"/>
+  </g>
+  <path filter="url(#grain)" opacity=".105" d="M0 0h1200v536H0z"/>
+  <path fill="#fbf7ed" d="M0 0H684C590 182 599 384 225 536H0Z"/>
+</svg>
