@@ -21,7 +21,7 @@ The [root layout](../../src/app/layout.tsx), [placeholder](../../src/app/page.ts
 
 ## Approved direction
 
-Keep public, citizen and authority routing distinct within one application. Organize behavior by feature. Share design primitives and contracts, keeping audience-specific behavior within its feature. Exact route paths and module layout remain open.
+Keep public, citizen and authority routing distinct within one application. Organize behavior by feature. Share design primitives and contracts, keeping audience-specific behavior within its feature. The [information architecture](information-architecture.md) now proposes route hierarchy, shells and navigation; detailed paths and module layout remain pending approval.
 
 Prefer Server Components for rendering. Place client boundaries around browser APIs, local interaction and stateful controls. Keep expensive maps and charts off unrelated rendering paths. Check load cost on constrained connections and devices.
 
@@ -58,3 +58,7 @@ Install dependencies incrementally when an approved feature needs them. Tailwind
 ## Deferred decisions
 
 Backend implementation, identity infrastructure, production data storage, hosting and external service providers remain open. Library choices do not select providers or authorize paid services. Real integration, deployment and production security validation come later.
+
+## Detailed specification and implementation readiness
+
+The [information architecture](information-architecture.md), [interface inventory](../requirements/interface-inventory.md), [analytics and intelligence specification](../analytics/analytics-and-intelligence.md) and [metric catalogue](../analytics/metric-catalogue.md) elaborate the approved direction. They are proposed detailed allocations, not implemented routes or live services. [Traceability](../requirements/traceability-and-reconciliation.md) connects requirements, permissions, journeys and interfaces; [readiness](../implementation/readiness.md) identifies decisions, dependencies and recommended sequencing. Preserve one shared authority application and authenticated operational maps; no unconditional privileged bypass is introduced.

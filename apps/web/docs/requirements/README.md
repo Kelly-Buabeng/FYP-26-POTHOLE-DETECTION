@@ -8,7 +8,7 @@ The source for Batch 01 is the supplied brief and its continuation, derived from
 
 - Preserve the approved `RW01` through `RW22` reporting category identifiers. Use the category ID when referencing an entry across documents. Keep IDs stable when wording changes.
 - Preserve reserved functional requirement IDs in the forms `Cnn.nn` for citizen modules, `Ann.nn` for authority modules and `Snn` for shared requirements, where `n` represents a digit. The [functional requirements register](functional-requirements.md) links all 380 drafted entries to the approved ranges and module scopes. Detailed product-owner approval and final reconciliation remain pending.
-- Keep Batch 03C extensions separate from the 380 baseline requirements: `AC01`–`AC20` identify 20 proposed access control extensions and `GV01`–`GV25` identify 25 proposed governance extensions. These 45 entries elaborate the baseline and identify additional proposed obligations; they do not renumber or replace baseline requirements. Preserve R01–R15, the 115 proposed permission identifiers/allocations and PV01–PV32. Reconciliation issue keys are review labels, not additional requirement IDs.
+- Keep Batch 03C extensions separate from the 380 baseline requirements: `AC01`–`AC20` identify 20 proposed access control extensions and `GV01`–`GV25` identify 25 proposed governance extensions. DI01–DI18 add 18 [data integrity extensions](data-integrity-requirements.md), bringing the separate extension register to 63. These 63 entries elaborate the baseline and identify additional proposed obligations; they do not renumber or replace baseline requirements. Preserve R01–R15, the 115 proposed permission identifiers/allocations and PV01–PV32. Reconciliation issue keys are review labels, not additional requirement IDs.
 - Record the source, version and section or decision reference for each requirement or group of related requirements. Assign additional requirement identifiers when their conventions are agreed and documented in this register.
 - Mark a requirement **Approved** when it follows an approved source or recorded human decision. Mark a candidate change **Proposed** until it receives approval. Record missing details and conflicting decisions as open alignment items.
 - Track delivery separately from approval. **Planned** means delivery is pending. **Implemented** requires verification evidence and a reference to implementation progress. Label simulations explicitly and identify the deferred real service they represent.
@@ -33,7 +33,7 @@ Frontend development uses synthetic data and planned simulated services. Product
 - Batch 04A drafts [15 citizen user journeys](../workflows/citizen-user-journeys.md), CJ01–CJ15, covering public discovery, account access, reporting, duplicate handling, offline recovery, exploration, tracking, feedback and preferences. The 15 allocations are provisionally accepted; detailed formulations and reconciliation remain pending.
 
 - Batch 04B drafts [20 authority user journeys](../workflows/authority-user-journeys.md), AJ01–AJ20, with incident, inspection, maintenance, resource and analytical flows. Detailed approval and reconciliation remain pending. The [authority reconciliation topics](../workflows/authority-user-journeys.md#reconciliation-and-outstanding-decisions) preserve the seven Batch 03C and seven Batch 04A topics and identify inspection-assignment, work-order, relationship, reopening and resource-editing gaps.
-- Batch 04C drafts [10 moderation and verification journeys](../workflows/moderation-user-journeys.md), MJ01–MJ10, covering queue review, human verification, limited pothole AI assistance, report decisions, duplicate correction, evidence privacy, trust, appeals and quality analysis. Detailed approval and reconciliation remain pending. Seven new moderation topics preserve all earlier open items; governance journeys have not begun.
+- Batch 04C drafts [10 moderation and verification journeys](../workflows/moderation-user-journeys.md), MJ01–MJ10, covering queue review, human verification, limited pothole AI assistance, report decisions, duplicate correction, evidence privacy, trust, appeals and quality analysis. Detailed approval and reconciliation remain pending. Seven moderation topics preserve all earlier open items; later milestones below complete the remaining draft specification.
 
 ## Documentation batches
 
@@ -55,9 +55,17 @@ Frontend development uses synthetic data and planned simulated services. Product
 | 04A | [Citizen user journeys and workflows](../workflows/citizen-user-journeys.md) · Drafted, pending detailed product-owner approval and reconciliation |
 | 04B | [Authority user journeys and operational workflows](../workflows/authority-user-journeys.md) · Drafted, pending detailed product-owner approval and reconciliation |
 | 04C | [Moderation and verification user journeys](../workflows/moderation-user-journeys.md) · Drafted, pending detailed product-owner approval and reconciliation |
-| 05 | Information architecture and interface inventory |
-| 06 | Analytics and intelligence |
-| 07 | Requirements traceability and final reconciliation |
+| 04D | [Governance user journeys](../workflows/governance-user-journeys.md) · 14 proposed journeys, 59 total |
+| 04E | [Lifecycle reconciliation](../workflows/incident-lifecycle.md#batch-04e-proposed-reconciliation) and [18 data integrity extensions](data-integrity-requirements.md) · Proposed |
+| 05 | [Information architecture](../architecture/information-architecture.md) and [479 interface specifications](interface-inventory.md) · Proposed allocations |
+| 06 | [Analytics and intelligence](../analytics/analytics-and-intelligence.md) and [39 metric definitions](../analytics/metric-catalogue.md) · Proposed |
+| 07 | [Traceability and reconciliation](traceability-and-reconciliation.md), [decision register](decision-register.md) and [implementation readiness](../implementation/readiness.md) · Draft complete; approvals remain open |
+
+## Consolidated specification status
+
+Batches 04D, 04E, 05, 06 and 07 are drafted. The register now accounts for 380 baseline requirements, 63 separate extensions, 22 categories, 15 roles, 115 unchanged permissions, 32 unchanged access scenarios, 59 journeys, 479 proposed interface specifications and 39 proposed metric definitions. The [decision register](decision-register.md) consolidates all 29 earlier reconciliation topics into 23 overlapping issues and adds seven programme decisions. The original F1–F60 source remains unavailable; complete source reconciliation cannot be certified.
+
+Detailed approval, interface/route allocations, transition grants, policies, metric definitions and production integrations remain pending. The current status is documentation completion, not implemented workflows or blanket approval. Historical “future batch” statements in protected source documents record their original milestones. Use this index and [readiness](../implementation/readiness.md) for current status. The next recommended milestone is frontend module architecture and foundation implementation; it has not begun.
 
 ## Maintenance
 

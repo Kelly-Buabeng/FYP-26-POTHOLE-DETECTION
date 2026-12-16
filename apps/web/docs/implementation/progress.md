@@ -1,12 +1,23 @@
 # Roadwatch Ghana implementation progress
 
-**Current milestone** — Batch 04C moderation and verification journeys are drafted, pending detailed product-owner approval and reconciliation. The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
+**Current milestone** — Consolidated Batches 04D, 04E, 05, 06 and 07 are drafted, pending detailed product-owner approval and unresolved policy/integration decisions. See [implementation readiness](readiness.md) and the [decision register](../requirements/decision-register.md). The [product definition](../../PRODUCT.md), [architecture overview](../architecture/overview.md) and [accepted decision](../decisions/0001-application-architecture.md) establish the scope and technical direction. [Developer setup](../../README.md) and [agent instructions](../../AGENTS.md) cover repository work.
 
 The frontend foundation is being integrated under `apps/web/` in the shared repository. The approved workflow uses feature branches from `production`, pull requests into `production` for integration testing, then reviewed pull requests into `main`.
 
 The remote `PLAN.md` is a draft and proposes guest access to an incident map. The approved [product definition](../../PRODUCT.md) restricts guest access to incident maps, individual records and operational maintenance information. This discrepancy needs a team decision before implementation. Neither document is silently superseded here.
 
 ## Completed planning and preparation
+
+- Consolidated milestone 07: [traceability](../requirements/traceability-and-reconciliation.md) accounts for 380 baseline requirements, 63 extensions, 22 categories, 15 roles, 115 preserved permissions, 32 preserved access scenarios, 59 journeys, 479 interfaces and 39 metrics. All 29 original reconciliation topics are retained in the 30-item [decision register](../requirements/decision-register.md); F1–F60 source details remain unavailable. The [readiness summary](readiness.md) recommends module architecture and foundation implementation as the next milestone, which has not begun.
+
+
+- Consolidated specification milestone 06: analytics/intelligence specification and 39 proposed metric definitions drafted, including distinct recall-target interpretation, operational cohorts and accessible visualization/geospatial standards.
+
+- Consolidated specification milestone 05: canonical information architecture and 479 proposed interface entries drafted. Counts and source references are indexed for final validation; no routes or components implemented.
+
+- Consolidated specification milestone 04E: DI01–DI18 drafted and the canonical incident lifecycle extended with proposed transitions, citizen messages and separate entity models. Original incident labels remain unchanged.
+
+- Consolidated specification milestone 04D: GJ01–GJ14 drafted in `docs/workflows/governance-user-journeys.md`; 59 total journey allocations are documented. Detailed approval remains pending.
 
 - Product vision and high-level functional planning.
 - Reporting taxonomy, user role and workflow planning.
@@ -23,10 +34,18 @@ The remote `PLAN.md` is a draft and proposes guest access to an incident map. Th
 - Access control and governance Batch 03C. The [access control draft](../requirements/access-control-requirements.md) defines AC01–AC20 and the [governance draft](../requirements/governance-requirements.md) defines GV01–GV25: 45 proposed extensions separate from the 380 baseline requirements. The drafts include contextual enforcement, sensitive-action responsibilities, an audit event envelope and seven reconciliation items. Documentation validation checked exact IDs/titles, acceptance criteria, boundaries, baseline/permission/condition references and relative links. The baseline documents, 15 role definitions, 115 permission identifiers/allocations and 32 prior scenarios remain unchanged. Only frontend Markdown changed; no application authorization tests or legal-compliance assessment were performed. Batch 03 drafting is complete, pending detailed approval and final reconciliation.
 - Citizen journeys Batch 04A. The [journey draft](../workflows/citizen-user-journeys.md) defines CJ01–CJ15 with actor, goal, entry, permissions, data, numbered flow, alternatives, recovery, state, feedback, accessibility, privacy, completion, integration boundaries and open decisions. It records seven journey reconciliation topics and preserves the seven prior Batch 03C items. Documentation checks validate identifiers, references and unchanged baseline documents; no application journeys were executed. The 15 citizen allocations are provisionally accepted; detailed formulations remain pending approval.
 
-- Authority journeys Batch 04B. The [authority draft](../workflows/authority-user-journeys.md) defines AJ01–AJ20 with scoped actors/actions, numbered flows, recovery, contextual analytics and audit history. It distinguishes reports, incidents, assets, inspections, work orders, repair approval and resolution verification; preventive work may originate without a report. Eight reconciliation topics preserve earlier open decisions and reserve detailed transitions and DI01–DI18 for Batch 04E. Documentation checks cover exact IDs/titles, required fields, references, relative links and unchanged baseline/access/citizen documents. Only frontend Markdown changed; no application journeys or security/accessibility tests were executed. Moderation and governance journeys have not begun.
-- Moderation journeys Batch 04C. The [moderation draft](../workflows/moderation-user-journeys.md) defines MJ01–MJ10 with human verification, limited simulated pothole AI review, report decisions, duplicate correction, privacy safeguards, trust restrictions, appeals and contextual quality analytics. Seven new reconciliation topics retain all prior issues. Documentation validation checks IDs, structure, references, links and unchanged baseline/access/citizen/authority documents. These are planned workflows, not executed application or model tests. Governance journeys and Batch 04E remain pending.
+- Authority journeys Batch 04B. The [authority draft](../workflows/authority-user-journeys.md) defines AJ01–AJ20 with scoped actors/actions, numbered flows, recovery, contextual analytics and audit history. It distinguishes reports, incidents, assets, inspections, work orders, repair approval and resolution verification; preventive work may originate without a report. Eight reconciliation topics preserve earlier open decisions and reserve detailed transitions and DI01–DI18 for Batch 04E. Documentation checks cover exact IDs/titles, required fields, references, relative links and unchanged baseline/access/citizen documents. Only frontend Markdown changed; no application journeys or security/accessibility tests were executed. Later consolidated milestones complete the moderation/governance drafts.
+- Moderation journeys Batch 04C. The [moderation draft](../workflows/moderation-user-journeys.md) defines MJ01–MJ10 with human verification, limited simulated pothole AI review, report decisions, duplicate correction, privacy safeguards, trust restrictions, appeals and contextual quality analytics. Seven new reconciliation topics retain all prior issues. Documentation validation checks IDs, structure, references, links and unchanged baseline/access/citizen/authority documents. These are planned workflows, not executed application or model tests. Later consolidated milestones complete governance and proposed lifecycle reconciliation.
 
-These items record planning work. Further requirements batches and product interfaces are pending.
+These items record planning work. The requested specification programme is drafted; detailed approval and product implementation remain pending.
+
+## Consolidated specification validation
+
+On 16 December 2026, automated documentation checks verified 380 unique baseline IDs, 63 extensions (AC20/GV25/DI18), 15 roles, 115 distinct permission IDs, 32 access scenarios, 59 journeys, 479 interface IDs in the required family ranges, 22 categories and 39 metrics. All 29 original reconciliation topics appear in the consolidated crosswalk. The 14 GJ and 18 DI titles match the supplied brief, ignoring terminal sentence punctuation.
+
+The check resolved 3,462 relative Markdown links and anchors, checked new identifier/permission references, required GJ/DI/metric fields, interface types/priorities and baseline coverage. It found no uncovered baseline ID or interface without baseline references. Git comparison against f33c1b2 confirmed that protected baseline, role, permission/allocation, scenario, taxonomy and earlier journey files remain unchanged; the original incident lifecycle is preserved as an unchanged prefix. Its 13 principal and eight alternative labels remain intact. All 13 changed files are frontend Markdown; whitespace checks passed.
+
+Review retained authenticated operational access, distinct entity states, independent repair approval, finite exceptional access, metric provenance and simulation boundaries. The unavailable F1–F60 source, substantive policy approvals and real integrations prevent unconditional readiness. These are documentation checks only: no application, browser, accessibility-conformance, authorization, AI or backend tests were performed. Application source, dependencies, configuration, backend files and root PLAN.md remain unchanged. Outcome: CONDITIONAL PASS pending the decision register and later implementation assurance.
 
 ## Implemented and checked
 
@@ -50,9 +69,9 @@ Native visualization specialists have been unavailable in the working skill cata
 
 ## Pending work
 
-- Review the complete Batch 02 draft with the product owner, reconcile it against the approved baseline and resolve open Batch 01 decisions. Document the remaining [requirements batches](../requirements/README.md#documentation-batches).
+- Review the completed [specification drafts](../requirements/README.md#documentation-batches) and resolve the consolidated decision register, including the unavailable original F1–F60 source. Documentation coverage is not detailed approval.
 - Review all Batch 03 drafts with the product owner; reconcile institutional mandates, delegation, independent approval, field disclosure, finite exceptional-access validity, audit references and backend authorization/execution contracts. Resolve the [seven reconciliation items](../requirements/governance-requirements.md#reconciliation-register) before finalizing the affected policy; the drafts do not establish production controls.
-- Define application modules and routes. Install the remaining core dependencies incrementally and set up testing infrastructure.
+- Review proposed routes and define application modules under the next authorized foundation milestone. Install the remaining core dependencies incrementally and set up testing infrastructure.
 - Establish typed services and mock data, then verify the expanded foundation.
 - Approve brand identity and creative direction. Develop the design system and visual assets.
 - Build the public website, citizen application and restricted authority application.
