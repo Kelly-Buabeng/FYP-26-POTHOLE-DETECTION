@@ -1,18 +1,12 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+@import "../styles/tokens.css";
+@import "../styles/foundation.css";
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+  --color-background: var(--surface);
+  --color-foreground: var(--text);
+  --color-subtle: var(--muted);
+  --color-panel: var(--canvas);
+  --color-divider: var(--rule);
+  --color-danger: var(--negative);
+  --font-sans: var(--sans);
 }

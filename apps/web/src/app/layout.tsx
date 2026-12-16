@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import localFont from "next/font/local";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { FoundationProviders } from "@/components/providers";
 import { regional } from "@/config/regional";
 import "./globals.css";
-import "@/styles/foundation.css";
+const inter = localFont({
+  src: "../../docs/design/inter.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--inter",
+  fallback: ["Segoe UI", "Arial", "sans-serif"],
+});
+// Only a non-sensitive appearance preference is read before first paint.
+const initialAppearance = `(()=>{let m="system";try{const p=localStorage.getItem("rw:appearance");if(p==="dark"||p==="light")m=p}catch{}const d=document.documentElement.dataset;d.preference=m;d.tone=m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m})()`;
 
 export const metadata: Metadata = {
   title: "Roadwatch Ghana",
@@ -16,22 +24,15 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations("Common");
   return (
-    <html lang={regional.locale}>
+    <html lang={regional.locale} className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: initialAppearance }} />
+      </head>
       <body>
         <a className="skip-link" href="#main-content">
           {t("skip")}
         </a>
-        <header>
-          <p>
-            {t("product")} — {t("company")}
-          </p>
-          <nav aria-label={t("foundation")}>
-            <Link href="/">{t("home")}</Link>
-            <Link href="/citizen">{t("citizen")}</Link>
-            <Link href="/authority">{t("authority")}</Link>
-          </nav>
-          <p>{t("notice")}</p>
-        </header>
+
         <NextIntlClientProvider>
           <FoundationProviders>{children}</FoundationProviders>
         </NextIntlClientProvider>
