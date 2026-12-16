@@ -1,9 +1,9 @@
 // Original review sketches. Array order follows RW01–RW22.
 const categories = [
-  ["Surface defects", "M7 3 2 21M17 3l5 18M6 14l3-3 5 1 3 4-5 2-5-1zM10 11l2-3-2-2 2-3"],
+  ["Surface defects", "M7 3 3 21M17 3l4 18M13 3l-3 6 4 3-5 8M11 16l4 2"],
   ["Gravel roads", "M7 3 2 21M17 3l5 18M11 6h2M9 10h1m3 1h2m-7 5h3m3-1h1m-4 5h4"],
   ["Road edges", "M4 21 8 3M13 3l1 6-3 2 5 2-2 4 1 4M18 6l2 4m-1 6 2 4"],
-  ["Drainage", "M2 5h20M3 9h18v10H3zM7 9v10m5-10v10m5-10v10"],
+  ["Drainage", "M3 5h18v14H3zM7 9v6m5-6v6m5-6v6"],
   ["Flooding", "M12 2q-7 9 0 10 7-1 0-10ZM2 15q3-3 6 0t6 0 7 0M2 20q3-3 6 0t6 0 7 0"],
   ["Bridges", "M2 13h20M5 20V4m14 16V4M2 8Q5 6 5 5q7 11 14 0l3 3M9 10v3m6-3v3"],
   [
@@ -27,10 +27,17 @@ const categories = [
   ["Encroachment", "M3 21V3m5 18V10l7-6 7 6m-2-1v12H8m5 0v-6h3v6M3 12h5"],
   ["Temporary incidents", "M12 3 1.8 21h20.4zM12 9v5m0 3v.2"],
   ["Road design", "M3 20v-4q0-5 6-5h6q5 0 5-6V3M9 21v-2q0-3 4-3h2q7 0 7-4M3 7h7m-3-3 3 3-3 3"],
-  ["Unclassified", "M5 5h14v15H5zM9 10a3 3 0 1 1 4 3l-1 1m0 3v.1M9 3h6"],
+  ["Unclassified", "M12 2a10 10 0 1 0 .1 0M9 9a3 3 0 1 1 4 3l-1 1m0 4v.1"],
 ];
 
 const strokes = {
+  menu: "M3 7h18M3 16h18",
+  camera: "M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 1 0 .1 0",
+  locate: "M12 5a7 7 0 1 0 .1 0M12 2v5m0 10v5M2 12h5m10 0h5M12 12h.1",
+  pin: "M12 22S4 15 4 10a8 8 0 0 1 16 0q0 5-8 12M12 7a3 3 0 1 0 .1 0",
+  arrow: "M5 19 19 5M6 5h13v13",
+  tools: "M14 4a6 6 0 0 0-4 8l-7 7 2 2 7-7a6 6 0 0 0 8-5l-4 2-4-4z",
+  inbox: "M2 14 6 4h12l4 10v6H2zM2 14h6l2 3h4l2-3h6",
   right: "M4 12h16m-6-6 6 6-6 6",
   next: "M9 6l6 6-6 6",
   down: "M6 9l6 6 6-6",
@@ -55,5 +62,5 @@ const strokes = {
 function icon(key, size = 20) {
   const path = typeof key === "number" ? categories[key - 1][1] : strokes[key];
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
+    stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
 }

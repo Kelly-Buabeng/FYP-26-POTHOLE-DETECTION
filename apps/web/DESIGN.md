@@ -1,24 +1,26 @@
 # Roadwatch Ghana — Design direction
 
-**Proposed for product-owner review · 16 December 2026 · A Neuvora Product**
+**Approved direction · Execution pending final visual review · 16 December 2026 · A Neuvora Product**
 
-[Open the seven studies locally](docs/design/index.html) · [Proposed tokens](docs/design/tokens.css) · [Symbol study](docs/design/mark.svg)
+[Desktop gallery](docs/design/index.html#desktop) · [Mobile gallery](docs/design/index.html#mobile) · [Proposed tokens](docs/design/tokens.css)
 
-Open the HTML file directly in a current browser with JavaScript enabled. Select a title for the full-size artboard, then **All studies** to return. Pan on small screens. The gallery is responsive. Its screens are fixed studies of composition, with static controls and synthetic content. None of these files belongs in an application route.
+Open the gallery locally with JavaScript enabled. Each preview links to a full-size responsive study. Preview frames show the first 1100 px at desktop width or 910 px at phone width. The full studies scroll. Navigation between studies, disclosure, category selection and paired map selections support review. Other controls illustrate appearance only. All operational content is synthetic. No application routes, external services or user submissions are involved.
 
 [Product scope](PRODUCT.md), [architecture](docs/architecture/overview.md) and the [decision register](docs/requirements/decision-register.md) govern this proposal. It leaves the [engineering foundation](docs/implementation/engineering-foundation.md) and its outstanding checks unchanged. This is the design recommendation for DEC26. It grants no product, route or implementation approval.
 
-## Follow the road
+## A shared institutional identity
 
 A resident notices a blocked drain. An officer receives several reports about it. An inspector needs to know which drain, and a reviewer needs to know who verified the repair. Use the **road name, current state and next safe action** as the thread through these views. Keep the distinctions between observation, assessment and resolution visible.
 
-Aim for reassurance at first contact and precision during a shift. Take visual cues from the road itself. An open bend, a short painted line and the contrast of red earth against vegetation carry more local meaning than a crest. The illustrated minibus and hillside town give the public site warmth. In operations the same green, lettering and directional stroke become a stable navigation edge and selected row. Reserve the large illustration for places where it can aid orientation. Keep it away from evidence and operational data.
+The product owner approved a monochrome institutional identity, the stacked Option C wordmark, restrained national accents and realistic editorial photography. This supersedes the green palette, [archived W](docs/design/archive/mark.svg), illustrated road and Source Sans 3 from `f0e0ded`. No decorative road animation. The exact typography, tokens and seven compositions below are proposed executions.
+
+Use a recognisable Ghanaian setting on the public page. Move attention to tasks after sign-in. Give a citizen's next action and an officer's next decision equal care. Use alignment and weight to make them easy to find. Keep safety, scope, dates and limitations readable.
 
 | Study        | What to judge                                                                                               |
 | ------------ | ----------------------------------------------------------------------------------------------------------- |
 | 01 Public    | Can someone identify the service, sign in and learn the safety boundary without seeing private activity?    |
 | 02 Citizen   | Can Ama distinguish work in progress from a draft stored on this device?                                    |
-| 03 Reporting | Can she search in everyday terms, recognise a drain, save and continue safely? Four steps are illustrative. |
+| 03 Reporting | Can she recognise a drain, correct a location and add evidence safely? The three steps are illustrative.    |
 | 04 Executive | Can an oversight lead distinguish incoming volume from the current backlog and reach urgent cases?          |
 | 05 Incidents | Can an officer keep place in the queue while reviewing severity, priority, associated reports and activity? |
 | 06 Geography | Can an inspector identify the same incident in either representation and see location uncertainty?          |
@@ -33,15 +35,15 @@ Aim for reassurance at first contact and precision during a shift. Take visual c
 
 ### Identity construction
 
-[Two strokes](docs/design/mark.svg) form a forward-leaning W. The negative space reads as a lane. The detached clay terminal marks a moment of observation along a continuous journey. Pair the symbol with Source Sans 3 bold in title case, optically tight at −0.045em. Keep Ghana on the same baseline. Allow a gap of a quarter of the mark height and half its height clear on each side of the lockup.
+Use live type in [study 07](docs/design/index.html?view=system). Set **Roadwatch** in carbon at weight 750, with **Ghana** beneath at 79% of its size, weight 660 and dark grey. Use −0.036em tracking above and −0.027em below. Align the left stems optically. Draw a 2 px minimum line just inside the width of Ghana, with equal red, gold and green segments. This line is decorative and never conveys status.
 
-Use the horizontal signature from 176 px wide on light paper or white. Reverse the complete silhouette to white on forest. For single-ink printing use solid black, preserving the lane and gap. Compact spaces take the symbol with the full accessible name. For 16–20 px favicons test a simplified solid W with the terminal joined. At 24 px and up retain the separation. Centre a white mark within the inner two thirds of a forest app tile, allowing platform masking. Optical exports, user recognition and trademark clearance remain open.
+Use 23 px for the public signature, 21 px in the authority sidebar and 18–19 px in compact headers. Preserve both lines in navigation. Leave at least half the height of Ghana clear on all sides. Reverse the text to off-white and light grey on carbon. Keep a single-ink print variant without the accent. For favicon review try a single bold R at 16 and 32 px. No freestanding symbol or trademark clearance is implied.
 
 ## Colour, type and space
 
-[Tokens](docs/design/tokens.css) are the sole proposed value source. Raw pigments and the neutral ramp feed semantic roles, then component aliases such as `--button-bg` and `--row-selected`. Carry this layering into scoped CSS variables and the existing Tailwind architecture after approval. Reference roles in components. Illustration pigments are local to the artwork.
+[Tokens](docs/design/tokens.css) are the sole proposed value source. Raw pigments and the neutral ramp feed semantic roles, then component aliases such as `--button-bg` and `--row-selected`. Carry this layering into scoped CSS variables and the existing Tailwind architecture after approval. Reference roles in components. Keep the photographic colour range separate from UI tokens.
 
-- **Brand** uses pine for action, forest for navigation, paper for storytelling, paint for a directional accent and clay for the mark. Use white work surfaces over a quiet canvas. Dark mode raises surfaces one neutral step, lightens interactive ink and keeps text dark on bright actions. Respect the appearance preference and system default. The specimen shows reverse identity, not a complete dark screen.
+- **Brand** uses carbon #111111 for actions and headings, graphite #292929 for hover, slate #71717A for control edges, ash #E4E4E7 for dividers, off-white #F7F7F8 for supporting areas and white #FFFFFF for primary surfaces. Secondary text uses #595960. Reserve colour for the signature and meaningful states or data. Use carbon canvas, #1C1C1E raised panels, #C2C2C9 secondary labels and light actions in dark mode. Respect system and user preferences. The specimen demonstrates the reversed identity only.
 - **Interaction** uses default, hover and pressed action pairs. A selected surface also gets an inset rule and a check, label or current-state marker. Use a 3 px focus ring with 2 px contrasting separation. Substitute a surface halo over imagery. Thin rules only separate content. Essential boundaries use edge. Disabled controls retain legible text and explain unavailability.
 - **Meaning** uses success with check, warning with caution sign, error with error text and information with a named cue. Severity always includes level and name from [the lifecycle](docs/workflows/incident-lifecycle.md), 1 Minor through 5 Critical. Unknown has its own neutral label. Priority uses a separate ordered field and violet emphasis, with override history. No invented ranks, weights or deadlines. Critical safety comes before volume.
 - **Progress** pairs a calendar with scheduled, tools with in progress, a completion tick with repair completed, a clock with pending verification, a shield with resolution verified and text with closed. Retain all approved lifecycle names in operations. A completed repair still requires independent verification. Citizen summaries need mapping approval. Use separate chart and map palettes for data.
@@ -50,46 +52,45 @@ Representative ratios calculated from rendered tokens using relative luminance. 
 
 | Pair                    | Light |  Dark |
 | ----------------------- | ----: | ----: |
-| Text / surface          | 14.44 | 13.42 |
-| Muted / surface         |  6.02 |  8.21 |
-| Button label / action   |  6.94 | 11.18 |
-| Label / hover           |  8.94 | 13.23 |
-| Label / pressed         | 12.26 |  8.69 |
-| Focus / surface         |  6.64 |  9.20 |
-| Control edge / surface  |  4.36 |  5.16 |
-| Critical / selected row |  6.72 |  4.89 |
+| Text / surface          | 18.88 | 15.89 |
+| Muted / surface         |  6.95 |  9.60 |
+| Button label / action   | 18.88 | 17.64 |
+| Label / hover           | 14.55 | 14.88 |
+| Label / pressed         | 11.48 | 10.66 |
+| Focus / surface         |  6.64 |  8.81 |
+| Control edge / surface  |  4.83 |  5.94 |
+| Critical / selected row |  6.79 |  7.13 |
 
-Paint on forest gives 8.28∶1 and pine on paper 6.49∶1. These checks cover solid pairs only. Recheck compositing, adjacent chart marks, map halos, focus visibility, high contrast, enlarged text and assistive technology on actual controls before claiming compliance.
+These checks cover solid pairs only. Recheck compositing, adjacent chart marks, map halos, focus visibility, high contrast, enlarged text and assistive technology on actual controls before claiming compliance.
 
 ### Typography
 
-Use **Source Sans 3**, then Segoe UI, Arial and sans-serif. Its open shapes suit street names and compact columns. A single upright variable file serves editorial and operational views. Self-host with swap, reserve line boxes and preload only if measured useful. Use rem equivalents of these nominal pixel pairs and unitless leading. Allow wrapping before truncation. Use lining tabular figures for money, measures, times and identifiers, align decimals and right-align quantities.
+Use **Inter**, then Segoe UI, Arial and sans-serif. Source Sans 3 remains readable, but Inter's variable optical sizing gives the two-line wordmark more compact proportions and lets one file serve editorial display and dense numeric columns. Keep optical sizing automatic. Self-host with swap, reserve line boxes and preload only if measured useful. Use rem equivalents of these nominal pixel pairs and unitless leading. Allow wrapping before truncation. Use lining tabular figures for money, measures, times and identifiers, align decimals and right-align quantities.
 
-| Use                         | Size / line    | Weight           | Tracking          |
-| --------------------------- | -------------- | ---------------- | ----------------- |
-| Public display              | 40/44 to 74/74 | 700              | −0.05em           |
-| Page heading                | 30/34 to 34/38 | 700              | −0.035em          |
-| KPI                         | 32/38 to 42/52 | 700              | −0.04em           |
-| Section / lead              | 21/28 or 22/30 | 650 or 400       | −0.02em or normal |
-| Reading / form              | 17/24 or 18/26 | 400, 650 actions | normal            |
-| Operational / table         | 16/22 or 15/21 | 400, 600 labels  | normal            |
-| Caption / axis              | 14/20          | 400 or 600       | normal            |
-| Short navigation group only | 12/16          | 650              | 0.10em            |
+| Use                 | Size / line    | Weight           | Tracking           |
+| ------------------- | -------------- | ---------------- | ------------------ |
+| Public display      | 28/30 to 82/85 | 600              | −0.047em           |
+| Page heading        | 26/30 to 40/46 | 610              | −0.036em           |
+| KPI                 | 30/36 to 52/62 | 580              | −0.042em           |
+| Section / lead      | 19/24 or 20/29 | 610 or 400       | −0.034em or normal |
+| Reading / form      | 16/24          | 400, 550 actions | normal             |
+| Operational / table | 14/21          | 400, 610 labels  | −0.009em           |
+| Caption / axis      | 12/18 to 13/20 | 400 or 520       | −0.01em            |
 
 Default to en-GH, Africa/Accra and GHS. Externalise sentences, test expanded labels and check Ɛ ɛ Ɔ ɔ Ŋ ŋ Ƒ ƒ Ʋ ʋ and stacked tone marks in context with native readers before language release. Check shaping, fallback and clipping per language. No translation or full glyph coverage is presumed.
 
 ### Composition
 
-Use the 4 px spacing scale, 8–12 px within controls, 16–24 px between related fields, 32–64 px between sections. Keep a flat page plane, 1 px divisions, 6 px controls and 10 px panels. Use shadow only for floating surfaces. Reserve circles for radio choices, avatars and loci.
+Use the 4 px spacing scale, 8–12 px within controls, 16–24 px between related fields, 32–64 px between sections. Keep a flat page plane, 1 px divisions, 8 px controls and 10–12 px panels. Use shadow only for floating surfaces. Reserve circles for radio choices, avatars and loci.
 
-| Width       | Grid and gutters                         | Behaviour                                                                                                         |
-| ----------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Below 640   | 4 columns, 16 px margins, 12 px gaps     | Single reading order, labelled bottom navigation, full-width tasks and list-first geography                       |
-| 640–959     | 8 columns, 24 px margins, 16 px gaps     | Paired short fields, toolbar overflow, authority drawer and one detail pane                                       |
-| 960–1279    | 12 columns, 28 px margins, 20 px gaps    | 214 px sidebar where content fits, collapsible to labelled menu, secondary panel only with sufficient table width |
-| 1280 and up | 12 columns, 32–64 px margins, 24 px gaps | 240 px sidebar, persistent 320–400 px context, charts aligned to shared rows                                      |
+| Width      | Grid and gutters             | Behaviour                                                                                                   |
+| ---------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Up to 740  | 4 columns, 16–20 px margins  | Single column, bottom citizen navigation, two KPI pairs, stacked incident rows and map with contextual list |
+| 741–960    | 8 columns, 24 px margins     | Two citizen panes, compact navigation, full-width selected record before its table                          |
+| 961–1200   | 12 columns, 28 px margins    | Collapsible navigation, side-by-side incident detail, aligned chart pair                                    |
+| Above 1200 | 12 columns, 32–64 px margins | Persistent sidebar, aligned KPI strip and split chart, list and detail panes                                |
 
-Cap public content at 1200 px, citizen workspace at 1040 px, prose at 68ch and reporting forms at 640 px. Operations can grow to 1600 px and maps can fill the viewport. Collapse by available content width. Keep skip link, header, landmarks, page heading and primary action in reading order. Avoid obscuring focus with sticky bars or the software keyboard.
+Cap public content at 1430 px, citizen workspace at 1160 px, prose at 68ch and reporting forms at 640 px. Operations can grow to 1600 px and maps can fill the viewport. Collapse by available content width. Keep skip link, header, landmarks, page heading and primary action in reading order. Avoid obscuring focus with sticky bars or the software keyboard.
 
 Follow [information architecture](docs/architecture/information-architecture.md) and the [interface inventory](docs/requirements/interface-inventory.md). Citizen navigation keeps Overview, Explore, Report, My reports and Account in reach, with notifications above. The authority header keeps scope, freshness and account visible. Group permitted destinations in one sidebar. Inspectors and contractors get comfortable field controls, moderators get paired evidence and decisions, admins get explicit scope and change summaries. A detail view opens with identity, state and safe next action, then relevant evidence, history and secondary tabs. Preserve the originating query and scroll position. Use an inline pane for comparison, a drawer for brief context and a dedicated page for long tasks.
 
@@ -97,7 +98,7 @@ Follow [information architecture](docs/architecture/information-architecture.md)
 
 Plan custom Neuvora components around native semantics and approved Radix primitives where useful. Compose controls into field, collection, shell and feedback patterns, then domain views. Keep service state in typed feature boundaries. Share keyboard behaviour, naming and tokens across the two authenticated experiences. Density belongs to the task.
 
-Comfortable controls are 48 px high with 16 px insets. Use 52 px for a mobile next action and 36–40 px for compact pointer tools. Keep touch targets at least 44 × 44 px and avoid shrinking them for field staff. Every action needs an accessible name, visible keyboard focus, pressed feedback and an understandable busy or unavailable state. Include visible wording in the accessible name.
+Comfortable controls are 48 px high with 16 px insets. Use 44–52 px for a mobile next action and 36–40 px for compact pointer tools. Keep touch targets at least 44 × 44 px and avoid shrinking them for field staff. Every action needs an accessible name, visible keyboard focus, pressed feedback and an understandable busy or unavailable state. Include visible wording in the accessible name.
 
 | Family                         | Anatomy and behaviour to implement after approval                                                                                                                                                                                                                                                                                                                                         |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -122,13 +123,13 @@ Comfortable controls are 48 px high with 16 px insets. Use 52 px for a mobile ne
 
 Prefer **Lucide React** for general tools. Its open outlines, current-colour sizing and modest corners fit forms and dense rows. The architecture lists no second general library. A fully custom general set would duplicate common actions and add maintenance. Reserve original drawings for the infrastructure vocabulary that general libraries cannot reliably distinguish.
 
-Use a 24-unit square with a 2-unit safe inset, approximately 2-unit round strokes and joins. Centre optical mass against the label, snapping straight edges at small sizes. Use 16 px inline, 20 px navigation, 24 px category and 32 px instructional glyphs. Use the same action name everywhere. Hide decorative duplicates from speech. Never swap an action glyph for a different meaning by role.
+Use a 24-unit square with a 2-unit safe inset, 1.7-unit round strokes and joins. Centre optical mass against the label, snapping straight edges at small sizes. Use 16 px inline, 20 px navigation, 24 px category and 32 px instructional glyphs. Use the same action name everywhere. Hide decorative duplicates from speech. Never swap an action glyph for a different meaning by role.
 
-[Specimen 07](docs/design/index.html#system) and [icon paths](docs/design/icons.js) follow [RW01–RW22](docs/requirements/reporting-taxonomy.md) in order. Short captions are recognition aids only. Test broken surface versus loose aggregate, grate versus water, barrier versus works and transport versus cycling with local readers. Always show a descriptive label. Require legibility review at actual size before export.
+[Specimen 07](docs/design/index.html?view=system) and [icon paths](docs/design/icons.js) follow [RW01–RW22](docs/requirements/reporting-taxonomy.md) in order. Short captions are recognition aids only. Test broken surface versus loose aggregate, grate versus water, barrier versus works and transport versus cycling with local readers. Always show a descriptive label. Require legibility review at actual size before export.
 
-- Use a cropped landscape for onboarding and a small relevant outline for true empty states. Use quiet skeletons for loading, text with checks or warnings for feedback. Missing, hidden and processing evidence each need a distinct labelled placeholder. Never substitute an illustration for proof.
+- Use concise onboarding guidance and a small relevant outline for true empty states. Use quiet skeletons for loading, text with checks or warnings for feedback. Missing, hidden and processing evidence each need a distinct labelled placeholder. Never substitute an illustration for proof.
 - Use initials or a neutral silhouette for authorised accounts and text for organisations until marks are approved. No reporter avatars on public records. Use consented, licensed infrastructure images with capture context, accessible descriptions, provenance and safe redaction. Avoid sensitive coordinates, faces, plates and metadata in previews, exports and logs.
-- The mark, [landscape](docs/design/road.svg), map geometry and review glyphs were drawn for this proposal. No tile feed, photo library, third-party icon paths or partner artwork is embedded. Before release record creator, origin, rights, attribution, permitted edits, version and approval per asset.
+- Map geometry and review icons are original study drawings. The public photograph is credited below. No tile feed, third-party icon paths or partner artwork is embedded. Keep an asset record of creator, origin, rights, attribution, version and approved use.
 
 ### Motion
 
@@ -155,11 +156,13 @@ Use [analytics guidance](docs/analytics/analytics-and-intelligence.md) and the [
 
 ## Rights, review and handoff
 
-- [Adobe Source Sans 3 release](https://github.com/adobe-fonts/source-sans/tree/6ff242b93a9b863cbe55a27630e0d2d26bcc11de) provides the unmodified upright variable WOFF2 from `WOFF2/VF/SourceSans3VF-Upright.ttf.woff2`. The [included SIL OFL 1.1](docs/design/LICENSE.md) permits commercial embedding. Preserve the licence and notices, respect the reserved name Source, and never sell the font by itself. Only the review uses this local copy.
+- [Inter v4.1](https://github.com/rsms/inter/tree/v4.1/docs/font-files) supplies the locally hosted upright InterVariable.woff2. The [SIL OFL 1.1](docs/design/inter-license.txt) permits commercial embedding. Preserve the copyright and licence. Never sell the font on its own. No Apple font or runtime font service.
+- [Circle the Wonderland](https://commons.wikimedia.org/wiki/File:Circle_the_Wonderland.jpg) by Goldenwabbit, 11 June 2023, shows Kwame Nkrumah Interchange in Accra. The [1920 px Wikimedia rendition](https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Circle_the_Wonderland.jpg/1920px-Circle_the_Wonderland.jpg) is stored as `accra.jpg` with responsive display cropping. The photo and any adaptations of it are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Commercial use is permitted with attribution, licence link, indication of changes and ShareAlike on adaptations. Retain the credit when sharing the sheets. The photo provides context only and implies no partnership or deployment.
 - [Lucide's licence](https://github.com/lucide-icons/lucide/blob/main/LICENSE) permits commercial use under ISC with MIT terms for Feather-derived work. Preserve both notices and verify the exact package version before distribution. No package added. These checks do not clear trademarks or future data rights.
-- Browser review covered the seven studies, title links, synthetic counts and fit of the overview at 320, 390, 768, 1024 and 1440 px. The critique led to clearer separation of the greeting from the landscape, corrected street labels and full-size phone views. Dense tables and map symbols still need task testing. The reviewed palette and artwork do not establish accessibility compliance or responsive application behaviour.
+- Chrome review covered every study at 320, 390, 768, 1024, 1280 and 1440 px. The critique led to looser headline and signature tracking, a full-width mobile reporting action, clearer menu separation, left-aligned search and taller compact touch controls. No document-level horizontal overflow appeared at the six widths. Recheck native readers, real evidence workflows, zoom, font coverage, cross-browser input, colour perception and long operational records before release. These studies cannot establish compliance.
+- The two local, untracked review captures are `test-results/desktop-review.png` and `test-results/mobile-review.png`. For an individual full-size study, select its tile in either gallery. The phone and desktop previews share the same markup and reflow rules.
 
-**One product-owner checkpoint.** Approve or request changes to the direction as a whole, including the W and endorsement, editorial illustration, type and theme tokens, citizen and operational densities, Lucide and category sketches, and chart and map conventions. Record the decision against DEC26. Keep detailed routes, status mappings, geographic disclosure, data rights and metric policies with their existing owners.
+**Final visual checkpoint.** Review the execution of Option C, public photography and typography, citizen flow, operational density and responsive behaviour. The direction is approved. The final execution and production implementation still need sign-off under DEC26. Detailed routes, status mappings, geographic disclosure, data rights and metric policies remain with their existing owners.
 
 After approval, sequence the work as follows.
 
