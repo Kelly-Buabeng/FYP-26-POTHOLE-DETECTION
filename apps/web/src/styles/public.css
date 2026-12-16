@@ -297,3 +297,30 @@
     gap: 0;
   }
 }
+.site-photo figcaption > span {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s3);
+  text-wrap: balance;
+}
+.site-photo a:last-child {
+  white-space: nowrap;
+}
+@media (max-width: 42rem) {
+  .site-photo figcaption > span {
+    display: grid;
+    gap: var(--s1);
+    justify-items: start;
+  }
+}
+.site-head .rw-btn[data-variant="primary"] {
+  font-weight: 580;
+}
+@media (max-width: 22rem) {
+  .site-head .rw-brand {
+    font-size: 1.125rem;
+  }
+  .site-head .rw-btn[data-variant="primary"] {
+    padding-inline: var(--s2);
+  }
+}

@@ -1,4 +1,7 @@
 "use client";
+import { useStore } from "zustand";
+import { organizations, resolvePersona } from "@/mocks/fixtures";
+import { canEnter } from "@/features/authentication/access-boundary";
 import { CategoryIcon } from "@/features/reporting/category-icon";
 import { Button, Select } from "@/components/ui/controls";
 import { useState } from "react";
@@ -14,11 +17,34 @@ export function FoundationProbe() {
     scenarios = useTranslations("Scenarios"),
     quality = useTranslations("Quality");
   const { store } = useFoundation();
+  const session = useStore(store, (s) => s.session);
+  const assigned = organizations.filter((o) =>
+    session?.memberships.some((m) => m.active && o.id === m.organizationId),
+  );
   const [scenario, setScenario] = useState<MockScenario>("normal");
   const result = useIncidents(scenario);
 
   return (
     <section className="rw-stack" aria-label={t("foundation")}>
+      {session?.audience === "authority" && assigned.length > 1 && (
+        <label className="rw-label">
+          Active organisation
+          <Select
+            value={session.organizationId ?? ""}
+            onChange={(event) => {
+              const next = resolvePersona(session.identity.id, event.target.value);
+              if (next?.organizationId === event.target.value && canEnter(next, "authority"))
+                store.getState().replace(next);
+            }}
+          >
+            {assigned.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
       <div className="rw-between rw-inset">
         <div>
           <b>{t("synthetic")}</b>
@@ -81,6 +107,9 @@ export function FoundationProbe() {
         <Button variant="outline" onClick={() => void store.getState().end()}>
           {t("signOut")}
         </Button>{" "}
+        <Button variant="outline" onClick={() => void store.getState().end(true)}>
+          Simulate session expiry
+        </Button>
         <Link href="/auth/sign-in">{t("selection")}</Link>{" "}
         <Link href="/authority">{t("authority")}</Link>
       </p>

@@ -1,5 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { signInFor } from "./destinations";
 import Link from "next/link";
 import { useStore } from "zustand";
 import { useTranslations } from "next-intl";
@@ -13,14 +15,22 @@ export function AccessBoundary({
   audience: "citizen" | "authority";
   children: ReactNode;
 }) {
+  const path = usePathname();
   const t = useTranslations("Common");
   const { store, mockStatus } = useFoundation();
   const session = useStore(store, (s) => s.session);
+  const expired = useStore(store, (s) => s.expired);
+  const link = (
+    <Link className="rw-link" href={signInFor(audience, path)}>
+      {t("signIn")}
+    </Link>
+  );
   if (!mockMode)
     return (
       <>
         <h1>{t("denied")}</h1>
         <p>{t("disabled")}</p>
+        {link}
       </>
     );
   if (mockStatus !== "ready")
@@ -30,10 +40,10 @@ export function AccessBoundary({
     return (
       <>
         <h1>{t("denied")}</h1>
-        <p>{t("deniedDetail")}</p>
-        <Link href={audience === "citizen" ? "/auth/sign-in" : "/authority/auth/sign-in"}>
-          {t("signIn")}
-        </Link>
+        <p role="status">
+          {expired ? "Your session has expired. Sign in again to continue." : t("deniedDetail")}
+        </p>
+        {link}
       </>
     );
   return <>{children}</>;

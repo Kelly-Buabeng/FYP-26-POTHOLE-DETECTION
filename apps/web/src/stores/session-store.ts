@@ -6,7 +6,8 @@ export interface SessionState {
   revision: number;
   cleanupOwner: string | null;
   ending: boolean;
-  end: () => Promise<boolean>;
+  expired: boolean;
+  end: (expired?: boolean) => Promise<boolean>;
   replace: (session: MockSession | null) => void;
 }
 export function createSessionStore(queryClient: QueryClient) {
@@ -15,10 +16,12 @@ export function createSessionStore(queryClient: QueryClient) {
     revision: 0,
     cleanupOwner: null,
     ending: false,
-    async end() {
+    expired: false,
+    async end(expired = false) {
       if (get().ending) return false;
       const owner = get().cleanupOwner ?? get().session?.identity.id;
       get().replace(null);
+      set({ expired });
       if (!owner) return true;
       set({ ending: true });
       try {
@@ -44,7 +47,7 @@ export function createSessionStore(queryClient: QueryClient) {
       void queryClient.cancelQueries();
       queryClient.clear();
       const revision = get().revision + 1;
-      set({ revision, session: session ? { ...session, revision } : null });
+      set({ revision, expired: false, session: session ? { ...session, revision } : null });
     },
   }));
 }

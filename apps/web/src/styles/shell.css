@@ -45,23 +45,6 @@
 .rw-frame > main > p {
   max-width: 68ch;
 }
-.rw-shell[data-shell="public"] h1 {
-  font-size: var(--display);
-  letter-spacing: -0.047em;
-}
-.rw-shell[data-shell="public"] main > p:first-of-type {
-  font-size: clamp(1.2rem, 2.1vw, 1.75rem);
-  max-width: 37ch;
-  line-height: 1.35;
-  color: var(--text);
-}
-.rw-shell[data-shell="public"] main {
-  padding-block: clamp(3rem, 9vw, 9rem);
-}
-.rw-shell[data-shell="authentication"] main {
-  max-width: 30rem;
-  margin-inline: auto;
-}
 .rw-frame:has(.rw-rail) {
   display: grid;
   grid-template-columns: var(--rail) minmax(0, 1fr);

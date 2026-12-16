@@ -1,3 +1,4 @@
+import { createEntryFlow } from "./entry-flow";
 import { entryRequest } from "./entry-contract";
 import { http, HttpResponse } from "msw";
 import { z } from "zod";
@@ -19,6 +20,7 @@ const error = (status: number) =>
     { status, headers: { "x-correlation-id": "mock-correlation" } },
   );
 export function createMockHandlers() {
+  const entry = createEntryFlow();
   const accepted = new Map<string, { fingerprint: string; reference: string }>();
   return [
     http.post("*" + mockApiPath + "/entry", async ({ request }) => {
@@ -26,10 +28,13 @@ export function createMockHandlers() {
       if (!result.success) return error(400);
       await new Promise((resolve) => setTimeout(resolve, 300));
       if (result.data.scenario === "error") return error(503);
-      return HttpResponse.json("accepted");
+      return HttpResponse.json(entry(result.data));
     }),
     http.get("*" + mockApiPath + "/incidents", ({ request }) => {
-      const session = resolvePersona(request.headers.get("x-mock-persona"));
+      const session = resolvePersona(
+        request.headers.get("x-mock-persona"),
+        request.headers.get("x-mock-organization"),
+      );
       if (!session) return error(401);
       const org = request.headers.get("x-mock-organization");
       if (org !== (session.organizationId ?? "personal")) return error(403);

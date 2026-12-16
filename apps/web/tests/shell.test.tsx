@@ -23,7 +23,9 @@ test("a guest receives a keyboard-accessible public fallback without protected c
   expect(screen.queryByText("Private record")).not.toBeInTheDocument();
   expect(screen.getByRole("heading")).toHaveTextContent("Access restricted");
   await user.tab();
-  expect(screen.getByRole("link")).toHaveFocus();
+  expect(screen.getByRole("link", { name: "Public information" })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole("link", { name: "Access verification" })).toHaveFocus();
   expect(mocksAllowed("production", "true")).toBe(false);
   expect(mocksAllowed("development", undefined)).toBe(false);
 });

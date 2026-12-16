@@ -32,7 +32,10 @@ export default function Home() {
             <a href="https://commons.wikimedia.org/wiki/File:Circle_the_Wonderland.jpg">
               Goldenwabbit · Circle the Wonderland
             </a>{" "}
-            · Cropped · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+            <span>
+              Responsive crop ·{" "}
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+            </span>
           </span>
         </figcaption>
       </figure>

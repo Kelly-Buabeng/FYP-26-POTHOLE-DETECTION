@@ -30,10 +30,11 @@ if (process.env.DESIGN_REVIEW === "true" && process.env.FOUNDATION_PRODUCTION !=
       await expect(page.getByRole("heading", { name: /Report a road issue/ })).toBeVisible();
       await capture("Public shell");
       await page.goto("/auth/sign-in");
-      await expect(page.getByText("Use mock identity")).toBeEnabled();
+      await expect(page.getByText("Development tools")).toBeVisible();
       await capture("Authentication shell");
       for (const persona of ["citizen", "officer"]) {
         if (persona === "officer") await page.goto("/authority/auth/sign-in");
+        await page.getByText("Development tools", { exact: true }).click();
         await page.locator("#persona").selectOption(persona);
         await page.getByRole("button", { name: "Use mock identity" }).click();
         await expect(page.getByText(/Synthetic blocked drain/)).toBeVisible();

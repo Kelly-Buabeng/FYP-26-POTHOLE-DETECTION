@@ -270,7 +270,31 @@ export const personas = {
   superAdmin: session("admin-abena", "Abena (fictional)", "R15", "org-coastal", []),
 } satisfies Record<string, MockSession>;
 export type PersonaId = keyof typeof personas;
-export function resolvePersona(id: string | null): MockSession | null {
+// Separate fixture for service-assigned memberships. Never expand the single-office officer.
+const offices = ["org-coastal", "org-inland"] as const;
+export function resolvePersona(
+  id: string | null,
+  organization?: string | null,
+): MockSession | null {
+  if (id === "multi") {
+    const office = offices.find((o) => o === (organization ?? offices[0]));
+    if (!office) return null;
+    const scoped = session("multi", "Adjoa (fictional)", "R03", office, [
+      "authority_workspace.view",
+      "incidents.view",
+    ]);
+    scoped.memberships = offices.map((organizationId) => ({
+      organizationId,
+      role: "R03",
+      active: true,
+    }));
+    for (const grant of scoped.grants)
+      grant.recordIds = [
+        "workspace",
+        office === "org-coastal" ? "incident-drain" : "incident-surface",
+      ];
+    return scoped;
+  }
   const found =
     id &&
     (Object.hasOwn(personas, id)

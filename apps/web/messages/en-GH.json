@@ -11,7 +11,7 @@
     "signIn": "Access verification",
     "disabled": "Operational access is unavailable. Production authentication has not been connected.",
     "denied": "Access restricted",
-    "deniedDetail": "Use an eligible development identity to verify this boundary. No protected data is displayed.",
+    "deniedDetail": "Sign in with an eligible account to continue. No protected information is displayed.",
     "loading": "Preparing synthetic services…",
     "failed": "Synthetic services could not start. Reload to retry.",
     "signOut": "End mock session",

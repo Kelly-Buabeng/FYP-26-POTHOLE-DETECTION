@@ -47,6 +47,7 @@ if (production) {
 } else {
   test("mock session, scoped data, failure recovery and logout", async ({ page }) => {
     await page.goto("/auth/sign-in");
+    await page.getByText("Development tools", { exact: true }).click();
     await page.locator("#persona").selectOption("citizen");
     await page.getByRole("button", { name: "Use mock identity" }).click();
     await expect(page.getByText(/Synthetic blocked drain/)).toBeVisible();
@@ -62,6 +63,7 @@ if (production) {
     await page.getByRole("link", { name: "Authority workspace" }).click();
     await expect(page.getByRole("heading", { name: "Access restricted" })).toBeVisible();
     await page.getByRole("link", { name: "Access verification" }).click();
+    await page.getByText("Development tools", { exact: true }).click();
     await page.locator("#persona").selectOption("officer");
     await page.getByRole("button", { name: "Use mock identity" }).click();
     await expect(page.getByRole("heading", { name: "Authority foundation" })).toBeVisible();

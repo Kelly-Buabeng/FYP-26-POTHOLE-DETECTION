@@ -1,4 +1,5 @@
 "use client";
+import { PasswordInput } from "@/components/ui/password";
 import { useState } from "react";
 import { MoreHorizontal, HelpCircle, ArrowRight } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -69,6 +70,9 @@ function Controls() {
         </FieldGroup>
         <Choice label="Include archived records" />
         <Choice label="Reduce data use" kind="switch" />
+        <Field id="specimen-secret" label="Sample password" hint="Fictional characters only.">
+          {(attrs) => <PasswordInput {...attrs} autoComplete="off" />}
+        </Field>
         <Field id="date" label="Date">
           {(attrs) => <Input type="date" {...attrs} />}
         </Field>

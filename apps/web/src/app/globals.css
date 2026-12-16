@@ -4,6 +4,7 @@
 @import "../styles/patterns.css";
 @import "../styles/shell.css";
 @import "../styles/public.css";
+@import "../styles/entry.css";
 @theme inline {
   --color-background: var(--surface);
   --color-foreground: var(--text);

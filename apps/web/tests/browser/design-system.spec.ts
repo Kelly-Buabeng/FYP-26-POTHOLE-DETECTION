@@ -66,7 +66,7 @@ if (production) {
     expect(chunks.length).toBeGreaterThan(0);
     expect(
       chunks.filter((file) =>
-        /Component families|Only synthetic examples|Fictional geometry/.test(
+        /Component families|Only synthetic examples|Fictional geometry|preview-road|Simulate enquiry|Use officer@example/.test(
           readFileSync(join(base, file), "utf8"),
         ),
       ),
@@ -131,6 +131,7 @@ if (production) {
     for (const persona of ["citizen", "officer"]) {
       await page.goto("/auth/sign-in");
       await fits(page);
+      await page.getByText("Development tools", { exact: true }).click();
       await page.locator("#persona").selectOption(persona);
       await page.getByText("Use mock identity").click();
       await expect(page.getByText(/Synthetic blocked drain/)).toBeVisible();
