@@ -1,0 +1,163 @@
+/* Institutional Precision: primitives, role colours and component aliases. */
+:root {
+  --flag-red: #ce1126;
+  --flag-gold: #f5c400;
+  --flag-green: #006b3f;
+  --n0: #ffffff;
+  --n50: #f7f7f8;
+  --n100: #efeff1;
+  --n200: #e4e4e7;
+  --n300: #c2c2c9;
+  --n400: #98989f;
+  --n500: #71717a;
+  --n600: #595960;
+  --n700: #39393e;
+  --n800: #292929;
+  --n900: #1c1c1e;
+  --n950: #111111;
+
+  color-scheme: light;
+  --display: clamp(1.75rem, 4.8vw, 4.625rem);
+  --title: clamp(1.625rem, 2.4vw, 2.375rem);
+  --heading: 1.1875rem;
+  --body: 1rem;
+  --compact: 0.875rem;
+  --caption: 0.8125rem;
+  --gutter: clamp(1rem, 4vw, 4rem);
+  --content: 89.375rem;
+  --measure: 40rem;
+  --rail: clamp(13rem, 16.5vw, 16rem);
+  --hairline: 1px;
+  --target: 2.75rem;
+  --layer-nav: 10;
+  --layer-menu: 20;
+  --layer-overlay: 30;
+  --layer-skip: 40;
+  --canvas: var(--n50);
+  --surface: var(--n0);
+  --text: var(--n950);
+  --muted: var(--n600);
+  --rule: var(--n200);
+  --edge: var(--n500);
+  --action: var(--n950);
+  --hover: var(--n800);
+  --pressed: var(--n700);
+  --on-action: var(--n0);
+  --selected: var(--n100);
+  --focus: #304fd1;
+  --positive: #206434;
+  --warning: #804700;
+  --negative: #aa2338;
+  --info: #165ba1;
+  --minor: #536673;
+  --low: #236393;
+  --moderate: #885700;
+  --high: #b03d0c;
+  --critical: #a11344;
+  --priority: #583c97;
+  --working: #6746a7;
+  --completed: #096964;
+  --series-a: var(--n950);
+  --series-b: #245fbb;
+  --series-c: #524cb0;
+  --series-d: #206093;
+  --series-e: #942c72;
+  --seq: #e8f0fd, #afcdfa, #729fe6, #375fa2, #17315d;
+  --land: #eff0f2;
+  --block: #dedfe3;
+  --road: #ffffff;
+  --water: #b5d5e7;
+  --park: #d4e4d8;
+  --boundary: #655580;
+  --map-label: #37373a;
+  --asset: #395885;
+  --heat: #ffeeb6, #efae68, #b85b36, #73264c;
+
+  --sans: var(--inter, "Inter"), "Segoe UI", Arial, sans-serif;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+  --s16: 64px;
+  --radius-control: 8px;
+  --radius-panel: 10px;
+  --overlay: 0 6px 22px #11111120;
+  --fast: 100ms;
+  --standard: 160ms;
+  --panel: 220ms;
+  --enter: cubic-bezier(0.2, 0, 0, 1);
+  --exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+[data-tone="dark"] {
+  color-scheme: dark;
+  --canvas: var(--n950);
+  --surface: var(--n900);
+  --text: var(--n50);
+  --muted: var(--n300);
+  --rule: var(--n700);
+  --edge: var(--n400);
+  --action: var(--n50);
+  --hover: var(--n200);
+  --pressed: var(--n300);
+  --on-action: var(--n950);
+  --selected: #27272b;
+  --focus: #97bbff;
+  --positive: #9fe6a2;
+  --warning: #ffd076;
+  --negative: #ff9daa;
+  --info: #9bcfff;
+  --minor: #bdced7;
+  --low: #97cefa;
+  --moderate: #ffce79;
+  --high: #ffa277;
+  --critical: #ff93b1;
+  --priority: #cfbaff;
+  --working: #cbb5ff;
+  --completed: #81dfd5;
+  --series-a: var(--n0);
+  --series-b: #85baff;
+  --series-c: #c4bcff;
+  --series-d: #8bcfff;
+  --series-e: #f8a4d6;
+  --seq: #202e49, #304978, #5075af, #80aae4, #c9dfff;
+  --land: #1b1b20;
+  --block: #292a30;
+  --road: #464852;
+  --water: #173d52;
+  --park: #254634;
+  --boundary: #d9b9fa;
+  --map-label: #f0f6ee;
+  --asset: #a6cfff;
+  --heat: #55203e, #b65342, #f5ae62, #fff0a3;
+}
+
+:root,
+[data-tone] {
+  --disabled-bg: var(--canvas);
+  --disabled-text: var(--muted);
+  --field-border: var(--edge);
+  --ring: 3px solid var(--focus);
+  --divider: var(--hairline) solid var(--rule);
+  --scrim: rgb(0 0 0 / 45%);
+  --scheduled: var(--info);
+  --pending: var(--warning);
+  --verified: var(--positive);
+  --closed: var(--muted);
+  --button-bg: var(--action);
+  --button-fg: var(--on-action);
+  --row-selected: var(--selected);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0ms;
+    --standard: 0ms;
+    --panel: 0ms;
+  }
+}
