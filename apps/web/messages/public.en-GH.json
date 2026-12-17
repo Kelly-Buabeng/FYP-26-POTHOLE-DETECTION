@@ -1,0 +1,217 @@
+{
+  "home": {
+    "title": "Roadwatch Ghana",
+    "description": "See how road users and authorities could work together to maintain Ghana’s road network.",
+    "headline": "Report a road issue.",
+    "follow": "Follow the response.",
+    "intro": "Flag hazards, track repairs and help authorities understand where Ghana’s roads need attention.",
+    "steps": [
+      [
+        "Report safely",
+        "Stop in a safe place. Describe the issue and confirm its location without entering traffic."
+      ],
+      [
+        "Track the work",
+        "Follow your report from verification through repair and independent review."
+      ],
+      [
+        "Inform maintenance",
+        "Linked reports help teams assess a single incident, identify recurring problems and plan work."
+      ]
+    ]
+  },
+  "about": {
+    "title": "About Roadwatch Ghana",
+    "description": "A short journey to school can depend on a safe crossing, a clear drain and a road that stays open when it rains.",
+    "sections": [
+      [
+        "Why maintenance matters",
+        "A blocked drain can leave water standing on the road and damage its surface. Clearing the drain early could prevent a larger repair and keep the route open."
+      ],
+      [
+        "A shared view of the problem",
+        "Roadwatch Ghana is designed to bring observations from road users together with assessments by the people responsible for maintaining roads. An observation can point a team to a problem. A qualified assessment guides the response."
+      ],
+      [
+        "A Neuvora Product",
+        "Neuvora is developing Roadwatch Ghana as an independent platform. This preview explains the approach. It carries no claim of government endorsement or national deployment."
+      ]
+    ],
+    "next": "how-it-works"
+  },
+  "how-it-works": {
+    "title": "How it works",
+    "description": "Follow a blocked drain from the first observation to a checked repair. This example shows the planned reporting process.",
+    "sections": [
+      [
+        "Notice a problem",
+        "Stop somewhere safe before using your phone. Never enter traffic or approach a hazard for a photograph. In an emergency, contact the appropriate emergency service. Roadwatch Ghana cannot dispatch help."
+      ],
+      [
+        "Describe what you saw",
+        "Sign in to report the blocked drain. Check the location, add a nearby landmark and describe where water is collecting. Only add evidence you can capture safely."
+      ],
+      [
+        "Check the report",
+        "A reviewer checks the evidence and looks for reports of the same drain. Two nearby drains may need separate attention. Each original report stays linked to its evidence."
+      ],
+      [
+        "Coordinate a response",
+        "The responsible team can assess the risk, prioritise work and arrange a visit. A serious hazard can need urgent attention even if just one person reports it."
+      ],
+      [
+        "Follow the work",
+        "Check progress in your citizen account. After a crew clears the drain, an independent reviewer checks the result. If water still collects, your feedback can prompt another look."
+      ]
+    ],
+    "next": "help"
+  },
+  "impact": {
+    "title": "What progress could look like",
+    "description": "Fewer repeat defects, safer access and earlier repairs are goals. We have no approved impact figures to publish yet.",
+    "sections": [
+      [
+        "Earlier intervention",
+        "Compare how long verified hazards wait for assessment across similar routes and periods. A shorter wait could help teams act before damage spreads."
+      ],
+      [
+        "Repairs that last",
+        "Look at how often a verified repair needs another visit for the same issue. Count distinct issues separately from the reports people send."
+      ],
+      [
+        "Who gets heard",
+        "Compare reporting coverage with inspections and local access to the service. Few reports can reflect limited connectivity. They do not establish that a road is in good condition."
+      ],
+      [
+        "Publishing results",
+        "Any future public figures need review, a defined period, a clear basis for comparison and privacy checks. Individual reports and locations stay out of public results."
+      ]
+    ],
+    "next": "partnerships"
+  },
+  "partnerships": {
+    "title": "Partnerships",
+    "description": "What would make road maintenance more useful to your community? Neuvora welcomes proposals for future collaboration.",
+    "sections": [
+      [
+        "Road authorities",
+        "Help shape how teams would receive reports, establish responsibility and communicate progress to residents."
+      ],
+      [
+        "Infrastructure organisations",
+        "Bring maintenance experience to the design of inspection records, preventive schedules and checks on completed work."
+      ],
+      [
+        "Researchers and institutions",
+        "Propose ways to assess access, reporting gaps and repair outcomes using appropriately reviewed information. A proposal confers no access to road records."
+      ],
+      [
+        "Starting a conversation",
+        "Outline the problem, the area of interest and what your organisation could contribute. Choose Partnerships in general enquiries. No partnerships are announced here."
+      ]
+    ],
+    "next": "contact"
+  },
+  "help": {
+    "title": "Help and safety",
+    "description": "Find the right starting point for a road concern or a problem with your account.",
+    "sections": [
+      [
+        "Is it safe to report now?",
+        "Never report while driving. Move to a safe place away from traffic first. Skip any photo that puts you at risk. For immediate danger, contact local emergency services directly. Roadwatch Ghana cannot send emergency help."
+      ],
+      [
+        "How do I start a report?",
+        "Citizen registration is the starting point. Once reporting is available, choose what you saw, check the location and add a description. This preview cannot receive live road reports."
+      ],
+      [
+        "Where can I track repairs?",
+        "The planned My reports view in your citizen account will show updates. A report can be linked to an existing incident. Sending it does not guarantee a repair date."
+      ],
+      [
+        "What can I see without an account?",
+        "You can read the public information here. Maps, individual reports, road conditions and maintenance activity require appropriate access."
+      ],
+      [
+        "How can I get back into my account?",
+        "Use password recovery from the sign-in page for your account type. If a verification link expires, request another. This preview sends no email."
+      ],
+      [
+        "Can I join as an authority?",
+        "Use the separate authority sign-in. You need an invitation from your institution. Ask its administrator about expired invitations or restricted access."
+      ]
+    ],
+    "next": "contact"
+  },
+  "contact": {
+    "title": "Contact",
+    "description": "For general enquiries, partnerships and accessibility feedback. Road issues belong in the citizen reporting process.",
+    "sections": [],
+    "next": "help"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "description": "Draft for review. This summary describes the proposed approach to personal information.",
+    "sections": [
+      [
+        "Information you provide",
+        "An account would use an email address. Reports may include a location, photographs and a description. Avoid names, faces, number plates and unrelated personal information."
+      ],
+      [
+        "Who can see it",
+        "The proposed service would restrict identity and original evidence to authorised people with a specific need. Evidence requires privacy checks before wider disclosure."
+      ],
+      [
+        "On this device",
+        "Your appearance preference can stay in this browser. Development exercises use fictional details. Never enter real credentials or sensitive information."
+      ],
+      [
+        "Outstanding decisions",
+        "Retention periods, legal grounds, individual rights procedures and contact arrangements need legal and institutional review before launch."
+      ]
+    ],
+    "next": "terms"
+  },
+  "terms": {
+    "title": "Terms of use",
+    "description": "Draft for review. Final terms require legal and institutional approval before release.",
+    "sections": [
+      [
+        "Using this preview",
+        "Use the public information for guidance. The site cannot accept live road reports, dispatch emergency help or promise repairs."
+      ],
+      [
+        "Responsible participation",
+        "Only describe what you observed. Respect privacy, use evidence you have permission to share and never put yourself or others at risk."
+      ],
+      [
+        "Account access",
+        "Use only your own authorised account. Institutional access requires an invitation. Do not share passwords or verification codes."
+      ],
+      [
+        "Content and permissions",
+        "Photographs retain their stated credits and licences. Rules for submitted evidence, moderation, disputes and account decisions still require review."
+      ]
+    ],
+    "next": "privacy"
+  },
+  "accessibility": {
+    "title": "Accessibility",
+    "description": "Draft statement for review. We aim to meet WCAG 2.2 AA. Full conformance has yet to be assessed.",
+    "sections": [
+      [
+        "Finding your way",
+        "Use Tab to reach Skip to content, then press Enter. Use the menu on smaller screens and Escape to close it. Form errors explain what to change."
+      ],
+      [
+        "Reading comfortably",
+        "Use browser zoom to enlarge text. Choose light, dark or system appearance in the header. The interface respects your device’s reduced motion setting."
+      ],
+      [
+        "Tell us about a barrier",
+        "Choose Accessibility in general enquiries. Describe the page, what you were trying to do and what prevented it. Omit private information. Delivery is pending while a feedback service is arranged."
+      ]
+    ],
+    "next": "contact"
+  }
+}

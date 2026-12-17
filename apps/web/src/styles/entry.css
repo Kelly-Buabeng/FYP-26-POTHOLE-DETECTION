@@ -1,0 +1,102 @@
+.access-site {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.access-site main {
+  width: min(100%, 26rem);
+  margin: clamp(36px, 7vh, 90px) auto;
+}
+.access-site footer {
+  margin-top: auto;
+  padding-block: var(--s5);
+  border-top: 1px solid var(--rule);
+  font-size: var(--compact);
+}
+.access-flow h1 {
+  font-size: clamp(2rem, 3.1vw, 2.75rem);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.access-flow h1 + p {
+  margin-top: calc(-1 * var(--s2));
+}
+.access-flow form {
+  gap: var(--s5);
+}
+.entry-links {
+  display: grid;
+  gap: var(--s1);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+  font-size: var(--compact);
+}
+.entry-links > a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  width: fit-content;
+}
+.access-note {
+  padding: var(--s4);
+  background: var(--canvas);
+  border-radius: var(--radius-control);
+  font-size: var(--compact);
+}
+.access-flow summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--compact);
+  padding-block: var(--s3);
+}
+.access-flow [role="alert"],
+.access-flow [role="status"],
+.access-flow form,
+.story [role="alert"] {
+  animation: entry-in var(--standard) var(--enter);
+}
+@keyframes entry-in {
+  from {
+    opacity: 0.45;
+    transform: translateY(3px);
+  }
+}
+.rw-secret {
+  position: relative;
+}
+.rw-secret input {
+  padding-right: calc(var(--target) + var(--s2));
+}
+.rw-secret button {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.rw-secret svg {
+  animation: entry-in var(--fast) var(--enter);
+}
+.access-flow .rw-label {
+  scroll-margin-block: var(--s8);
+}
+.access-flow .rw-link {
+  width: fit-content;
+}
+@media (max-width: 42rem) {
+  .access-site main {
+    margin: var(--s8) auto;
+  }
+  .access-site .site-head {
+    min-height: 72px;
+  }
+}
+.access-flow h1 + p,
+.access-note p {
+  text-wrap: pretty;
+}
+.access-site .site-head a,
+.access-site footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
