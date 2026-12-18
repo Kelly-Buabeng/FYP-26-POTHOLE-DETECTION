@@ -412,3 +412,26 @@ export function citizenService(session: MockSession) {
     },
   };
 }
+// Private simulation bridge. Only sanitized fields leave the scoped authority service.
+export function citizenInbox() {
+  const id = "citizen-ama";
+  if (!bank.has(id)) bank.set(id, seed(id));
+  return bank.get(id)!;
+}
+export function publishOutcome(id: string, status: string, incidentId: string | null) {
+  const account = citizenInbox(),
+    r = account.reports.find((item) => item.id === id);
+  if (!r) return;
+  r.incidentId = incidentId;
+  r.status = status;
+  const at = new Date().toISOString();
+  r.updates.push({ at, kind: status, note: "Status updated after review." });
+  alertFor(
+    account,
+    r.owner,
+    status === "Information requested" ? "Evidence request" : "Report status",
+    r.reference + " · " + status,
+    "/citizen/reports/" + id,
+    at,
+  );
+}

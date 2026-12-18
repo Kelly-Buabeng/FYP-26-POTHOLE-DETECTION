@@ -10,7 +10,29 @@ import { useFoundation } from "@/components/providers";
 import { personas, resolvePersona } from "@/mocks/fixtures";
 import { mockMode } from "@/config/environment";
 const schema = z.object({
-  persona: z.enum(["citizen", "officer", "inspector", "contractor", "administrator", "superAdmin"]),
+  persona: z.enum([
+    "citizen",
+    "officer",
+    "inspector",
+    "contractor",
+    "administrator",
+    "superAdmin",
+    "coordinator",
+    "surveyor",
+    "planner",
+    "crew",
+    "supervisor",
+    "manager",
+    "reviewer",
+    "lead",
+    "region",
+    "national",
+    "auditor",
+    "platform",
+    "governor",
+    "approver",
+    "controller",
+  ]),
 });
 export default function MockIdentityControls() {
   const t = useTranslations("Common");
@@ -37,6 +59,7 @@ export default function MockIdentityControls() {
       <form className="rw-stack" onSubmit={handleSubmit(activate)} noValidate>
         <label htmlFor="persona">{t("selection")}</label>
         <Select
+          defaultValue="citizen"
           id="persona"
           {...register("persona")}
           aria-invalid={!!errors.persona}
