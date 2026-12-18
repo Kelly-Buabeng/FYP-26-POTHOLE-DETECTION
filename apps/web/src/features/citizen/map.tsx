@@ -130,6 +130,10 @@ export default function CitizenMap({ points, active, choose, pin, adjust }: Prop
       const button = document.createElement("button");
       button.type = "button";
       button.className = "cw-map-dot";
+      if (p.severity) {
+        button.dataset.level = p.severity;
+        button.style.setProperty("--marker", "var(--" + p.severity.toLowerCase() + ")");
+      }
       button.dataset.cluster = String(group.length > 1);
       button.textContent =
         group.length > 1 ? "×" + String(group.length) : String(points.indexOf(p) + 1);
