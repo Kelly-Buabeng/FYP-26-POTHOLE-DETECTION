@@ -199,3 +199,61 @@ if (!production) {
       }
   });
 }
+if (!production)
+  test("citizen submission reaches review, routing and citizen notification in one tab", async ({
+    page,
+  }) => {
+    test.setTimeout(85000);
+    page.setDefaultTimeout(11000);
+    async function switchTo(name: string) {
+      await expect(page.locator("#persona")).toBeAttached();
+      await page.getByText("Development tools", { exact: true }).click();
+      await page.locator("#persona").selectOption(name);
+      await page.getByText("Use mock identity").click();
+      await expect(page.locator("main h1")).toContainText(/overview|Good morning/i);
+    }
+    async function change(name: string) {
+      await page.getByText("Development scenarios", { exact: true }).click();
+      await page.getByText("Switch identity", { exact: true }).click();
+      await switchTo(name);
+    }
+    async function decision(action: string) {
+      await page.getByRole("combobox", { name: "Action", exact: true }).selectOption(action);
+      await page
+        .getByPlaceholder("Use fictional information only.")
+        .fill("Reviewed demonstration record");
+      await page.getByText("Review decision", { exact: true }).click();
+      await page.getByText("Confirm decision", { exact: true }).click();
+      await expect(page.getByText(action + " recorded", { exact: false })).toBeVisible();
+    }
+    await page.goto("/auth/sign-in");
+    await switchTo("citizen");
+    await page
+      .getByRole("navigation", { name: "Citizen navigation" })
+      .getByRole("link", { name: "Report", exact: true })
+      .click();
+    await page.getByRole("button", { name: /Road surface defects/ }).click();
+    await page.getByLabel("Type of issue").selectOption({ label: "Potholes" });
+    await page.getByPlaceholder("Road or landmark").fill("Demonstration Avenue");
+    await page.getByLabel(/checked this location/).check();
+    await page.getByText("Review report", { exact: true }).click();
+    await page.getByRole("button", { name: "Submit report" }).click();
+    const ref = await page.locator("code").innerText();
+    await page.getByText("Development scenarios", { exact: true }).click();
+    await page.locator('footer a[href="/auth/sign-in"]').click();
+    await switchTo("reviewer");
+    await nav(page, "Review queue");
+    await page.getByLabel("Search records").fill(ref);
+    await page.locator(".au-name").filter({ hasText: ref }).click();
+    await decision("Verify report");
+    await decision("Approve new incident");
+    await change("coordinator");
+    await nav(page, "Incidents");
+    await page.getByLabel("Search records").fill("Demonstration Avenue");
+    await page.locator(".au-name").first().click();
+    await decision("Run routing simulation");
+    await decision("Acknowledge");
+    await change("citizen");
+    await page.getByRole("link", { name: /Notifications,/ }).click();
+    await expect(page.getByText(ref + " · Acknowledged")).toBeVisible();
+  });
