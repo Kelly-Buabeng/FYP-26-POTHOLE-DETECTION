@@ -1,6 +1,8 @@
 # Roadwatch Ghana implementation progress
 
-**Current milestone** — The [citizen application](citizen.md) has eight protected routes for development review. Reporting, local recovery, history, exploration, notifications and account actions use synthetic services. Live delivery, authorization and real incident data remain unavailable. Authority operations have not started.
+**Current milestone · 18 December 2026** — [Authority workflows and supporting photography](authority.md) are available for development review. The scope record identifies exercised paths, partial functionality and service-dependent decisions. The advanced intelligence centre and full release QA remain separate work.
+
+The [citizen application](citizen.md) has eight protected routes for development review. Reporting, local recovery, history, exploration, notifications and account actions use synthetic services. Live delivery, authorization and real incident data remain unavailable.
 
 [Public information and account entry](public-authentication.md) provides ten public pages and ten citizen and authority identity routes. Contact delivery and identity operations are development simulations. Production shows service availability and collects no credentials or enquiries.
 
@@ -77,6 +79,6 @@ Native visualization specialists have been unavailable in the working skill cata
 - Review all Batch 03 drafts with the product owner; reconcile institutional mandates, delegation, independent approval, field disclosure, finite exceptional-access validity, audit references and backend authorization/execution contracts. Resolve the [seven reconciliation items](../requirements/governance-requirements.md#reconciliation-register) before finalizing the affected policy; the drafts do not establish production controls.
 - Coordinate shared CI approval. Review remaining routes, real service contracts and sensitive storage policies before affected features.
 - Reuse the approved design system for future modules and evaluate each extension against the catalogue.
-- Obtain publication reviews, connect trusted contact and identity services, review simulated citizen workflows and scope authority work separately.
+- Obtain publication reviews, connect trusted contact and identity services, review the connected citizen and authority journeys and resolve remaining gaps in the authority record.
 - Develop advanced analytics and infrastructure intelligence.
 - Complete comprehensive quality assurance and assess backend integration readiness.

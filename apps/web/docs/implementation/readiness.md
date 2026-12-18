@@ -2,9 +2,13 @@
 
 **Consolidated Batches 04D, 04E, 05, 06 and 07: documentation drafted; detailed approval and production integration pending.** Neuvora · Roadwatch Ghana · 16 December 2026.
 
+## Authority readiness
+
+Review the [authority scope and evidence](authority.md) in development simulation mode. Confirm workflow gates, record visibility and disclosure decisions with the product owner. Production access stays disabled. Institutional mandates, approval and execution permissions, geography, evidence processing, durable service contracts and privacy policies remain unresolved. The operational map remains restricted pending DEC13. Keep the documented ESLint peer warnings visible during toolchain review.
+
 ## Citizen readiness
 
-The [citizen crosswalk and review record](citizen.md) covers CJ04–CJ15 and entry handoffs. Review the simulated journeys with the product owner. Release requires trusted authorization, durable submissions, evidence processing, approved geographic data, communications and privacy decisions. Keep guest access denied pending DEC13. Test real devices, assistive technologies, weak connections and approved provider contracts before release. The authority area remains a foundation probe.
+The [citizen crosswalk and review record](citizen.md) covers CJ04–CJ15 and entry handoffs. Review the simulated journeys with the product owner. Release requires trusted authorization, durable submissions, evidence processing, approved geographic data, communications and privacy decisions. Keep guest access denied pending DEC13. Test real devices, assistive technologies, weak connections and approved provider contracts before release. Legacy narrow test identities retain the original foundation probe.
 
 ## Public and identity readiness
 
