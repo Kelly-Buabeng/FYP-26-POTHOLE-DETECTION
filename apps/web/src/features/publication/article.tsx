@@ -1,3 +1,4 @@
+import { RoadPhoto } from "./road-photo";
 import { Plus } from "lucide-react";
 import copy from "../../../messages/public.en-GH.json";
 import { NextLink } from "./frame";
@@ -14,6 +15,7 @@ export async function Article({ name }: { name: Exclude<keyof typeof copy, "home
       <div className="story-intro">
         <h1>{page.title}</h1>
         <p>{page.description}</p>
+        <RoadPhoto name={name} />
         {contact && <NextLink href="/auth/sign-in">Citizen sign-in</NextLink>}
       </div>
       <div className="story-body">
