@@ -9,18 +9,19 @@ import { Select, Button } from "@/components/ui/controls";
 import { CategoryIcon } from "@/features/reporting/category-icon";
 import { operations, root } from "./actions";
 import { Summary, Bars, ShortList } from "./overview";
-import { days, distribution, median, overdue } from "./metrics";
+import { repairCost, days, distribution, median, overdue } from "./metrics";
 import { Review } from "./review";
 import { active, allowed, modules, pathFor, type Item, type Module, type History } from "./domain";
 import type { Command, Snapshot } from "./service";
 import type { MockSession } from "@/features/authentication/models";
 import { Decision } from "./decision";
+const AuditExport = dynamic(() => import("./audit-export"));
 const MapView = dynamic(() => import("./map-view"), {
   ssr: false,
   loading: () => <p role="status">Preparing map…</p>,
 });
 type Props = {
-  module: Module;
+  module: Exclude<Module, "intelligence" | "reports">;
   session: MockSession;
   data: Snapshot;
   id: string;
@@ -32,7 +33,8 @@ function Context({ rows, k, session }: { rows: Item[]; k: Module; session: MockS
   const counted = rows.filter((r) => r.closed),
     available = rows.filter((r) => r.state === "Available"),
     done = rows.filter((r) => r.state === "Verified");
-  const dates = done.filter((r) => r.originalDue && r.closed),
+  const mean = repairCost(done),
+    dates = done.filter((r) => r.originalDue && r.actualFinish),
     spend = rows.filter((r) => r.cost != null);
   const details: [string, number | string | null, string][] =
     k === "maintenance" || k === "schedule"
@@ -43,7 +45,7 @@ function Context({ rows, k, session }: { rows: Item[]; k: Module; session: MockS
           [
             "On time",
             dates.length
-              ? dates.filter((r) => r.closed! <= r.originalDue!).length + " / " + dates.length
+              ? dates.filter((r) => r.actualFinish! <= r.originalDue!).length + " / " + dates.length
               : null,
             "Against original schedule",
           ],
@@ -101,9 +103,7 @@ function Context({ rows, k, session }: { rows: Item[]; k: Module; session: MockS
               · Recorded expenditure{" "}
               {spend.length ? cost(spend.reduce((n, r) => n + r.cost!, 0)) : "unknown"} across{" "}
               {spend.length} of {rows.length} orders · Mean per verified repair{" "}
-              {done.length && done.every((r) => r.cost != null)
-                ? cost(done.reduce((n, r) => n + r.cost!, 0) / done.length)
-                : "unavailable"}
+              {mean != null ? cost(mean) : "unavailable"}
             </>
           )}
         </p>
@@ -382,6 +382,9 @@ export default function Register({ module: k, session, data, id, perform }: Prop
           Search decisions
           <InputSearch value={audit} set={filterAudit} />
         </label>
+        {allowed(session, "audit.export", undefined, false, "report") && (
+          <AuditExport session={session} query={audit} />
+        )}
         <Trail
           events={data.history.filter((e) =>
             [e.actor, e.action, e.record, e.scope]
@@ -556,7 +559,7 @@ export default function Register({ module: k, session, data, id, perform }: Prop
           {
             id: "title",
             label: "Record",
-            value: (r) => r.title,
+            value: (r) => r.title + " " + r.id,
             cell: (r) => (
               <Link className="au-name" href={pathFor(kind, r.id)}>
                 {r.category && <CategoryIcon id={r.category} />}

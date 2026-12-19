@@ -59,6 +59,8 @@ const supported = new Set<PermissionId>([
   "analytics.drilldown",
   "analytics.scenario",
   "analytics.export",
+  "audit.export",
+  "platform_reports.export",
   "incidents.export",
   "maintenance.export",
   "resources.export",

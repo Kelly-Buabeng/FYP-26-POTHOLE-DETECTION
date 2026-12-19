@@ -35,6 +35,7 @@ const schema = z.object({
     "receiver",
     "lender",
     "custodian",
+    "technical",
     "portfolio",
     "scrutiny",
   ]),

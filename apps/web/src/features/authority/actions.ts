@@ -286,6 +286,10 @@ export function operations(session: MockSession, r: Item) {
       if (st === "Pending review") add("Decline change", "access_grants.assign", "Active");
       if (st === "Pending review")
         add("Review delegated grant", "access_grants.assign", "Execution pending");
+      if (st === "Activation pending")
+        add("Provision membership", "access_grants.assign", "Active");
+      if (st === "Review requested")
+        add("Restore reviewed account", "access_grants.assign", "Active");
       if (st === "Invitation pending")
         add("Review invitation", "authority_invitations.create", "Activation pending");
       if (st === "Suspended")
@@ -302,6 +306,7 @@ export function operations(session: MockSession, r: Item) {
           ...(["Taxonomy", "Reporting fields"].includes(r.group) ? ["category" as const] : []),
           "policy",
         );
+      if (st === "Draft") add("Edit proposal", p, "Draft", "policy");
       if (st === "Draft") add("Validate draft", p, "Validated");
       if (st === "Validated") add("Simulate change", p, "Simulated");
       if (st === "Simulated") add("Submit for approval", p, "Pending review");

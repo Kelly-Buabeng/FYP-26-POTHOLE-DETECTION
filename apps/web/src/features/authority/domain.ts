@@ -4,6 +4,8 @@ import { evaluateAccess } from "@/features/authentication/access";
 import type { Place } from "@/features/citizen/service";
 import { simulationTime } from "@/config/environment";
 export const modules = {
+  intelligence: ["Analytics", "analytics.view"],
+  reports: ["Reports", "analytics.view"],
   incidents: ["Incidents", "incidents.view"],
   maps: ["Incident map", "geospatial.view"],
   inspections: ["Inspections", "incidents.view"],
@@ -21,7 +23,7 @@ export const modules = {
   audit: ["Audit history", "audit.view"],
 } as const satisfies Record<string, [string, PermissionId]>;
 export type Module = keyof typeof modules;
-export type Kind = Exclude<Module, "maps" | "schedule" | "audit">;
+export type Kind = Exclude<Module, "intelligence" | "reports" | "maps" | "schedule" | "audit">;
 export type History = {
   actor: string;
   at: string;
@@ -57,6 +59,7 @@ export type Item = {
   proposedBy?: string;
   amount?: number;
   cost?: number;
+  spentOn?: string;
   quantity?: number;
   used?: number;
   progress?: number;
@@ -89,7 +92,7 @@ export type Item = {
   beforeProof?: string;
   afterProof?: string;
   quality?: string;
-  submittedAt?: string;
+  confirmation?: boolean;
   resolved?: string;
   decided?: string;
   actualFinish?: string;
@@ -161,7 +164,15 @@ export function allowed(
   return evaluateAccess({
     session: s,
     permission: p,
-    fields: [original ? "mask-review" : write ? "decision" : "summary"],
+    fields: [
+      purpose === "report"
+        ? "export-summary"
+        : original
+          ? "mask-review"
+          : write
+            ? "decision"
+            : "summary",
+    ],
     now: Date.parse(simulationTime),
     target: {
       id: original ? r!.id : incoming ? "exchange-register" : "coastal-register",

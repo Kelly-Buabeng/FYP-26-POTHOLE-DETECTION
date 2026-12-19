@@ -6,6 +6,8 @@ import { useState } from "react";
 import { useStore } from "zustand";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ChartColumn,
+  FileChartColumn,
   LayoutDashboard,
   Inbox,
   Map,
@@ -27,7 +29,7 @@ import {
   Search,
   ChevronDown,
 } from "lucide-react";
-import { Appearance } from "@/components/appearance";
+import { Appearance, useAppearanceMode } from "@/components/appearance";
 import { Wordmark } from "@/components/brand";
 import { IconButton, Button, Input, Select } from "@/components/ui/controls";
 import { Panel, Popout } from "@/components/ui/overlays";
@@ -40,10 +42,15 @@ import { authorityService, type Command } from "./service";
 import { overdue } from "./metrics";
 import { ShortList, Overview } from "./overview";
 import "./workspace.css";
+const Intelligence = dynamic(() => import("./intelligence"), {
+  loading: () => <p role="status">Loading analysis…</p>,
+});
 const Register = dynamic(() => import("./register"));
 const icons = {
   incidents: Inbox,
   maps: Map,
+  intelligence: ChartColumn,
+  reports: FileChartColumn,
   inspections: ClipboardCheck,
   maintenance: Wrench,
   schedule: CalendarDays,
@@ -62,11 +69,14 @@ const groups: [string, Module[]][] = [
   ["Workspace", ["incidents", "maps"]],
   ["Operations", ["inspections", "maintenance", "schedule"]],
   ["Infrastructure", ["assets", "resources"]],
+  ["Intelligence", ["intelligence", "reports"]],
   ["Verification", ["verification"]],
   ["Management", ["organizations", "users", "policies", "communications", "platform"]],
   ["Oversight", ["governance", "audit"]],
 ];
 export function Workspace() {
+  // Keep system and storage listeners active while the account popover is closed.
+  useAppearanceMode();
   const { store } = useFoundation();
   const session = useStore(store, (s) => s.session);
   return session ? <Desk s={session} key={scopeKey(session).join("-")} /> : null;
@@ -318,6 +328,18 @@ function Desk({ s }: { s: MockSession }) {
               <p role="status">Loading office records…</p>
             ) : path === "/authority" ? (
               <Overview session={s} nav={nav} data={data} />
+            ) : currentModule === "intelligence" || currentModule === "reports" ? (
+              id ? (
+                <h1>View unavailable</h1>
+              ) : (
+                <Intelligence
+                  key={path + scenario}
+                  session={s}
+                  data={data}
+                  reporting={currentModule === "reports"}
+                  scenario={scenario}
+                />
+              )
             ) : currentModule ? (
               <Register
                 key={path}

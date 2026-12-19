@@ -26,7 +26,7 @@ export default function IntakeChart({
           xAxis: {
             type: "category",
             boundaryGap: false,
-            data: values.map((v) => v.day.slice(-2)),
+            data: values.map((v) => v.day.slice(5).replace("-", "/")),
             axisLabel: labels,
             axisTick: { show: false },
             axisLine: { lineStyle: { color: token("edge") } },
@@ -41,7 +41,7 @@ export default function IntakeChart({
             name,
             type: "line",
             symbol: "emptyCircle",
-            symbolSize: 7,
+            symbolSize: values.length > 31 ? 2 : 7,
             color: token(i ? "series-b" : "series-a"),
             lineStyle: { type: i ? "dashed" : "solid", width: 2.5 },
             data: values.map((v) => (i ? v.issues : v.reports)),

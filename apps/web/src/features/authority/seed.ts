@@ -1,6 +1,6 @@
 import { personas } from "@/mocks/fixtures";
 import { places, citizenInbox } from "@/features/citizen/service";
-import { row, policyFamilies, type Item } from "./domain";
+import { today, row, policyFamilies, type Item } from "./domain";
 export function sample() {
   const records: Item[] = [];
   for (const [i, p] of places.entries()) {
@@ -81,6 +81,7 @@ export function sample() {
           owner: "source-" + seq + "-" + j,
           decisionBy: "reviewer",
           decided: day,
+          confirmation: j > 0,
         }),
       );
   }
@@ -98,7 +99,7 @@ export function sample() {
         category: (["RW03", "RW05", "RW18", "RW19", "RW04", "RW01"] as const)[i],
         assigned: i === 5 ? ["reviewer", "lead", "custodian"] : ["reviewer", "lead"],
         evidenceStatus:
-          i === 0 ? "Processing failed" : i === 5 ? "Masking reviewed" : "Privacy hold",
+          i === 0 ? "Processing failed" : i >= 4 ? "Masking reviewed" : "Privacy hold",
         day: "2026-12-" + (18 - i),
         road: i === 4 ? places[0].road : p.road,
         owner: "witness-" + i,
@@ -343,9 +344,13 @@ export function sample() {
           ? "Harbour office"
           : "Coastal office";
       r.resolved = r.closed;
-      if (r.place && r.id.startsWith("INC-"))
-        r.links.push("AST-" + (401 + places.findIndex((p) => p.road === r.place!.road)));
+      if (r.place && r.id.startsWith("INC-")) {
+        const index = places.findIndex((p) => p.road === r.place!.road);
+        if (index >= 0) r.links.push("AST-" + (401 + index));
+      }
     }
+    if (r.cost != null) r.spentOn = r.closed ?? r.day;
+    if (r.kind === "inspections") r.originalDue = r.due;
     if (r.place) r.category ??= r.place.category;
   }
   return records;
@@ -363,7 +368,8 @@ export function intake(rows: Item[]) {
         report.status,
         {
           road: o.road,
-          day: report.submitted.slice(0, 10),
+          day: report.submitted.slice(0, 10) > today ? today : report.submitted.slice(0, 10),
+          confirmation: o.decision === "confirm",
           owner: report.owner,
           category: o.category,
           assigned: ["reviewer", "lead"],

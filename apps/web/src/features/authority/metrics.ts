@@ -21,6 +21,7 @@ export const overdue = (r: Item) =>
     !["Completed", "Cancelled"].includes(r.state),
   );
 export function measures(data: Snapshot, incidents: Item[], period: number, filtered: boolean) {
+  incidents = incidents.filter(canonical);
   const open = incidents.filter(active);
   const dates = Array.from({ length: period * 2 }, (_, i) =>
     new Date(Date.parse(today) - (period * 2 - i - 1) * 86400000).toISOString().slice(0, 10),
@@ -44,8 +45,8 @@ export function measures(data: Snapshot, incidents: Item[], period: number, filt
     ...totals(current),
     open,
     age: median(open.map((r) => days(r.day))),
-    ack: median(incidents.filter((r) => r.ack).map((r) => days(r.day, r.ack))),
-    resolution: median(incidents.filter((r) => r.closed).map((r) => days(r.day, r.closed))),
+    ack: median(intervals(incidents, (r) => r.ack)),
+    resolution: median(intervals(incidents, (r) => r.resolved ?? r.closed)),
   };
 }
 export function distribution(rows: Item[], by: (item: Item) => string) {
@@ -55,4 +56,27 @@ export function distribution(rows: Item[], by: (item: Item) => string) {
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }
   return Array.from(counts).sort((a, b) => b[1] - a[1]);
+}
+export const canonical = (r: Item) => !r.mergedInto && r.state !== "Duplicate" && !r.inbound;
+export function intervals(
+  rows: Item[],
+  end: (r: Item) => string | undefined,
+  start: (r: Item) => string | undefined = (r) => r.day,
+) {
+  return rows.flatMap((r) => {
+    const a = start(r),
+      b = end(r);
+    if (!a || !b) return [];
+    const n = days(a, b);
+    return Number.isFinite(n) && n >= 0 ? [n] : [];
+  });
+}
+export const percent = (n: number, d: number) => (d ? Math.round((n * 1000) / d) / 10 : null);
+export function p90(series: number[]) {
+  return series.toSorted((a, b) => a - b)[Math.ceil(series.length * 0.9) - 1] ?? null;
+}
+export function repairCost(approved: Item[]) {
+  return approved.length && approved.every((r) => r.cost != null)
+    ? approved.reduce((n, r) => n + r.cost!, 0) / approved.length
+    : null;
 }

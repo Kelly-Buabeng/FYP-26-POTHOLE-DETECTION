@@ -1,3 +1,5 @@
+import { participation } from "./participation";
+import { type Criteria, validWindow } from "./filters";
 import { personas } from "@/mocks/fixtures";
 function personasForRole(role: string) {
   return Object.values(personas)
@@ -236,11 +238,17 @@ export function createAuthorityService() {
         const canRead = scope.some((v) => v.id === e.record);
         return {
           ...e,
-          reason: canRead && (audit || e.actor === s.identity.id) ? e.reason : "Restricted note",
+          reason:
+            canRead &&
+            (audit || e.actor === s.identity.id) &&
+            (!e.reason.includes("evidence ") || allowed(s, "evidence_redacted.view")) &&
+            (!e.reason.includes("cost ") || allowed(s, "resource_costs.view"))
+              ? e.reason
+              : "Restricted note",
           actor: audit || e.actor === s.identity.id ? e.actor : "Office member",
-          record: canRead ? e.record : "Restricted",
+          record: canRead || e.record === "Release log" ? e.record : "Restricted",
           before: canRead ? e.before : "Restricted",
-          after: canRead ? e.after : "Restricted",
+          after: canRead || e.record === "Release log" ? e.after : "Restricted",
         };
       });
     const daily: Record<string, number> = {};
@@ -256,7 +264,13 @@ export function createAuthorityService() {
       history,
       totalReports: reports?.length ?? null,
       daily,
-      stamp: events[0]?.at ?? today + "T09:00:00Z",
+      stamp:
+        events.find(
+          (e) =>
+            e.scope === s.organizationId &&
+            e.record !== "Release log" &&
+            (audit || scope.some((r) => r.id === e.record)),
+        )?.at ?? today + "T09:00:00Z",
     };
   }
   function execute(s: MockSession, c: Command) {
@@ -320,7 +334,11 @@ export function createAuthorityService() {
         reason: details,
         scope: item.org,
         version: item.version,
-        policy: "Demo v1",
+        policy:
+          next
+            .filter((v) => v.kind === "policies" && v.live && v.live > 1)
+            .map((v) => v.id + " v" + v.live)
+            .join(", ") || "Demo v1",
       });
     }
     const getId = (prefix: string) => prefix + "-" + ++seq;
@@ -403,6 +421,7 @@ export function createAuthorityService() {
             road: r.road,
             category: r.category,
             due: values.date,
+            originalDue: values.date,
           },
         );
         requireFact(
@@ -438,6 +457,10 @@ export function createAuthorityService() {
         break;
       case "Override priority":
         r.priority = values.priority;
+        break;
+      case "Record condition review":
+        r.logbook = [...(r.logbook ?? []), today + " · Observation · " + reason];
+        r.note = reason;
         break;
       case "Request ownership review":
         r.logbook = [
@@ -691,6 +714,7 @@ export function createAuthorityService() {
         r.amount = Number(values.cost);
         break;
       case "Record expenditure":
+        r.spentOn = today;
         r.cost = (r.cost ?? 0) + Number(values.cost);
         break;
       case "Allocate resource":
@@ -812,6 +836,19 @@ export function createAuthorityService() {
         r.proof = "Masking reviewed · originals withheld";
         r.evidenceStatus = "Masking reviewed";
         break;
+      case "Review invitation":
+      case "Request reactivation":
+        r.proposedBy = actor;
+        break;
+      case "Provision membership":
+        r.approvedBy = actor;
+        r.permissions = [];
+        r.blocked = true;
+        r.note = "Directory provisioned · no session or privileges issued";
+        break;
+      case "Restore reviewed account":
+        r.approvedBy = actor;
+        break;
       case "Propose revocation":
         r.proposedBy = actor;
         r.note = "Revoke " + values.permission;
@@ -860,6 +897,11 @@ export function createAuthorityService() {
         r.note = values.policy;
         r.proposedBy = actor;
         r.revision = (r.revision ?? 1) + 1;
+        break;
+      case "Edit proposal":
+        r.note = values.policy;
+        r.proposedBy = actor;
+        r.amount = undefined;
         break;
       case "Validate draft":
         requireFact(r.note?.trim() && r.note !== r.previous, "A changed proposal is required.");
@@ -929,6 +971,12 @@ export function createAuthorityService() {
       }
       if (["Awaiting resources", "On hold"].includes(r.state)) r.delayStart = today;
     }
+    if (
+      r.kind === "verification" &&
+      cmd === "Associate same issue" &&
+      ["Privacy hold", "Processing failed"].includes(r.evidenceStatus ?? "")
+    )
+      requireFact(false, "Review privacy before association.");
     if (r.place && r.kind === "incidents") r.place.stage = r.state as Incident["stage"];
     log(
       r,
@@ -954,7 +1002,11 @@ export function createAuthorityService() {
             : r.state,
         r.links[0] ?? null,
       );
-    if (r.kind === "incidents" && r.state !== before) {
+    if (cmd === "Accept transfer" && peer) {
+      for (const report of linked(records, peer, "verification"))
+        if (report.source) publishOutcome(report.id, "Transferred", peer.id);
+    }
+    if (r.kind === "incidents" && !r.inbound && r.state !== before) {
       const place = places.find((p) => p.id === r.id);
       if (place) place.stage = r.state as Incident["stage"];
       for (const report of linked(records, r, "verification"))
@@ -965,6 +1017,35 @@ export function createAuthorityService() {
   }
   return {
     read,
+    participation(s: MockSession, c: Criteria) {
+      valid(s);
+      if (
+        !allowed(s, "analytics.view") ||
+        !allowed(s, "incidents.view") ||
+        !validWindow(c) ||
+        c.work ||
+        c.asset ||
+        c.team
+      )
+        return null;
+      return participation(records, c);
+    },
+    recordRelease(s: MockSession, operation: string, count: number) {
+      valid(s);
+      events.unshift({
+        id: crypto.randomUUID(),
+        record: "Release log",
+        scope: s.organizationId!,
+        at: new Date().toISOString(),
+        actor: s.identity.id,
+        action: operation,
+        before: "Internal review",
+        after: count + " rows",
+        policy: "Synthetic register v1",
+        version: 1,
+        reason: "No file contents retained",
+      });
+    },
     execute,
     async load(s: MockSession, signal: AbortSignal) {
       await new Promise((resolve) => setTimeout(resolve, 60));

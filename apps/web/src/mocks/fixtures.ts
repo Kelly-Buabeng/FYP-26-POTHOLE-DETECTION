@@ -255,7 +255,9 @@ function desk(id: string, name: string, role: RoleId, permissions: PermissionId[
   for (const grant of context.grants)
     if (grant.permission !== "authority_workspace.view") {
       grant.recordIds = ["coastal-register"];
-      grant.fields = ["summary", "decision"];
+      grant.fields = grant.permission.endsWith(".export")
+        ? ["summary", "export-summary"]
+        : ["summary", "decision"];
     }
   return context;
 }
@@ -297,6 +299,11 @@ export const personas = {
   ]),
   lender: receiving("lender", "R05", ["resources.view", "resource_allocations.edit"]),
   custodian: reviewDesk(),
+  technical: desk("technical", "Esi · Service reporting", "R14", [
+    "platform_monitoring.view",
+    "analytics.view",
+    "platform_reports.export",
+  ]),
   portfolio: desk("portfolio", "Naa · Coastal planning review", "R05", [
     "analytics.view",
     "analytics.scenario",
@@ -319,6 +326,8 @@ export const personas = {
     "analytics.export",
     "oversight.view",
     "governance_reports.export",
+    "audit.view",
+    "audit.export",
     "incidents.view",
     "incidents.export",
     "geospatial.view",

@@ -153,7 +153,9 @@ export function Portfolio({ k, rows, all }: { k: Module; rows: Item[]; all: Item
       );
     case "maintenance":
     case "schedule": {
-      const late = rows.filter((r) => r.originalDue && r.closed && r.closed > r.originalDue);
+      const late = rows.filter(
+        (r) => r.originalDue && r.actualFinish && r.closed && r.actualFinish > r.originalDue,
+      );
       return (
         <details className="au-disclosure">
           <summary>Schedule adherence and maintenance mix</summary>
@@ -164,9 +166,9 @@ export function Portfolio({ k, rows, all }: { k: Module; rows: Item[]; all: Item
             base={rows.length}
           />
           <p>
-            Median delay for {late.length} late closures ·{" "}
+            Median delay for {late.length} late completions ·{" "}
             {late.length
-              ? median(late.map((v) => days(v.originalDue!, v.closed))) + " days"
+              ? median(late.map((v) => days(v.originalDue!, v.actualFinish))) + " days"
               : "unavailable"}
           </p>
           <ShortList rows={rows.filter((r) => overdue(r) || r.state === "Awaiting resources")} />
