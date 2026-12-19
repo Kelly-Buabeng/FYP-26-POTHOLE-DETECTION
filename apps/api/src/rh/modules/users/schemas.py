@@ -45,8 +45,18 @@ class UserOut(APIModel):
     roles: list[str] = Field(description="Role codes, e.g. `citizen`.")
     permissions: list[str] = Field(description="Permission codes granted by the roles.")
     memberships: list[MembershipOut] = Field(default_factory=list)
+    mfa_required: bool = Field(default=False, description="Staff accounts must use two-step login.")
+    mfa_enabled: bool = Field(default=False, description="An authenticator app is set up.")
     created_at: datetime
     last_login_at: datetime | None
+
+
+class MfaCodeIn(RequestModel):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]+$", examples=["123456"])
+
+
+class RecoveryCodesOut(APIModel):
+    recovery_codes: list[str] = Field(description="Shown once; the old codes stop working.")
 
 
 class RoleOut(APIModel):

@@ -180,10 +180,11 @@ async def test_wrong_password_and_unknown_user_look_the_same(
     assert wrong.json()["error"]["message"] == unknown.json()["error"]["message"]
 
     failures = await _audit(db_session, "auth.login_failed")
+    # Identifiers are masked (RW-SEC-09): first letter + domain, or a masked phone.
     assert {f.details["identifier"] for f in failures} == {
-        "kofi@example.com",
-        "nobody@example.com",
-        "+12",
+        "k***@example.com",
+        "n***@example.com",
+        "***",
     }
     for failure in failures:
         assert "password" not in failure.details

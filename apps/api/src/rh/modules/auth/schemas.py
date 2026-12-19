@@ -99,6 +99,48 @@ class OtpVerifyResponse(AuthResponse):
     is_new_user: bool = Field(description="True when this verification created the account.")
 
 
+class MfaTokenRequest(RequestModel):
+    mfa_token: str = Field(min_length=1, max_length=4096, description="From `/auth/login`.")
+
+
+class MfaCodeRequest(MfaTokenRequest):
+    code: str = Field(
+        min_length=6,
+        max_length=32,
+        description="6-digit authenticator code, or (verify only) a recovery code.",
+        examples=["123456"],
+    )
+
+
+class MfaEnableRequest(MfaTokenRequest):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]+$", examples=["123456"])
+
+
+# ----------------------------------------------------------------------------- 2FA responses
+
+
+class MfaChallengeResponse(APIModel):
+    """Returned by ``/auth/login`` for staff accounts instead of tokens."""
+
+    mfa_required: Literal[True] = True
+    mfa_token: str = Field(description="Short-lived; send to `/auth/2fa/*`.")
+    mfa_stage: Literal["enroll", "verify"] = Field(
+        description="`enroll`: set up an authenticator app first. `verify`: enter a code."
+    )
+    expires_in: int = Field(description="Seconds until `mfa_token` expires.")
+
+
+class MfaSetupResponse(APIModel):
+    secret: str = Field(description="Base32 TOTP secret, for manual entry.")
+    otpauth_uri: str = Field(description="Show as a QR code for the authenticator app.")
+
+
+class MfaEnableResponse(AuthResponse):
+    recovery_codes: list[str] = Field(
+        description="10 single-use codes for a lost phone. Shown once; store them safely."
+    )
+
+
 class OtpRequestResponse(APIModel):
     expires_in: int = Field(description="Seconds until the code expires.")
     resend_after: int = Field(description="Seconds before another code may be requested.")

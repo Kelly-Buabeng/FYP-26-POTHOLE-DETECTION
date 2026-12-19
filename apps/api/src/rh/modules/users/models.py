@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Column,
@@ -108,6 +109,15 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     trust_score: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Embedded as the ``ver`` claim of access tokens; bumping it (password change,
+    # deactivation) invalidates every access token issued before (RW-SEC-03).
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Two-step login (TOTP), mandatory for every role except citizen. The secret is
+    # AES-GCM encrypted (rh.core.keys); it exists but ``mfa_enabled_at`` is null while
+    # enrolment is pending. ``totp_last_step`` blocks replay of an accepted code.
+    totp_secret_encrypted: Mapped[str | None] = mapped_column(Text)
+    mfa_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger)
 
     roles: Mapped[list[Role]] = relationship(
         secondary=user_roles, lazy="selectin", order_by=Role.code
@@ -122,6 +132,15 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     def permission_codes(self) -> set[str]:
         """Union of the permission codes granted by all of the user's roles."""
         return {perm.code for role in self.roles for perm in role.permissions}
+
+    @property
+    def requires_mfa(self) -> bool:
+        """Every role other than ``citizen`` must use two-step login (PLAN.md §9)."""
+        return bool(self.role_codes - {"citizen"})
+
+    @property
+    def mfa_enabled(self) -> bool:
+        return self.mfa_enabled_at is not None
 
     def has_role(self, *codes: str) -> bool:
         """True if the user has at least one of ``codes``."""

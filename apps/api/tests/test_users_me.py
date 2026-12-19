@@ -57,10 +57,14 @@ async def test_me_shape(client: AsyncClient, db_session: AsyncSession) -> None:
         "roles",
         "permissions",
         "memberships",
+        "mfa_required",
+        "mfa_enabled",
         "created_at",
         "last_login_at",
     }
     assert data["roles"] == ["authority_officer"]
+    assert data["mfa_required"] is True
+    assert data["mfa_enabled"] is False
     assert data["permissions"] == sorted(data["permissions"])
     assert "reports:update_status" in data["permissions"]
     assert data["memberships"] == [

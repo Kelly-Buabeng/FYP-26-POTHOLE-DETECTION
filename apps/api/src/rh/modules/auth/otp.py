@@ -1,6 +1,7 @@
 """One-time SMS codes: generation and hashing.
 
-Why HMAC-SHA256 (keyed with ``JWT_SECRET_KEY``) instead of Argon2 for codes:
+Why HMAC-SHA256 (with a key derived from ``JWT_SECRET_KEY`` for this purpose only,
+``rh.core.keys.KeyPurpose.OTP_HMAC``) instead of Argon2 for codes:
 
 * A 6-digit code has only 10^6 values, so a slow hash adds little: an attacker
   with a stolen ``otp_codes`` row could still try every code. What protects a leaked
@@ -12,7 +13,8 @@ Why HMAC-SHA256 (keyed with ``JWT_SECRET_KEY``) instead of Argon2 for codes:
   replayed for another phone/purpose.
 
 Rotating ``JWT_SECRET_KEY`` invalidates outstanding codes (and all tokens), which
-is acceptable for 5-minute codes.
+is acceptable for 5-minute codes. The HMAC key is derived with HKDF, so it never equals
+the JWT signing key (key separation).
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import hashlib
 import hmac
 import secrets
 
-from rh.core.config import get_settings
+from rh.core.keys import KeyPurpose, derive_key
 
 OTP_LENGTH = 6
 
@@ -32,7 +34,7 @@ def generate_code() -> str:
 
 
 def hash_code(phone: str, purpose: str, code: str) -> str:
-    key = get_settings().jwt_secret_key.encode()
+    key = derive_key(KeyPurpose.OTP_HMAC)
     message = f"otp:v1:{purpose}:{phone}:{code}".encode()
     return hmac.new(key, message, hashlib.sha256).hexdigest()
 

@@ -15,7 +15,7 @@ from logging.config import fileConfig
 
 from alembic import context
 from geoalchemy2 import alembic_helpers
-from sqlalchemy import pool
+from sqlalchemy import pool, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
@@ -51,9 +51,31 @@ IGNORED_TABLES = frozenset(
 )
 
 
+# Tables created by extensions in the connected database (filled in online mode). The
+# postgis/postgis Docker image installs postgis_tiger_geocoder and postgis_topology and
+# puts their schemas on the search_path, so their tables show up as if they were ours.
+_extension_tables: set[str] = set()
+
+_EXTENSION_TABLES_SQL = text(
+    """
+    SELECT c.relname
+    FROM pg_depend d
+    JOIN pg_class c ON c.oid = d.objid
+    WHERE d.classid = 'pg_class'::regclass AND d.deptype = 'e'
+    """
+)
+
+
+def _is_foreign(name: str | None, schema: str | None) -> bool:
+    return schema in IGNORED_SCHEMAS or name in IGNORED_TABLES or name in _extension_tables
+
+
 def include_object(obj, name, type_, reflected, compare_to):
-    if type_ == "table" and (
-        name in IGNORED_TABLES or getattr(obj, "schema", None) in IGNORED_SCHEMAS
+    if type_ == "table" and _is_foreign(name, getattr(obj, "schema", None)):
+        return False
+    table = getattr(obj, "table", None)
+    if type_ in {"index", "column", "unique_constraint", "foreign_key_constraint"} and (
+        table is not None and _is_foreign(table.name, table.schema)
     ):
         return False
     return alembic_helpers.include_object(obj, name, type_, reflected, compare_to)
@@ -83,6 +105,10 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
+    _extension_tables.update(connection.execute(_EXTENSION_TABLES_SQL).scalars())
+    # End the transaction that query opened, so Alembic begins (and commits) its own;
+    # otherwise it would treat it as an outer transaction and never commit.
+    connection.commit()
     context.configure(connection=connection, **_configure_kwargs())
     with context.begin_transaction():
         context.run_migrations()

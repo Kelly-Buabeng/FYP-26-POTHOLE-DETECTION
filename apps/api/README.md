@@ -13,7 +13,7 @@ Requirements: Python 3.12, PostgreSQL 16 with PostGIS 3.4, and optionally [uv](h
 
 ```bash
 cd apps/api
-make install                 # creates .venv and installs app + dev deps
+make install                 # creates .venv from the hashed lock file (app + dev deps)
 cp .env.example .env         # adjust DATABASE_URL / TEST_DATABASE_URL if needed
 make migrate                 # alembic upgrade head (PostGIS + Sprint 1 schema)
 make seed                    # roles, permissions, hazard categories, demo agency
@@ -45,16 +45,19 @@ then starts uvicorn.
 
 | Command | What it does |
 |---|---|
-| `make install` | Create `.venv`, install app + dev deps |
+| `make install` | Create `.venv` and install app + dev deps from `requirements-dev.lock` |
+| `make lock` | Re-resolve `requirements.lock` / `requirements-dev.lock` (hashed) after editing dependencies in `pyproject.toml`; commit both |
+| `make check-lock` | Fail if the lock files are out of date (CI) |
 | `make run` | Dev server with reload on :8000 |
 | `make test` | `pytest -q` against `TEST_DATABASE_URL` |
-| `make lint` | `ruff check` + `ruff format --check` (CI gate) |
+| `make lint` | `ruff check` + `ruff format --check` + `mypy src` (CI gate) |
 | `make format` | Auto-fix + format |
 | `make migrate` | `alembic upgrade head` |
 | `make seed` | Idempotent reference data (`python -m rh.seed`), see [Seed data](#seed-data) |
 | `make makemigration m="add reports"` | Autogenerate the next sequential migration |
 | `make check-migrations` | `alembic check` - fails if models and migrations differ |
 | `make downgrade` | Roll back one migration |
+| `make security` | bandit + pip-audit + the security regression tests ([Security](#security)) |
 
 Without `make`, call the tools in `.venv/bin/` directly (e.g. `.venv/bin/pytest -q`).
 
@@ -73,9 +76,19 @@ All settings come from environment variables or `apps/api/.env` and are typed in
 | `DATABASE_URL` | `postgresql+asyncpg://roadwatch:roadwatch@localhost:5432/roadwatch` | Must use `+asyncpg` |
 | `TEST_DATABASE_URL` | `.../roadwatch_test` | Used by pytest only |
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` / `DB_ECHO` | `10` / `10` / `false` | |
-| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:8081` | Comma list or JSON list |
+| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:8081` | Comma list or JSON list; `*` refused in production |
+| `TRUSTED_HOSTS` | `*` | Host header allow-list; set the API host name(s) in production |
+| `PUBLIC_BASE_URL` | `http://localhost:8000` | Base of absolute URLs in responses (never the request `Host`) |
+| `ENABLE_API_DOCS` | on, off in production | `/docs`, `/redoc`, OpenAPI JSON |
+| `MAX_REQUEST_BODY_BYTES` | `1048576` | Larger bodies get `413` (uploads use `MAX_UPLOAD_BYTES`) |
+| `RATE_LIMIT_*` | see `.env.example` | `"<count>/<seconds>"` per IP / account / user |
+| `RATE_LIMIT_BACKEND` | `memory` | `memory` (per process) or `redis` (shared; required with more than one worker). Redis down = `503 RATE_LIMITER_UNAVAILABLE` |
+| `REDIS_URL` | `redis://localhost:6379/0` | Used by `RATE_LIMIT_BACKEND=redis`; also checked by `/api/v1/health/ready` |
 | `JWT_SECRET_KEY` | insecure dev value | **Required** (>= 32 chars) in production; app refuses to start otherwise |
-| `JWT_ALGORITHM` | `HS256` | |
+| `DATA_ENCRYPTION_KEY` | empty (derived from `JWT_SECRET_KEY`) | **Required** in production (>= 32 chars, not the JWT key). Encrypts staff 2FA secrets and keys the recovery-code and SMS-code hashes (`rh/core/keys.py`). Changing it forces staff to set up 2FA again |
+| `MFA_CHALLENGE_TTL_SECONDS` | `300` | Time between a staff password and their 2FA code |
+| `JWT_ALGORITHM` | `HS256` | `HS256` \| `HS384` \| `HS512` only |
+| `JWT_ISSUER` / `JWT_AUDIENCE` | `roadwatch-api` / `roadwatch:<ENVIRONMENT>` | `iss` / `aud` claims, checked on every token (a token from another environment is refused) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | unset | Optional; `make seed` creates an administrator when both are set |
@@ -97,6 +110,8 @@ apps/api/
 │   │   ├── db.py                   # engine, get_session/SessionDep, Base, mixins
 │   │   ├── errors.py               # AppError hierarchy + global exception handlers
 │   │   ├── logging.py              # JSON logging, request-ID + access-log middleware
+│   │   ├── middleware.py           # body-size limit + security headers
+│   │   ├── ratelimit.py            # rate limiter (in-memory or Redis backend)
 │   │   ├── schemas.py              # APIModel, RequestModel, Page[T], Pagination, ErrorResponse
 │   │   └── security.py             # password hashing, JWT create/decode
 │   └── modules/
@@ -151,7 +166,8 @@ These are the rules every endpoint follows. The short client-facing version is
 * All business endpoints live under **`/api/v1`**. Breaking changes go to `/api/v2`;
   additive changes (new optional fields, new endpoints) stay in v1.
 * Unversioned: `GET /health` (load balancer), `/docs`, `/redoc`. OpenAPI JSON is at
-  `/api/v1/openapi.json`.
+  `/api/v1/openapi.json`. The docs and OpenAPI JSON are disabled in production unless
+  `ENABLE_API_DOCS=true`.
 * Resources are **plural, kebab-case nouns**: `/api/v1/reports`,
   `/api/v1/report-categories`, `/api/v1/reports/{report_id}/media`.
   Path parameters are snake_case (`{report_id}`).
@@ -211,7 +227,8 @@ never include exception text; look the `request_id` up in the logs.
 | 405 | `METHOD_NOT_ALLOWED` | wrong method on a route |
 | 409 | `CONFLICT` | `ConflictError` |
 | 422 | `VALIDATION_ERROR` | Pydantic validation, `ValidationAppError` |
-| 429 | `RATE_LIMITED` | rate limiter (later) |
+| 413 | `PAYLOAD_TOO_LARGE` | `BodySizeLimitMiddleware` (`MAX_REQUEST_BODY_BYTES`) |
+| 429 | `RATE_LIMITED` | `rh.core.ratelimit.enforce` (with `Retry-After`) |
 | 500 | `INTERNAL_ERROR` | any unhandled exception |
 | 503 | `SERVICE_UNAVAILABLE` | `ServiceUnavailableError` (e.g. DB down) |
 
@@ -318,29 +335,41 @@ Endpoint reference with examples and every error code (for client developers):
   their phone number and an SMS code (`POST /api/v1/auth/otp/request` then
   `/otp/verify`, which creates the account on first use). **Staff** accounts are
   created by an administrator (`POST /api/v1/users`) and sign in with email + password
-  (`POST /api/v1/auth/login`). Staff 2FA is a later sprint (TODO hook:
-  `rh.modules.auth.service._second_factor_required`).
+  (`POST /api/v1/auth/login`) **plus two-step login** (TOTP authenticator app,
+  `rh/modules/auth/mfa.py`): the password returns a 5-minute challenge, the first
+  sign-in enrols an app (`/auth/2fa/setup` + `/enable`, 10 recovery codes), later ones
+  send a code to `/auth/2fa/verify`. Staff tokens without the `mfa` claim are refused
+  (`401 MFA_REQUIRED`). Administrators reset a lost phone with
+  `POST /api/v1/users/{id}/2fa/reset`.
 * **Tokens:** JWT access token (15 min, `Authorization: Bearer`) + refresh token
   (7 days). Each refresh token has a `refresh_tokens` row (`id` = `jti`; the token
   itself is never stored). `POST /auth/refresh` is single use and rotates the pair;
   presenting an already-used token revokes all of the user's refresh tokens
   (`401 TOKEN_REUSED`). Logout, password change and deactivation revoke refresh tokens;
   access tokens are re-checked against the database on every request, so deactivation
-  and role changes apply immediately.
+  and role changes apply immediately, and carry a `ver` claim compared with
+  `users.token_version`, which password change and deactivation bump (old access
+  tokens then get `401 INVALID_TOKEN`).
+* **Rate limits:** login (per IP, and per account after wrong passwords), register,
+  refresh, OTP request/verify (per IP), report and upload creation (per user); `429
+  RATE_LIMITED` + `Retry-After`. See [Security](#security).
 * **Passwords:** Argon2id (`rh.core.security`); 10-128 characters, not only digits
   (`rh.modules.auth.validators`). Login failures return one generic
   `401 INVALID_CREDENTIALS` and run a dummy hash verification for unknown accounts.
-* **OTP:** 6 digits, 5-minute expiry, 5 attempts, one request per phone per 60 s
-  (`429 OTP_RATE_LIMITED` + `Retry-After`). Stored as HMAC-SHA256 keyed with
-  `JWT_SECRET_KEY` (rationale in `rh/modules/auth/otp.py`). SMS goes through the
+* **OTP:** 6 digits, 5-minute expiry, 5 attempts per code, one request per phone per
+  60 s and 5 per hour (`429 OTP_RATE_LIMITED` + `Retry-After`), at most 10 wrong codes
+  per phone per hour across codes (`429 OTP_ATTEMPTS_EXCEEDED`). Stored as HMAC-SHA256 with a key derived
+  from `DATA_ENCRYPTION_KEY` (`rh/core/keys.py`; rationale in `rh/modules/auth/otp.py`). SMS goes through the
   `SmsSender` protocol (`rh/modules/auth/sms.py`): `SMS_PROVIDER=console` logs the code
   in development; Hubtel/Arkesel are documented stubs. Tests replace the sender with
   `tests.factories.FakeSmsSender` via `app.dependency_overrides[get_sms_sender]`.
-* **Audit:** `auth.register`, `auth.login`, `auth.login_failed` (identifier only),
-  `auth.token_reuse_detected`, `user.created`, `user.roles_changed`,
-  `user.status_changed`, `user.password_changed`.
+* **Audit:** `auth.register`, `auth.login` (with `method`), `auth.login_failed` (masked
+  identifier), `auth.token_reuse_detected`, `auth.mfa_challenge`,
+  `auth.mfa_enrollment_started`, `auth.mfa_enabled`, `auth.mfa_failed`, `user.created`,
+  `user.roles_changed`, `user.status_changed`, `user.password_changed`, `user.mfa_reset`,
+  `user.mfa_recovery_codes_regenerated`.
 * **Module layout:** `auth/api.py` + `service.py` (use cases), `tokens.py` (issue /
-  rotate / revoke), `otp.py`, `sms.py`, `validators.py` (password policy, email/phone
+  rotate / revoke), `mfa.py` + `totp.py` (two-step login), `otp.py`, `sms.py`, `validators.py` (password policy, email/phone
   normalisation); `users/api.py` + `service.py` (profile, admin, roles).
 
 ## Authentication dependencies
@@ -388,7 +417,9 @@ Endpoint reference with example JSON, statuses and error codes (the frontend con
   Others' reports return 404 `REPORT_NOT_FOUND`, never 403.
 * **Media** (`rh/modules/media/`): `storage.py` defines the `StorageBackend` protocol,
   `LocalStorageBackend` (dev/tests; uploads go through the API) and `S3StorageBackend`
-  (boto3 presigned `PUT`; S3, R2, MinIO). Routes get it via the `get_storage` dependency;
+  (boto3 presigned `POST` with a size/type policy by default, or presigned `PUT` with
+  `STORAGE_UPLOAD_METHOD=put` for R2). `cleanup.py` deletes abandoned uploads: run
+  `python -m rh.modules.media.cleanup` hourly (cron or a scheduled container). Routes get it via the `get_storage` dependency;
   tests override it (`tests.factories.use_local_storage(app, tmp_path)`).
 * Settings (`STORAGE_*`, `UPLOAD_URL_TTL_SECONDS`, `MAX_UPLOAD_BYTES`,
   `ALLOWED_UPLOAD_CONTENT_TYPES`, `REPORTS_REQUIRE_PHOTO`) are documented in
@@ -396,7 +427,30 @@ Endpoint reference with example JSON, statuses and error codes (the frontend con
   apps ship photo capture; when `true`, categories with `requires_photo` need a photo.
 * Not yet implemented (Sprint 2+ / ML worker): thumbnails, face/plate blurring, EXIF and
   GPS consistency checks, image moderation, pothole detection, serving local files
-  (`media[].url` is `null` with local storage), cleanup of abandoned `pending` uploads.
+  (`media[].url` is `null` with local storage).
+
+## Security
+
+Security review, findings and the deferred items:
+[`docs/security/SECURITY_REVIEW.md`](../../docs/security/SECURITY_REVIEW.md). In short:
+
+* Rate limits (`rh/core/ratelimit.py`): pluggable `RateLimiter`. The default in-memory
+  backend is **per process** (with N workers the effective limit is N x, counters reset
+  on restart); `RATE_LIMIT_BACKEND=redis` shares atomic sliding-window counters across
+  all processes (one Lua script per check) and fails closed if Redis is down. Behind a proxy run uvicorn with
+  `--proxy-headers --forwarded-allow-ips=<proxy IP>` so the client IP is correct.
+* Middleware (`rh/core/middleware.py`): request body limit (413), security headers
+  (`nosniff`, `X-Frame-Options: DENY`, strict CSP on API responses, `Referrer-Policy`,
+  `Cache-Control: no-store`, HSTS in production). CORS without credentials.
+* Production settings guard: strong `JWT_SECRET_KEY` and a separate `DATA_ENCRYPTION_KEY`,
+  `DEBUG=false`, no `*` CORS origin;
+  API docs off by default. Also set `TRUSTED_HOSTS` and `PUBLIC_BASE_URL`.
+* CI: `.github/workflows/api.yml` runs on every pull request touching the API: lock
+  check, lint + mypy, migrations (up, down to base, up, drift check), the full test suite
+  against PostGIS + Redis, `make security`, and a Docker build. The image installs from
+  `requirements.lock` with `--require-hashes`.
+* `make security` runs bandit, pip-audit and `tests/security/` (regression tests, one
+  file per area, named after the finding IDs).
 
 ## Testing
 

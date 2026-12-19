@@ -23,6 +23,7 @@ from fastapi import status as http_status
 from rh.core.config import Settings, get_settings
 from rh.core.db import SessionDep
 from rh.core.errors import ValidationAppError
+from rh.core.ratelimit import RateLimiterDep, enforce
 from rh.core.schemas import ErrorResponse, Page, Pagination
 from rh.modules.auth.dependencies import CurrentUser, require_permissions
 from rh.modules.media.storage import StorageDep
@@ -72,6 +73,7 @@ async def list_categories(session: SessionDep) -> list[CategoryTreeOut]:
             "`VALIDATION_ERROR`, `INVALID_CATEGORY`, `INVALID_SUBCATEGORY`, "
             "`LOCATION_OUTSIDE_GHANA`, `INVALID_MEDIA`, `PHOTO_REQUIRED`."
         ),
+        429: _err("`RATE_LIMITED` (`RATE_LIMIT_REPORTS_USER`) - see `Retry-After`."),
     },
 )
 async def create_report(
@@ -82,6 +84,7 @@ async def create_report(
     session: SessionDep,
     storage: StorageDep,
     settings: SettingsDep,
+    limiter: RateLimiterDep,
     x_client_platform: Annotated[
         str | None,
         Header(description="`mobile` or `web`; anything else is recorded as `api`."),
@@ -90,7 +93,9 @@ async def create_report(
     """Creates a report with status `submitted` and returns it (201).
 
     Sending the same `client_request_id` again returns the original report with 200.
+    Limited to `RATE_LIMIT_REPORTS_USER` submissions per user (PLAN.md §8).
     """
+    await enforce(limiter, "reports:user", str(user.id), settings.rate_limit_reports_user)
     report, created = await service.create_report(
         session,
         user=user,
