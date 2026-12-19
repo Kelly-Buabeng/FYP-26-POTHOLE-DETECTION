@@ -87,8 +87,11 @@ class Settings(BaseSettings):
     # --- rate limiting -------------------------------------------------------
     # "<count>/<seconds>" per client IP, account identifier or user (see rh.core.ratelimit).
     # The in-memory backend is per process: with N workers the effective limit is N x.
+    # Use "redis" (REDIS_URL) whenever more than one API process runs.
     rate_limit_enabled: bool = True
-    rate_limit_backend: Literal["memory"] = "memory"
+    rate_limit_backend: Literal["memory", "redis"] = "memory"
+    redis_url: str = "redis://localhost:6379/0"
+    redis_timeout_seconds: float = Field(default=1.0, gt=0, le=30)
     rate_limit_login_ip: str = "20/300"
     rate_limit_login_account: str = "10/900"
     rate_limit_register_ip: str = "10/3600"

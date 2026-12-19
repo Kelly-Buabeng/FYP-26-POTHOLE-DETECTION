@@ -79,7 +79,9 @@ All settings come from environment variables or `apps/api/.env` and are typed in
 | `PUBLIC_BASE_URL` | `http://localhost:8000` | Base of absolute URLs in responses (never the request `Host`) |
 | `ENABLE_API_DOCS` | on, off in production | `/docs`, `/redoc`, OpenAPI JSON |
 | `MAX_REQUEST_BODY_BYTES` | `1048576` | Larger bodies get `413` (uploads use `MAX_UPLOAD_BYTES`) |
-| `RATE_LIMIT_*` | see `.env.example` | `"<count>/<seconds>"` per IP / account / user; in-memory, per process |
+| `RATE_LIMIT_*` | see `.env.example` | `"<count>/<seconds>"` per IP / account / user |
+| `RATE_LIMIT_BACKEND` | `memory` | `memory` (per process) or `redis` (shared; required with more than one worker). Redis down = `503 RATE_LIMITER_UNAVAILABLE` |
+| `REDIS_URL` | `redis://localhost:6379/0` | Used by `RATE_LIMIT_BACKEND=redis`; also checked by `/api/v1/health/ready` |
 | `JWT_SECRET_KEY` | insecure dev value | **Required** (>= 32 chars) in production; app refuses to start otherwise |
 | `DATA_ENCRYPTION_KEY` | empty (derived from `JWT_SECRET_KEY`) | **Required** in production (>= 32 chars, not the JWT key). Encrypts staff 2FA secrets and keys the recovery-code and SMS-code hashes (`rh/core/keys.py`). Changing it forces staff to set up 2FA again |
 | `MFA_CHALLENGE_TTL_SECONDS` | `300` | Time between a staff password and their 2FA code |
@@ -106,7 +108,7 @@ apps/api/
 │   │   ├── errors.py               # AppError hierarchy + global exception handlers
 │   │   ├── logging.py              # JSON logging, request-ID + access-log middleware
 │   │   ├── middleware.py           # body-size limit + security headers
-│   │   ├── ratelimit.py            # pluggable rate limiter (in-memory backend)
+│   │   ├── ratelimit.py            # rate limiter (in-memory or Redis backend)
 │   │   ├── schemas.py              # APIModel, RequestModel, Page[T], Pagination, ErrorResponse
 │   │   └── security.py             # password hashing, JWT create/decode
 │   └── modules/
@@ -427,9 +429,10 @@ Endpoint reference with example JSON, statuses and error codes (the frontend con
 Security review, findings and the deferred items:
 [`docs/security/SECURITY_REVIEW.md`](../../docs/security/SECURITY_REVIEW.md). In short:
 
-* Rate limits (`rh/core/ratelimit.py`): pluggable `RateLimiter`; the in-memory backend is
-  **per process** (with N workers the effective limit is N x, counters reset on restart)
-  until a Redis backend is added. Behind a proxy run uvicorn with
+* Rate limits (`rh/core/ratelimit.py`): pluggable `RateLimiter`. The default in-memory
+  backend is **per process** (with N workers the effective limit is N x, counters reset
+  on restart); `RATE_LIMIT_BACKEND=redis` shares atomic sliding-window counters across
+  all processes (one Lua script per check) and fails closed if Redis is down. Behind a proxy run uvicorn with
   `--proxy-headers --forwarded-allow-ips=<proxy IP>` so the client IP is correct.
 * Middleware (`rh/core/middleware.py`): request body limit (413), security headers
   (`nosniff`, `X-Frame-Options: DENY`, strict CSP on API responses, `Referrer-Policy`,

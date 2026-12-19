@@ -1,4 +1,4 @@
-# Local development stack: PostGIS + RoadWatch API.
+# Local development stack: PostGIS + Redis + RoadWatch API.
 #   docker compose up --build        -> API on http://localhost:8000 (docs at /docs)
 # DEVELOPMENT ONLY - never deploy this file: the database password and JWT secret below
 # are public, and ports are published on 127.0.0.1 only so other machines on the network
@@ -25,11 +25,24 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  redis:
+    # Shared rate-limit counters (RATE_LIMIT_BACKEND=redis). Not published on the host.
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   api:
     build:
       context: ./apps/api
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     environment:
       ENVIRONMENT: development
@@ -38,6 +51,8 @@ services:
       CORS_ORIGINS: http://localhost:3000,http://localhost:8081
       # Development-only secret. Production must inject JWT_SECRET_KEY from a secrets manager.
       JWT_SECRET_KEY: dev-only-compose-secret-change-me-0123456789
+      RATE_LIMIT_BACKEND: redis
+      REDIS_URL: redis://redis:6379/0
     command: >
       sh -c "alembic upgrade head &&
              uvicorn rh.main:app --host 0.0.0.0 --port 8000 --no-access-log --no-server-header"

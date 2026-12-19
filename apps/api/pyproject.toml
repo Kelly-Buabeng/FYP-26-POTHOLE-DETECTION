@@ -23,6 +23,8 @@ dependencies = [
     "pyjwt>=2.10.1",  # CVE-2024-53861 (2.10.0)
     "pwdlib[argon2]>=0.2",
     "boto3>=1.34",
+    # Shared rate-limit counters across API processes (RATE_LIMIT_BACKEND=redis).
+    "redis>=5.2",
     # AES-GCM encryption of TOTP secrets at rest and HKDF key derivation (two-step login).
     "cryptography>=44.0.1",
 ]

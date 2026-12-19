@@ -11,12 +11,18 @@ Routes call :func:`enforce` with a limiter from :func:`get_rate_limiter`::
 A limit is a ``"<count>/<seconds>"`` string from settings (``RATE_LIMIT_*``). Over the
 limit, :func:`enforce` raises ``429 RATE_LIMITED`` with a ``Retry-After`` header.
 
-Backends implement the :class:`RateLimiter` protocol. Only :class:`InMemoryRateLimiter`
-exists today: a sliding-window log kept **per process**. With several workers or
-replicas each one counts separately, so the effective limit is multiplied by the number
-of processes, and counters reset on restart. A Redis backend (sorted set per key:
-``ZREMRANGEBYSCORE`` + ``ZCARD`` + ``ZADD`` + ``EXPIRE`` in one ``MULTI``) can implement
-the same three methods; select it with ``RATE_LIMIT_BACKEND`` once added.
+Backends implement the :class:`RateLimiter` protocol; ``RATE_LIMIT_BACKEND`` selects one:
+
+* ``memory`` (default) - :class:`InMemoryRateLimiter`, a sliding-window log kept **per
+  process**. With several workers or replicas each one counts separately (the effective
+  limit is multiplied by the number of processes) and counters reset on restart. Fine
+  for development and a single-process deployment.
+* ``redis`` - :class:`RedisRateLimiter`, the same sliding window as a sorted set per key
+  in Redis (``REDIS_URL``), updated by one Lua script so check-and-add is atomic across
+  every worker and replica, timed by the Redis server clock. Use it whenever more than
+  one API process runs. If Redis cannot be reached the limiter **fails closed**: the
+  request gets ``503 RATE_LIMITER_UNAVAILABLE`` rather than skipping the brute-force
+  protection.
 
 The limiter instance lives on ``app.state.rate_limiter`` (created by ``create_app``), so
 every app - and every test - gets its own counters.
@@ -28,17 +34,24 @@ address, and never trust ``X-Forwarded-For`` from anyone else.
 
 from __future__ import annotations
 
+import logging
 import math
 import time
+import uuid
 from collections import OrderedDict, deque
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Annotated, Protocol
+from typing import TYPE_CHECKING, Annotated, Any, Protocol
 
 from fastapi import Depends, Request
 
 from rh.core.config import Settings, get_settings
-from rh.core.errors import TooManyRequestsError
+from rh.core.errors import ServiceUnavailableError, TooManyRequestsError
+
+if TYPE_CHECKING:  # pragma: no cover
+    from redis.asyncio import Redis
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -143,6 +156,71 @@ class InMemoryRateLimiter:
         self._events.pop(key, None)
 
 
+# KEYS[1] = key; ARGV = window_ms, limit, consume (1/0), unique member suffix.
+# Returns -1 when allowed (and records the event if consume), else retry-after in ms.
+# Same algorithm as InMemoryRateLimiter: retry = events[-limit] + window - now.
+_SLIDING_WINDOW_LUA = """
+local t = redis.call('TIME')
+local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+local window = tonumber(ARGV[1])
+local limit = tonumber(ARGV[2])
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now - window)
+local count = redis.call('ZCARD', KEYS[1])
+if count >= limit then
+  local oldest = redis.call('ZRANGE', KEYS[1], count - limit, count - limit, 'WITHSCORES')
+  local retry = tonumber(oldest[2]) + window - now
+  if retry < 1 then retry = 1 end
+  return retry
+end
+if ARGV[3] == '1' then
+  redis.call('ZADD', KEYS[1], now, now .. ':' .. ARGV[4])
+  redis.call('PEXPIRE', KEYS[1], window)
+end
+return -1
+"""
+
+
+class RedisRateLimiter:
+    """Sliding-window limiter shared by every process through Redis (see module doc).
+
+    Keys are ``<prefix><scope>:<identity>`` sorted sets of event timestamps (ms) that
+    expire with their window, so Redis memory stays bounded without a purge job.
+    """
+
+    def __init__(self, client: Redis, *, prefix: str = "rl:") -> None:
+        self._client = client
+        self._prefix = prefix
+        self._script: Any = client.register_script(_SLIDING_WINDOW_LUA)
+
+    async def _run(self, key: str, rate: Rate, *, consume: bool) -> float | None:
+        args = [rate.window_seconds * 1000, rate.limit, "1" if consume else "0", uuid.uuid4().hex]
+        try:
+            result = await self._script(keys=[self._prefix + key], args=args)
+        except Exception as exc:  # connection refused, timeout, auth, OOM, ...
+            logger.error("Rate limiter unavailable: %s", type(exc).__name__)
+            raise ServiceUnavailableError(
+                "Service temporarily unavailable. Try again shortly.",
+                code="RATE_LIMITER_UNAVAILABLE",
+            ) from exc
+        retry_ms = int(result)
+        return None if retry_ms < 0 else retry_ms / 1000
+
+    async def hit(self, key: str, rate: Rate) -> float | None:
+        return await self._run(key, rate, consume=True)
+
+    async def peek(self, key: str, rate: Rate) -> float | None:
+        return await self._run(key, rate, consume=False)
+
+    async def reset(self, key: str) -> None:
+        await self._client.delete(self._prefix + key)
+
+    async def ping(self) -> bool:
+        return bool(await self._client.ping())
+
+    async def close(self) -> None:
+        await self._client.aclose()
+
+
 class _DisabledRateLimiter:
     async def hit(self, key: str, rate: Rate) -> float | None:
         return None
@@ -155,7 +233,16 @@ class _DisabledRateLimiter:
 
 
 def build_rate_limiter(settings: Settings) -> RateLimiter:
-    """The backend selected by ``RATE_LIMIT_BACKEND`` (only ``memory`` today)."""
+    """The backend selected by ``RATE_LIMIT_BACKEND`` (``memory`` or ``redis``)."""
+    if settings.rate_limit_backend == "redis":
+        from redis.asyncio import Redis
+
+        client = Redis.from_url(
+            settings.redis_url,
+            socket_connect_timeout=settings.redis_timeout_seconds,
+            socket_timeout=settings.redis_timeout_seconds,
+        )
+        return RedisRateLimiter(client)
     return InMemoryRateLimiter()
 
 

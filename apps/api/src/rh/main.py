@@ -102,8 +102,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(settings.log_level)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         yield
+        close = getattr(application.state.rate_limiter, "close", None)
+        if close is not None:
+            await close()
         await dispose_engine()
 
     docs = settings.api_docs_enabled

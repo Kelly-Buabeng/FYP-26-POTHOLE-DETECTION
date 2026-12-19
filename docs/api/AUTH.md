@@ -348,10 +348,8 @@ an empty or unknown role list, or a weak password.
 | 429 | `OTP_RATE_LIMITED` (with `Retry-After`), `OTP_ATTEMPTS_EXCEEDED` | OTP endpoints |
 | 429 | `RATE_LIMITED` (with `Retry-After`) | register, login, refresh, OTP and two-step login endpoints (limits: `RATE_LIMIT_*` settings) |
 | 503 | `SMS_UNAVAILABLE` | `/auth/otp/request` |
+| 503 | `RATE_LIMITER_UNAVAILABLE` | rate-limited endpoints, when the shared rate-limit store (Redis) is down. Retry later. |
 
 ## Not yet implemented
 
-* Shared (Redis) rate-limit storage. Per-IP / per-account limits are kept in process
-  memory today, so each API process counts separately; the per-phone OTP limits are
-  stored in the database and hold across processes.
 * Email verification, password reset, and changing email or phone.

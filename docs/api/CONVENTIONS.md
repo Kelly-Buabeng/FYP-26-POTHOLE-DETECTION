@@ -88,5 +88,6 @@ All errors share one shape:
 ## Health
 
 * `GET /api/v1/health` - liveness: `{"status": "ok", "app", "version", "environment", "timestamp"}`.
-* `GET /api/v1/health/ready` - readiness: checks the database and PostGIS; `503
-  SERVICE_UNAVAILABLE` if either is down.
+* `GET /api/v1/health/ready` - readiness: checks the database, PostGIS and (with
+  `RATE_LIMIT_BACKEND=redis`) Redis; `503 SERVICE_UNAVAILABLE` if any is down.
+  `checks.rate_limiter` is `"ok"` (Redis) or `"in-process"` (memory backend).
