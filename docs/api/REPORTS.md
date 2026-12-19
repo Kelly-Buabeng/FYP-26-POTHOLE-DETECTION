@@ -10,7 +10,8 @@ Interactive docs: `/docs`; machine-readable: `/api/v1/openapi.json`.
 ```
 1. GET  /api/v1/report-categories              -> category picker
 2. POST /api/v1/uploads                        -> media_id + upload URL     (per photo, max 3)
-3. PUT  <upload.url>  (raw bytes)              -> file stored
+3. POST <upload.url> (form: fields + file)     -> file stored            (S3 storage)
+   or PUT <upload.url> (raw bytes)            -> file stored            (local / R2)
    POST /api/v1/uploads/{media_id}/complete    -> media "uploaded"           (S3 storage)
 4. POST /api/v1/reports {..., media_ids}       -> 201 report (status "submitted")
 5. GET  /api/v1/reports/me                     -> track my reports
@@ -100,27 +101,47 @@ Response `201`:
   "media_id": "0d819caa-1a01-4cd8-bc22-07a007ae65e2",
   "upload_status": "pending",
   "upload": {
-    "url": "https://<bucket>.s3.af-south-1.amazonaws.com/reports/2026/12/0d81...jpg?X-Amz-...",
-    "method": "PUT",
-    "headers": {"Content-Type": "image/jpeg"},
-    "fields": null,
+    "url": "https://s3.af-south-1.amazonaws.com/<bucket>",
+    "method": "POST",
+    "headers": {},
+    "fields": {
+      "Content-Type": "image/jpeg",
+      "key": "reports/2026/12/0d81...jpg",
+      "x-amz-algorithm": "AWS4-HMAC-SHA256",
+      "x-amz-credential": "...",
+      "x-amz-date": "20261210T103713Z",
+      "policy": "eyJleHBpcmF0aW9u...",
+      "x-amz-signature": "..."
+    },
     "expires_at": "2026-12-10T10:47:13.848052Z"
   }
 }
 ```
 
-Then upload the raw file bytes: `PUT upload.url` with exactly `upload.headers`, before
-`expires_at` (10 minutes).
+Then upload the file before `expires_at` (10 minutes), according to `upload.method`:
 
-* **S3 storage (staging/production):** the URL is a presigned object-storage URL; do *not*
-  send the `Authorization` header to it. Afterwards call `POST /uploads/{media_id}/complete`.
+* **`POST`** (S3 storage, staging/production): send a `multipart/form-data` request to
+  `upload.url` containing every entry of `upload.fields` as a form field, followed by the
+  file as the **last** field, named `file`. Do *not* send the `Authorization` header.
+  The store refuses a file larger than the declared `size_bytes` or with another
+  `Content-Type` (HTTP 400 from the store, `EntityTooLarge` / policy error). Afterwards
+  call `POST /uploads/{media_id}/complete`.
+* **`PUT`** with an absolute object-storage URL (S3-compatible stores without POST
+  support, e.g. Cloudflare R2, `STORAGE_UPLOAD_METHOD=put`): send the raw bytes with
+  exactly `upload.headers`, no `Authorization`, then call `complete`.
 * **Local storage (development):** the URL is the API's own
   `PUT /api/v1/uploads/{media_id}/content` on `PUBLIC_BASE_URL` (never derived from the
   request's `Host` header); send your `Authorization: Bearer` header too.
   The upload is complete when it returns 200 (calling `complete` afterwards is harmless).
 
-A client supports both by PUTting to `upload.url` (adding `Authorization` only when the
-URL is on the API host) and then always calling `complete`.
+A client supports every case by branching on `upload.method` (form `POST` with `fields`,
+or raw `PUT` with `headers`, adding `Authorization` only when the URL is on the API host)
+and then always calling `complete`.
+
+Upload slots that are never used, rejected files, and photos never attached to a report
+are deleted by a cleanup job (`python -m rh.modules.media.cleanup`): unused slots about an
+hour after they expire, unattached photos after `UPLOAD_UNATTACHED_RETENTION_HOURS` (24 h).
+Submit the report soon after uploading.
 
 ### `PUT /uploads/{media_id}/content` - owner; local storage only
 

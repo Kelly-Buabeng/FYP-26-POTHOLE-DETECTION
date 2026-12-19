@@ -414,7 +414,9 @@ Endpoint reference with example JSON, statuses and error codes (the frontend con
   Others' reports return 404 `REPORT_NOT_FOUND`, never 403.
 * **Media** (`rh/modules/media/`): `storage.py` defines the `StorageBackend` protocol,
   `LocalStorageBackend` (dev/tests; uploads go through the API) and `S3StorageBackend`
-  (boto3 presigned `PUT`; S3, R2, MinIO). Routes get it via the `get_storage` dependency;
+  (boto3 presigned `POST` with a size/type policy by default, or presigned `PUT` with
+  `STORAGE_UPLOAD_METHOD=put` for R2). `cleanup.py` deletes abandoned uploads: run
+  `python -m rh.modules.media.cleanup` hourly (cron or a scheduled container). Routes get it via the `get_storage` dependency;
   tests override it (`tests.factories.use_local_storage(app, tmp_path)`).
 * Settings (`STORAGE_*`, `UPLOAD_URL_TTL_SECONDS`, `MAX_UPLOAD_BYTES`,
   `ALLOWED_UPLOAD_CONTENT_TYPES`, `REPORTS_REQUIRE_PHOTO`) are documented in
@@ -422,7 +424,7 @@ Endpoint reference with example JSON, statuses and error codes (the frontend con
   apps ship photo capture; when `true`, categories with `requires_photo` need a photo.
 * Not yet implemented (Sprint 2+ / ML worker): thumbnails, face/plate blurring, EXIF and
   GPS consistency checks, image moderation, pothole detection, serving local files
-  (`media[].url` is `null` with local storage), cleanup of abandoned `pending` uploads.
+  (`media[].url` is `null` with local storage).
 
 ## Security
 

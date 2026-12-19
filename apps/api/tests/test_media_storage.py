@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 import io
+import json
 import re
 import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -44,8 +47,38 @@ def _s3_client(endpoint_url: str | None = None):  # type: ignore[no-untyped-def]
     )
 
 
-async def test_s3_presigned_put_has_key_and_signature() -> None:
+async def test_s3_presigned_post_policy_enforces_size_and_type() -> None:
+    # D-04: the store itself must refuse larger files and other content types.
     backend = S3StorageBackend(BUCKET, client=_s3_client("https://minio.example.test"))
+    key = f"reports/2026/12/{uuid.uuid4()}.jpg"
+
+    target = await backend.create_upload(key, "image/jpeg", 1000, 600)
+
+    assert target.method == "POST"
+    assert target.url == f"https://minio.example.test/{BUCKET}"
+    assert target.headers == {}
+    assert target.fields is not None
+    assert target.fields["key"] == key
+    assert target.fields["Content-Type"] == "image/jpeg"
+    assert {"policy", "x-amz-signature", "x-amz-credential"} <= set(target.fields)
+    policy = json.loads(base64.b64decode(target.fields["policy"]))
+    assert ["content-length-range", 1, 1000] in policy["conditions"]
+    assert {"Content-Type": "image/jpeg"} in policy["conditions"]
+    assert {"key": key} in policy["conditions"]
+    assert {"bucket": BUCKET} in policy["conditions"]
+    expires = datetime.fromisoformat(policy["expiration"].replace("Z", "+00:00"))
+    assert timedelta(seconds=590) < expires - datetime.now(UTC) <= timedelta(seconds=601)
+
+
+def test_unknown_upload_method_is_refused() -> None:
+    with pytest.raises(ValueError):
+        S3StorageBackend(BUCKET, client=_s3_client(), upload_method="get")
+
+
+async def test_s3_presigned_put_has_key_and_signature() -> None:
+    backend = S3StorageBackend(
+        BUCKET, client=_s3_client("https://minio.example.test"), upload_method="put"
+    )
     key = f"reports/2026/12/{uuid.uuid4()}.jpg"
 
     target = await backend.create_upload(key, "image/jpeg", 1000, 600)
@@ -89,6 +122,11 @@ def test_build_storage_from_settings(tmp_path: Path) -> None:
     )
     assert isinstance(s3, S3StorageBackend)
     assert s3.bucket == BUCKET
+    assert s3.upload_method == "post"
+    r2 = build_storage(
+        Settings(storage_backend="s3", storage_bucket="r2-bucket", storage_upload_method="put")
+    )
+    assert isinstance(r2, S3StorageBackend) and r2.upload_method == "put"
     with pytest.raises(ValueError, match="STORAGE_BUCKET"):
         Settings(storage_backend="s3")
 
@@ -128,15 +166,19 @@ async def test_api_upload_with_s3_backend(
     assert response.status_code == 201, response.text
     body = response.json()
     media_id = body["media_id"]
-    path = urlsplit(body["upload"]["url"]).path
-    assert re.fullmatch(rf"/{BUCKET}/reports/\d{{4}}/\d{{2}}/{media_id}\.webp", path)
-    assert body["upload"]["headers"] == {"Content-Type": "image/webp"}
+    upload = body["upload"]
+    assert upload["method"] == "POST"
+    assert urlsplit(upload["url"]).path == f"/{BUCKET}"
+    assert re.fullmatch(rf"reports/\d{{4}}/\d{{2}}/{media_id}\.webp", upload["fields"]["key"])
+    assert upload["fields"]["Content-Type"] == "image/webp"
+    policy = json.loads(base64.b64decode(upload["fields"]["policy"]))
+    assert ["content-length-range", 1, 2048] in policy["conditions"]  # the declared size
 
     row = await db_session.scalar(select(ReportMedia).where(ReportMedia.id == uuid.UUID(media_id)))
     assert row is not None
     key = row.storage_key
 
-    # Client PUT straight to S3 (not simulated), then confirms; head_object is stubbed.
+    # Client POSTs straight to S3 (not simulated), then confirms; head_object is stubbed.
     with Stubber(s3_client) as stub:
         stub.add_response("head_object", {"ContentLength": 2048}, {"Bucket": BUCKET, "Key": key})
         # Magic-byte check of the stored object (RW-SEC-11).

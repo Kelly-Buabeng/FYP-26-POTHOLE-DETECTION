@@ -228,6 +228,15 @@ class Settings(BaseSettings):
     storage_bucket: str | None = None
     storage_endpoint_url: str | None = None  # e.g. https://<account>.r2.cloudflarestorage.com
     storage_region: str | None = None
+    # How clients upload to S3: "post" (presigned POST form - the store itself refuses
+    # files larger than the declared size; AWS S3, MinIO) or "put" (presigned PUT - no
+    # size limit at the store, checked afterwards at /complete; use only for stores
+    # without POST support such as Cloudflare R2, together with the cleanup job and a
+    # bucket lifecycle rule).
+    storage_upload_method: Literal["post", "put"] = "post"
+    # Uploads never attached to a report are deleted (file + row) by the cleanup job
+    # (python -m rh.modules.media.cleanup) after this many hours.
+    upload_unattached_retention_hours: int = Field(default=24, ge=1, le=24 * 30)
     upload_url_ttl_seconds: int = Field(default=600, ge=30, le=7 * 24 * 3600)
     download_url_ttl_seconds: int = Field(default=300, ge=30, le=7 * 24 * 3600)
     max_upload_bytes: int = Field(default=10_485_760, ge=1)

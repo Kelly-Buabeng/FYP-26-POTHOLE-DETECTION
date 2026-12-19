@@ -5,7 +5,9 @@ short-lived **upload target** and the client uploads straight to object storage.
 
 * :class:`StorageBackend` - the protocol every backend implements.
 * :class:`S3StorageBackend` - any S3-compatible store (AWS S3, Cloudflare R2, MinIO)
-  using boto3 presigned ``PUT`` URLs. Credentials come from boto3's standard chain
+  using boto3 presigned ``POST`` forms (default; the store enforces the declared size)
+  or presigned ``PUT`` URLs (``STORAGE_UPLOAD_METHOD=put``, for stores without POST).
+  Credentials come from boto3's standard chain
   (``AWS_ACCESS_KEY_ID``/``AWS_SECRET_ACCESS_KEY``, instance role, ...).
 * :class:`LocalStorageBackend` - development and tests: files live under a local
   directory and the "presigned" URL is the API's own
@@ -180,11 +182,16 @@ class LocalStorageBackend:
 
 
 class S3StorageBackend:
-    """S3-compatible storage (AWS S3, Cloudflare R2, MinIO) with presigned URLs.
+    """S3-compatible storage (AWS S3, Cloudflare R2, MinIO) with presigned uploads.
 
-    Presigning is computed locally (no network call). Note a presigned ``PUT`` cannot
-    enforce a maximum size; the media service verifies the stored object's size with
-    :meth:`object_size` when the client calls ``POST /uploads/{id}/complete``.
+    Presigning is computed locally (no network call).
+
+    * ``upload_method="post"`` (default): a presigned POST policy with a
+      ``content-length-range`` of 1..declared size and an exact ``Content-Type``, so the
+      store itself refuses larger files and other types (review item D-04).
+    * ``upload_method="put"``: a presigned ``PUT`` URL, which cannot limit the size;
+      only for stores without POST support (Cloudflare R2). Oversized files are then
+      caught at ``POST /uploads/{id}/complete`` and abandoned ones by the cleanup job.
     """
 
     name = "s3"
@@ -196,8 +203,12 @@ class S3StorageBackend:
         region: str | None = None,
         endpoint_url: str | None = None,
         client: Any | None = None,
+        upload_method: str = "post",
     ) -> None:
+        if upload_method not in {"post", "put"}:
+            raise ValueError(f"Unknown upload method {upload_method!r}.")
         self.bucket = bucket
+        self.upload_method = upload_method
         if client is None:
             import boto3
             from botocore.config import Config
@@ -213,6 +224,24 @@ class S3StorageBackend:
     async def create_upload(
         self, key: str, content_type: str, max_bytes: int, expires_in: int
     ) -> UploadTarget:
+        if self.upload_method == "post":
+            post = self.client.generate_presigned_post(
+                Bucket=self.bucket,
+                Key=key,
+                Fields={"Content-Type": content_type},
+                Conditions=[
+                    {"Content-Type": content_type},
+                    ["content-length-range", 1, max_bytes],
+                ],
+                ExpiresIn=expires_in,
+            )
+            return UploadTarget(
+                url=post["url"],
+                method="POST",
+                headers={},
+                expires_at=_expiry(expires_in),
+                fields={str(k): str(v) for k, v in post["fields"].items()},
+            )
         url = self.client.generate_presigned_url(
             "put_object",
             Params={"Bucket": self.bucket, "Key": key, "ContentType": content_type},
@@ -283,11 +312,14 @@ def _build_storage(
     bucket: str | None,
     region: str | None,
     endpoint_url: str | None,
+    upload_method: str = "post",
 ) -> StorageBackend:
     if backend == "s3":
         if not bucket:
             raise RuntimeError("STORAGE_BUCKET is required when STORAGE_BACKEND=s3.")
-        return S3StorageBackend(bucket, region=region, endpoint_url=endpoint_url)
+        return S3StorageBackend(
+            bucket, region=region, endpoint_url=endpoint_url, upload_method=upload_method
+        )
     return LocalStorageBackend(local_dir, upload_path_template=upload_path_template)
 
 
@@ -300,6 +332,7 @@ def build_storage(settings: Settings) -> StorageBackend:
         settings.storage_bucket,
         settings.storage_region,
         settings.storage_endpoint_url,
+        settings.storage_upload_method,
     )
 
 
