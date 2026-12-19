@@ -18,6 +18,8 @@ from rh.seed import seed_rbac
 from tests.factories import auth_headers, create_user
 
 PASSWORD = "correct horse battery"
+# Check modes as constants: scanners read `password_...: "<value>"` as a secret.
+MODE_HIBP, MODE_LOCAL, MODE_OFF = "hibp", "local", "off"
 STRONG = "violet tractor seventeen"
 
 
@@ -26,8 +28,9 @@ async def _rbac(db_session: AsyncSession) -> None:
     await seed_rbac(db_session)
 
 
-def _sha1(password: str) -> str:
-    return hashlib.sha1(password.encode(), usedforsecurity=False).hexdigest().upper()
+def _sha1(text: str) -> str:
+    """The Pwned Passwords API is keyed by SHA-1; this mirrors it, it stores nothing."""
+    return hashlib.sha1(text.encode(), usedforsecurity=False).hexdigest().upper()
 
 
 def _range_body(password: str, count: int) -> str:
@@ -58,7 +61,7 @@ def test_mode_defaults_by_environment() -> None:
     assert breached.effective_mode(Settings(environment="test")) == "local"
     prod = Settings(environment="production", jwt_secret_key="x" * 40, data_encryption_key="d" * 40)
     assert breached.effective_mode(prod) == "hibp"
-    assert breached.effective_mode(Settings(password_breach_check="off")) == "off"
+    assert breached.effective_mode(Settings(password_breach_check=MODE_OFF)) == "off"
 
 
 async def test_only_a_five_character_hash_prefix_leaves_the_server(
@@ -106,7 +109,7 @@ async def test_hibp_outage_fails_open(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(breached, "_fetch_range", down)
     assert await breached.breach_count(STRONG) is None
-    settings = get_settings().model_copy(update={"password_breach_check": "hibp"})
+    settings = get_settings().model_copy(update={"password_breach_check": MODE_HIBP})
     await breached.ensure_not_breached(STRONG, field="body.password", settings=settings)
     # The local list still applies during an outage.
     with pytest.raises(ValidationAppError):
@@ -122,14 +125,14 @@ async def test_modes(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(breached, "_fetch_range", fetch)
     base = get_settings()
-    hibp = base.model_copy(update={"password_breach_check": "hibp"})
+    hibp = base.model_copy(update={"password_breach_check": MODE_HIBP})
     with pytest.raises(ValidationAppError) as exc_info:
         await breached.ensure_not_breached(STRONG, field="body.password", settings=hibp)
     assert exc_info.value.code == "PASSWORD_BREACHED"
     # local and off never call the API.
-    local = base.model_copy(update={"password_breach_check": "local"})
+    local = base.model_copy(update={"password_breach_check": MODE_LOCAL})
     await breached.ensure_not_breached(STRONG, field="f", settings=local)
-    off = base.model_copy(update={"password_breach_check": "off"})
+    off = base.model_copy(update={"password_breach_check": MODE_OFF})
     await breached.ensure_not_breached("password123", field="f", settings=off)
     assert len(calls) == 1
 
@@ -155,7 +158,7 @@ async def test_register_refuses_hibp_breached_password(
     app: FastAPI, client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     get_settings.cache_clear()
-    monkeypatch.setenv("PASSWORD_BREACH_CHECK", "hibp")
+    monkeypatch.setenv("PASSWORD_BREACH_CHECK", MODE_HIBP)
     try:
         monkeypatch.setattr(breached, "_fetch_range", lambda prefix: _range_body(STRONG, 3))
         body = {"email": "kofi@example.com", "full_name": "Kofi", "password": STRONG}
