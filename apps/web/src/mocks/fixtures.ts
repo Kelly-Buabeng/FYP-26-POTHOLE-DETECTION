@@ -259,7 +259,71 @@ function desk(id: string, name: string, role: RoleId, permissions: PermissionId[
     }
   return context;
 }
+// Receiving desks get only addressed exchange slips, never the sending register.
+function receiving(id: string, role: RoleId, permissions: PermissionId[]) {
+  const s = session(
+    id,
+    role === "R03" ? "Abena · Inland transfers" : "Ebo · Inland equipment",
+    role,
+    "org-inland",
+    ["authority_workspace.view", ...permissions],
+  );
+  for (const g of s.grants)
+    if (g.permission !== "authority_workspace.view") {
+      g.recordIds = ["exchange-register"];
+      g.fields = ["summary", "decision"];
+    }
+  return s;
+}
+function reviewDesk() {
+  const s = desk("custodian", "Adwoa · Evidence custody", "R10", [
+    "moderation.view",
+    "evidence_redacted.view",
+    "evidence_privacy.review",
+    "evidence_unredacted.view",
+  ]);
+  for (const g of s.grants)
+    if (g.permission === "evidence_unredacted.view") {
+      g.recordIds = ["REV-306"];
+      g.fields = ["mask-review"];
+    }
+  return s;
+}
 export const personas = {
+  receiver: receiving("receiver", "R03", [
+    "incidents.view",
+    "incidents.transfer",
+    "incident_notes.create",
+  ]),
+  lender: receiving("lender", "R05", ["resources.view", "resource_allocations.edit"]),
+  custodian: reviewDesk(),
+  portfolio: desk("portfolio", "Naa · Coastal planning review", "R05", [
+    "analytics.view",
+    "analytics.scenario",
+    "analytics.drilldown",
+    "analytics.export",
+    "geospatial.view",
+    "incidents.view",
+    "assets.view",
+    "work_orders.view",
+    "inspections.schedule",
+    "resources.view",
+    "resource_costs.view",
+    "maintenance.export",
+    "assets.export",
+    "resources.export",
+  ]),
+  scrutiny: desk("scrutiny", "Yaw · Regional reporting", "R11", [
+    "analytics.view",
+    "analytics.drilldown",
+    "analytics.export",
+    "oversight.view",
+    "governance_reports.export",
+    "incidents.view",
+    "incidents.export",
+    "geospatial.view",
+  ]),
+
   coordinator: desk("coordinator", "Akosua · Operations", "R03", [
     "incidents.view",
     "incidents.acknowledge",

@@ -10,6 +10,7 @@ import { CategoryIcon } from "@/features/reporting/category-icon";
 import { operations, root } from "./actions";
 import { Summary, Bars, ShortList } from "./overview";
 import { days, distribution, median, overdue } from "./metrics";
+import { Review } from "./review";
 import { active, allowed, modules, pathFor, type Item, type Module, type History } from "./domain";
 import type { Command, Snapshot } from "./service";
 import type { MockSession } from "@/features/authentication/models";
@@ -174,7 +175,12 @@ function Facts({ item: r, rows }: { item: Item; rows: Item[] }) {
   const entries: [string, string | number | undefined | null][] = [
     ["Reference", r.id],
     ["Record version", r.version],
-    ["Transfer request", r.transfer],
+    ["Responsible office", r.desk],
+    ["Exchange", r.slip],
+    ["Transfer or loan", r.transfer],
+    ["Borrowed units", r.borrowed],
+    ["Quality assessment", r.quality],
+    ["Membership", r.blocked ? "Access withheld until reissue" : undefined],
     ["Safety concern", r.safety],
     ["Reports with declared evidence", r.evidenceCount],
     ["Status", r.state],
@@ -240,6 +246,7 @@ function Facts({ item: r, rows }: { item: Item; rows: Item[] }) {
   ];
   return (
     <>
+      <Review r={r} links={links} />
       <dl className="au-facts">
         {entries
           .filter(([, value]) => value != null)
@@ -254,8 +261,7 @@ function Facts({ item: r, rows }: { item: Item; rows: Item[] }) {
         <section>
           <h2>Evidence review</h2>
           <p>
-            Original media withheld. Face and number plate masking require a trusted service. No
-            redacted derivative is available.
+            Real originals remain withheld. Face and number plate masking require a trusted service.
           </p>
           <h3>Human verification</h3>
           <p>
@@ -313,8 +319,7 @@ function Facts({ item: r, rows }: { item: Item; rows: Item[] }) {
           {r.submitted != null
             ? r.submitted + " active incidents in the simulation cohort."
             : "No simulation recorded."}{" "}
-          Activation and rollback require trusted execution. The current service rules stay in
-          effect.
+          Live activation and rollback require trusted execution.
         </p>
       )}
       {r.kind === "communications" && (

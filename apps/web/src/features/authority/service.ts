@@ -1,3 +1,9 @@
+import { personas } from "@/mocks/fixtures";
+function personasForRole(role: string) {
+  return Object.values(personas)
+    .filter((p) => p.identity.roles.some((r) => r === role))
+    .flatMap((p) => p.grants.map((g) => g.permission));
+}
 import { evaluateAccess } from "@/features/authentication/access";
 import { simulationTime } from "@/config/environment";
 import { z } from "zod";
@@ -45,6 +51,8 @@ function requireFact(ok: unknown, message: string): asserts ok {
 const unique = (ids: string[]) => Array.from(new Set(ids));
 export function choices(field: Field, r: Item, action: string, rows: Item[]): string[] | undefined {
   switch (field) {
+    case "delivery":
+      return ["Activate", "Simulate interruption"];
     case "severity":
       return [...severity];
     case "priority":
@@ -60,6 +68,8 @@ export function choices(field: Field, r: Item, action: string, rows: Item[]): st
     case "type":
       return ["Corrective", "Preventive", "Emergency"];
     case "permission":
+      if (action === "Propose revocation")
+        return r.permissions?.filter((p) => p !== "authority_workspace.view") ?? [];
       return (
         (
           {
@@ -75,7 +85,11 @@ export function choices(field: Field, r: Item, action: string, rows: Item[]): st
     case "audience":
       return ["Office members", "Following incident", "Saved areas"];
     case "target":
-      return ["Responsibility review desk"];
+      return [
+        "Responsibility review desk",
+        "Inland office · overlap",
+        "Inland office · no jurisdiction assigned",
+      ];
     case "dependency":
       return rows
         .filter((v) => v.kind === "maintenance" && v.id !== r.id && v.state !== "Cancelled")
@@ -137,7 +151,7 @@ export function createAuthorityService() {
         (r) =>
           r.kind === "users" &&
           r.owner === s.identity.id &&
-          (r.state === "Suspended" || r.state === "Review requested"),
+          (r.state === "Suspended" || r.state === "Review requested" || r.blocked),
       ),
       "This simulation membership has been suspended.",
     );
@@ -182,6 +196,16 @@ export function createAuthorityService() {
         }
         delete r.owner;
       }
+      if (r.kind === "verification")
+        r.originalReview =
+          !!r.originalReview &&
+          r.decisionBy !== s.identity.id &&
+          allowed(s, "evidence_unredacted.view", r, false, "mask-review");
+      if (!allowed(s, "evidence_redacted.view", r)) {
+        delete r.beforeProof;
+        delete r.afterProof;
+        delete r.proof;
+      }
       if (r.kind === "policies") r.submitted = r.amount;
       if (r.kind === "incidents" && !allowed(s, "evidence_redacted.view", r)) delete r.proof;
       if (r.kind === "maintenance" && !allowed(s, "resources.view", r)) delete r.allocations;
@@ -189,6 +213,11 @@ export function createAuthorityService() {
         delete r.cost;
         delete r.amount;
       }
+      if (
+        r.kind === "verification" &&
+        ["Privacy hold", "Processing failed"].includes(r.evidenceStatus ?? "")
+      )
+        delete r.proof;
       if (r.kind === "verification" && !allowed(s, "evidence_redacted.view", r)) delete r.proof;
       r.links = scope
         .filter(
@@ -289,12 +318,13 @@ export function createAuthorityService() {
         before: prior,
         after: item.state,
         reason: details,
-        scope: office,
+        scope: item.org,
         version: item.version,
         policy: "Demo v1",
       });
     }
     const getId = (prefix: string) => prefix + "-" + ++seq;
+    const peer = next.find((v) => v.id === (r.inbound ?? r.slip));
     const related = (k: Kind) => linked(next, r, k);
     const work = related("maintenance").filter((w) => w.state !== "Cancelled");
     const link = scope.find((v) => v.id === values.link);
@@ -410,6 +440,10 @@ export function createAuthorityService() {
         r.priority = values.priority;
         break;
       case "Request ownership review":
+        r.logbook = [
+          ...(r.logbook ?? []),
+          today + " · Current owner " + r.owner + " · review " + values.scope,
+        ];
         r.note = "Responsibility review requested · " + values.scope;
         break;
       case "Flag safety concern":
@@ -425,20 +459,106 @@ export function createAuthorityService() {
         r.pausedFrom = undefined;
         break;
       case "Request transfer":
-        requireFact(!r.transfer, "A transfer is already awaiting acceptance.");
-        r.transfer = "Awaiting acceptance · current responsibility retained";
+      case "Request Inland loan": {
+        requireFact(!r.slip, "Already awaiting a decision.");
+        const loan = r.kind === "resources";
+        r.transfer = "Pending review";
         r.transferBy = actor;
-        const referral = row(
-          "governance",
-          getId("GOV"),
-          "Transfer review · " + r.id,
-          "Responsibility review",
+        r.slip = getId(loan ? "LOAN" : "MOVE");
+        const slip = row(
+          r.kind,
+          r.slip,
+          loan ? r.title + " · equipment request" : r.id + " · " + (r.road ?? "Missing location"),
+          loan ? "Equipment" : values.target!,
           "Pending review",
-          { links: [r.id], proposedBy: actor },
+          {
+            org: "org-inland",
+            zone: "area-inland",
+            inbound: r.id,
+            desk: "Coastal portfolio → Inland office",
+            quantity: loan ? Number(values.quantity) : undefined,
+            category: r.category,
+            note: "Fictional referral · no source register access",
+          },
         );
-        next.unshift(referral);
-        log(referral, "New", "Transfer referred");
+        next.unshift(slip);
+        log(slip, "New", "Referral received", "From Coastal portfolio");
+        if (!loan) {
+          const referral = row(
+            "governance",
+            getId("GOV"),
+            "Transfer review · " + r.id,
+            "Responsibility review",
+            "Pending review",
+            { links: [r.id], proposedBy: actor, note: values.target },
+          );
+          next.unshift(referral);
+          log(referral, "New", "Transfer referred");
+        }
         break;
+      }
+      case "Clarify responsibility":
+      case "Return loan":
+      case "Approve loan":
+      case "Decline loan":
+      case "Accept transfer":
+      case "Reject transfer":
+      case "Request clarification":
+      case "Dispute responsibility": {
+        requireFact(peer, "Referral unavailable.");
+        const origin = r.inbound ? peer : r,
+          slip = r.inbound ? r : peer;
+        requireFact(
+          origin.slip === slip.id && slip.inbound === origin.id && origin.org !== slip.org,
+          "Mismatched offices.",
+        );
+        const previous = peer.state;
+        if (cmd === "Accept transfer") {
+          requireFact(
+            active(origin) &&
+              !linked(next, origin, "maintenance").some(
+                (x) => !["Cancelled", "Verified"].includes(x.state),
+              ),
+            "Resolve open work before handover.",
+          );
+          origin.previous = origin.desk ?? "Coastal office";
+          origin.desk = "Inland office";
+          origin.assigned = [];
+          origin.state = "Transferred";
+        }
+        if (cmd === "Clarify responsibility") {
+          slip.note = values.scope;
+          slip.state = "Pending review";
+        }
+        if (cmd === "Approve loan") {
+          const reserved = next
+            .filter((v) => v.inbound && v.state === "Allocated" && v.title === r.title)
+            .reduce((n, v) => n + (v.quantity ?? 0), 0);
+          requireFact(
+            reserved <= 3,
+            "Inland pool has three demonstration units per equipment type. Review reservations.",
+          );
+          origin.borrowed = slip.quantity;
+          origin.quantity = (origin.quantity ?? 0) + slip.quantity!;
+        }
+        if (cmd === "Return loan") {
+          requireFact(
+            (origin.quantity ?? 0) - origin.borrowed! >= (origin.used ?? 0),
+            "Release allocations before returning equipment.",
+          );
+          origin.quantity = origin.quantity! - origin.borrowed!;
+          origin.borrowed = 0;
+          slip.state = "Returned";
+        }
+        origin.transfer = slip.state;
+        if (["Rejected", "Declined", "Returned"].includes(slip.state)) origin.slip = undefined;
+        origin.logbook = [
+          ...(origin.logbook ?? []),
+          today + " · " + slip.id + " · " + cmd + " · " + reason,
+        ];
+        log(peer, previous, cmd, "Exchange " + slip.id + " · " + reason);
+        break;
+      }
       case "Escalate":
         r.note = "Escalated · triage needed";
         break;
@@ -469,6 +589,7 @@ export function createAuthorityService() {
           "Independent approval and completed findings are required.",
         );
         r.approvedBy = actor;
+        r.resolved = today;
         break;
       case "Close incident":
         requireFact(
@@ -526,6 +647,7 @@ export function createAuthorityService() {
         break;
       }
       case "Start work":
+        r.beforeProof = values.evidence;
         r.started = today;
         r.progress = 0;
         break;
@@ -547,6 +669,8 @@ export function createAuthorityService() {
         r.progress = Number(values.percent);
         break;
       case "Submit completion":
+        r.afterProof = values.evidence;
+        r.actualFinish = today;
         r.completedBy = actor;
         r.progress = 100;
         break;
@@ -587,7 +711,12 @@ export function createAuthorityService() {
           r.allocations![link.id] -= amount;
           link.used! -= amount;
           link.quantity -= amount;
+          link.consumed = (link.consumed ?? 0) + amount;
         }
+        link.logbook = [
+          ...(link.logbook ?? []),
+          today + " · " + cmd + " · " + amount + " · " + r.id,
+        ];
         log(link, link.state, cmd);
         break;
       }
@@ -603,19 +732,25 @@ export function createAuthorityService() {
         break;
       case "Record finding":
       case "Record safety concern":
+        r.finding = cmd;
         r.note = reason;
         break;
       case "Complete inspection":
+        r.closed = today;
         for (const asset of related("assets")) {
           const old = asset.state;
           asset.state = "Observed";
           asset.note = r.note;
+          asset.logbook = [
+            ...(asset.logbook ?? []),
+            today + " · " + r.id + " · " + (r.note ?? "Observation"),
+          ];
           log(asset, old, "Inspection observation");
         }
         break;
       case "Approve new incident": {
         requireFact(
-          r.evidenceStatus !== "Privacy hold",
+          !["Privacy hold", "Processing failed"].includes(r.evidenceStatus ?? ""),
           "Review the privacy hold before approval.",
         );
         const issue = row(
@@ -650,12 +785,26 @@ export function createAuthorityService() {
         r.restriction = "Execution pending";
         break;
       case "Assess evidence":
-        r.evidenceStatus = "Quality reviewed · " + reason;
+        r.quality = reason;
         break;
       case "Record AI disagreement":
-        r.evidenceStatus = "Disputed · human assessment required";
+        r.quality = "Disputed · human assessment required";
+        break;
+      case "Inspect original for masking":
+        r.originalReview = true;
+        break;
+      case "Simulate restriction":
+        r.restriction = "Restricted in simulation";
+        break;
+      case "Lift simulated restriction":
+        r.restriction = "Lifted";
+        break;
+      case "Report processing failure":
+        r.evidenceStatus = "Processing failed";
+        r.originalReview = false;
         break;
       case "Flag privacy issue":
+        r.originalReview = false;
         r.proof = "Withheld · privacy issue";
         r.evidenceStatus = "Privacy hold";
         break;
@@ -663,11 +812,39 @@ export function createAuthorityService() {
         r.proof = "Masking reviewed · originals withheld";
         r.evidenceStatus = "Masking reviewed";
         break;
+      case "Propose revocation":
+        r.proposedBy = actor;
+        r.note = "Revoke " + values.permission;
+        r.proposal = values.permission;
+        break;
+      case "Review delegated grant":
+        r.approvedBy = actor;
+        break;
+      case "Apply reviewed change": {
+        const grant = r.permissions?.find((p) => p === r.proposal);
+        if (r.note?.startsWith("Revoke")) {
+          requireFact(grant, "Grant no longer present.");
+          r.permissions = r.permissions!.filter((p) => p !== grant);
+          r.blocked = true;
+        } else if (r.proposal?.startsWith("R")) {
+          r.group = r.proposal;
+          r.permissions = [];
+          r.blocked = true;
+        } else {
+          const permission = personasForRole(r.group).find((p) => p === r.proposal);
+          requireFact(permission, "Outside delegation.");
+          r.permissions = Array.from(new Set([...(r.permissions ?? []), permission]));
+        }
+        r.note = "Directory simulation only · changed memberships require trusted reissue";
+        break;
+      }
       case "Propose delegated permission":
+        r.proposal = values.permission;
         r.proposedBy = actor;
         r.note = "Requested " + values.permission + " · Coastal register only";
         break;
       case "Propose role change":
+        r.proposal = values.role;
         r.proposedBy = actor;
         r.previous = r.group;
         r.note = "Requested " + values.role;
@@ -677,7 +854,9 @@ export function createAuthorityService() {
         r.note = values.scope;
         break;
       case "Draft revision":
-        r.previous = r.note;
+        r.previous = r.versions?.find((v) => v.number === r.live)?.rule;
+        r.approvedBy = undefined;
+        r.amount = undefined;
         r.note = values.policy;
         r.proposedBy = actor;
         r.revision = (r.revision ?? 1) + 1;
@@ -695,6 +874,22 @@ export function createAuthorityService() {
             (!r.category || r.category === v.category),
         ).length;
         break;
+      case "Execute approved activation":
+        requireFact(
+          r.approvedBy === actor && r.note && r.revision && r.amount !== undefined,
+          "Validated approval missing.",
+        );
+        if (values.delivery === "Simulate interruption") {
+          r.state = "Activation failed";
+          break;
+        }
+        r.live = r.revision;
+        r.versions = [
+          ...(r.versions ?? []),
+          { number: r.live, rule: r.note, category: r.category },
+        ];
+        break;
+      case "Approve rollback":
       case "Approve version":
       case "Approve dispatch":
       case "Review exceptional access":
@@ -702,10 +897,37 @@ export function createAuthorityService() {
         break;
       case "Request rollback":
         requireFact(
-          Number(values.version) === (r.revision ?? 1) - 1,
-          "Choose the previous known version.",
+          r.versions?.some((v) => v.number === Number(values.version) && v.number < r.live!),
+          "Choose a prior activated version.",
         );
+        r.rollback = Number(values.version);
+        r.proposedBy = actor;
+        r.approvedBy = undefined;
         break;
+      case "Execute rollback":
+        {
+          const target = r.versions?.find((v) => v.number === r.rollback);
+          requireFact(target && actor === r.approvedBy, "Rollback approval required.");
+          r.live = target.number;
+          r.note = target.rule;
+          r.category = target.category;
+          r.rollback = undefined;
+          break;
+        }
+        break;
+    }
+    if (
+      r.kind === "verification" &&
+      ["Approved", "Associated", "Rejected", "Verified"].includes(r.state) &&
+      before !== r.state
+    )
+      r.decided = today;
+    if (r.kind === "maintenance" && before !== r.state) {
+      if (r.delayStart) {
+        r.delays = [...(r.delays ?? []), { from: r.delayStart, to: today }];
+        r.delayStart = undefined;
+      }
+      if (["Awaiting resources", "On hold"].includes(r.state)) r.delayStart = today;
     }
     if (r.place && r.kind === "incidents") r.place.stage = r.state as Incident["stage"];
     log(

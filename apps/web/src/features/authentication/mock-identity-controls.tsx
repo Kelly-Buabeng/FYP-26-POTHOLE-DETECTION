@@ -32,6 +32,11 @@ const schema = z.object({
     "governor",
     "approver",
     "controller",
+    "receiver",
+    "lender",
+    "custodian",
+    "portfolio",
+    "scrutiny",
   ]),
 });
 export default function MockIdentityControls() {

@@ -529,3 +529,13 @@
   background: var(--marker);
   color: white;
 }
+.au-frames {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 12px;
+  margin-block: 12px;
+}
+.au-frames svg {
+  width: 100%;
+  border-radius: var(--radius-control);
+}

@@ -21,6 +21,8 @@ export function sample() {
         place: { ...p },
         road: p.road,
         category: p.category,
+        day: "2026-11-01",
+        logbook: ["2026-11-01 · Entered Coastal register · prior responsibility unknown"],
         owner: "Responsibility under review",
         note: p.condition ?? "No assessed condition",
         links: [p.id],
@@ -78,6 +80,7 @@ export function sample() {
           assigned: ["reviewer", "lead"],
           owner: "source-" + seq + "-" + j,
           decisionBy: "reviewer",
+          decided: day,
         }),
       );
   }
@@ -93,7 +96,9 @@ export function sample() {
     records.push(
       row("verification", "REV-" + (301 + i), title, "Report", "Under verification", {
         category: (["RW03", "RW05", "RW18", "RW19", "RW04", "RW01"] as const)[i],
-        assigned: ["reviewer", "lead"],
+        assigned: i === 5 ? ["reviewer", "lead", "custodian"] : ["reviewer", "lead"],
+        evidenceStatus:
+          i === 0 ? "Processing failed" : i === 5 ? "Masking reviewed" : "Privacy hold",
         day: "2026-12-" + (18 - i),
         road: i === 4 ? places[0].road : p.road,
         owner: "witness-" + i,
@@ -106,6 +111,7 @@ export function sample() {
     row("maintenance", "WO-151", "Patch surface on Castle Road", "Corrective", "Scheduled", {
       day: "2026-12-15",
       links: ["castle", "AST-402", "TEAM-1"],
+      allocations: { "TEAM-1": 1 },
       assigned: ["crew"],
       due: "2026-12-18",
       originalDue: "2026-12-18",
@@ -198,6 +204,8 @@ export function sample() {
     ...policyFamilies.map((name, i) =>
       row("policies", "CFG-" + (i + 1), name + " rules", name, "Active", {
         revision: 1,
+        live: 1,
+        versions: [{ number: 1, rule: "Current demonstration version · no production effect" }],
         note: "Current demonstration version · no production effect",
       }),
     ),
@@ -287,6 +295,59 @@ export function sample() {
       safety: "Check traffic impact before reconfirmation",
     }),
   );
+  for (const [i, p] of places.entries()) {
+    const asset = "AST-" + (401 + i);
+    const links = [asset],
+      day = "2026-12-0" + (1 + (i % 5)),
+      due = "2026-12-" + (10 + (i % 5));
+    records.push(
+      row(
+        "maintenance",
+        "PRIOR-" + i,
+        "Earlier repair · " + p.road,
+        i % 2 ? "Corrective" : "Preventive",
+        "Verified",
+        {
+          day,
+          links,
+          place: p,
+          assigned: ["crew"],
+          originalDue: due,
+          due,
+          started: day,
+          actualFinish: i % 2 ? due : "2026-12-15",
+          closed: "2026-12-16",
+          amount: 320 + i * 15,
+          cost: i === 0 ? undefined : 300 + i * 20,
+          completedBy: "crew",
+          approvedBy: "supervisor",
+          beforeProof: "Site A · " + day,
+          afterProof: "Completion B · " + due,
+        },
+      ),
+      row("inspections", "VISIT-" + i, "Initial visit · " + p.road, "Condition", "Completed", {
+        day,
+        due: day,
+        closed: day,
+        links,
+        place: p,
+        finding: "Surface observation",
+        assigned: ["surveyor"],
+      }),
+    );
+  }
+  for (const r of records) {
+    if (r.kind === "incidents") {
+      r.desk =
+        r.id.startsWith("INC-") && Number(r.id.slice(4)) % 3 === 1
+          ? "Harbour office"
+          : "Coastal office";
+      r.resolved = r.closed;
+      if (r.place && r.id.startsWith("INC-"))
+        r.links.push("AST-" + (401 + places.findIndex((p) => p.road === r.place!.road)));
+    }
+    if (r.place) r.category ??= r.place.category;
+  }
   return records;
 }
 export function intake(rows: Item[]) {

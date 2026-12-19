@@ -93,7 +93,9 @@ function Desk({ s }: { s: MockSession }) {
     .filter((m) => path === pathFor(m) || path.startsWith(pathFor(m) + "/"))
     .sort((a, b) => pathFor(b).length - pathFor(a).length)[0];
   const id = currentModule ? path.slice(pathFor(currentModule).length + 1) : "";
-  const legacy = !s.grants.some((g) => g.recordIds.includes("coastal-register"));
+  const legacy = !s.grants.some(
+    (g) => g.recordIds.includes("coastal-register") || g.recordIds.includes("exchange-register"),
+  );
   const items = (
     <nav aria-label="Authority navigation">
       {groups.map(([group, keys], i) => {
@@ -191,7 +193,7 @@ function Desk({ s }: { s: MockSession }) {
           label="Organisation"
           trigger={
             <button className="au-office">
-              {s.organizationId === "org-coastal" ? "Accra" : "Kumasi"} · Demo office{" "}
+              {s.organizationId === "org-coastal" ? "Accra" : "Inland"} · Demo office{" "}
               <ChevronDown size={16} />
             </button>
           }

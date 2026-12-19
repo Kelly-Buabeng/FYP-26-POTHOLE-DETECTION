@@ -23,6 +23,7 @@ export type Field =
   | "target"
   | "policy"
   | "permission"
+  | "delivery"
   | "scope";
 export type Operation = { label: string; permission: PermissionId; next?: string; fields: Field[] };
 const configure: PermissionId[] = [
@@ -89,6 +90,25 @@ export function operations(session: MockSession, r: Item) {
     return list;
   }
   if (!readable(session, r)) return [];
+  if (r.inbound) {
+    if (st === "Pending review") {
+      if (r.kind === "incidents") {
+        add("Accept transfer", "incidents.transfer", "Accepted");
+        add("Reject transfer", "incidents.transfer", "Rejected");
+        add("Request clarification", "incidents.transfer", "Clarification requested");
+        add("Dispute responsibility", "incidents.transfer", "Disputed");
+      } else {
+        add("Approve loan", "resource_allocations.edit", "Allocated");
+        add("Decline loan", "resource_allocations.edit", "Declined");
+      }
+    }
+    if (r.kind === "incidents") add("Coordination note", "incident_notes.create");
+    return list;
+  }
+  if (r.transfer === "Accepted") {
+    add("Coordination note", "incident_notes.create");
+    return list;
+  }
   switch (r.kind) {
     case "incidents":
       if (st === "Verified") add("Run routing simulation", "routing.simulate", "Routed");
@@ -130,7 +150,9 @@ export function operations(session: MockSession, r: Item) {
         add("Flag safety concern", "incident_notes.create");
         add("Review location and category", "incident_notes.create");
         add("Escalate", "incidents.escalate");
-        add("Request transfer", "incidents.transfer", undefined, "target");
+        if (!r.slip) add("Request transfer", "incidents.transfer", undefined, "target");
+        if (["Disputed", "Clarification requested"].includes(r.transfer ?? ""))
+          add("Clarify responsibility", "incidents.transfer", undefined, "scope");
         if (r.category === "RW20") {
           add("Reconfirm hazard", "incident_notes.create");
           add("Expire temporary hazard", "temporary_hazards.expire", "Expired", "evidence");
@@ -199,6 +221,10 @@ export function operations(session: MockSession, r: Item) {
         "teams.edit",
         st === "Available" ? "Unavailable" : "Available",
       );
+      if (r.group === "Equipment") {
+        if (!r.slip) add("Request Inland loan", "resource_allocations.edit", undefined, "quantity");
+        if (r.borrowed) add("Return loan", "resource_allocations.edit");
+      }
       add("Update capacity", "teams.edit", undefined, "quantity");
       break;
     case "verification":
@@ -223,6 +249,20 @@ export function operations(session: MockSession, r: Item) {
       if (st === "Rejected") add("Correct decision", "reports.verify", "Under verification");
       add("Flag privacy issue", "evidence_privacy.review");
       add("Review masking", "evidence_privacy.review");
+      add("Report processing failure", "evidence_privacy.review");
+      if (
+        r.evidenceStatus === "Masking reviewed" &&
+        allowed(session, "evidence_unredacted.view", r, false, "mask-review")
+      )
+        list.push({
+          label: "Inspect original for masking",
+          permission: "evidence_unredacted.view",
+          fields: [],
+        });
+      if (r.restriction === "Execution pending")
+        add("Simulate restriction", "reporting_restrictions.apply");
+      if (r.restriction === "Restricted in simulation")
+        add("Lift simulated restriction", "reporting_restrictions.apply");
       add("Request restriction review", "reporter_trust.review");
       if (r.restriction === "Requested" && r.reviewer !== actor)
         add("Refer restriction for execution", "reporting_restrictions.apply");
@@ -239,6 +279,11 @@ export function operations(session: MockSession, r: Item) {
         add("Propose delegated permission", "roles.configure", "Pending review", "permission");
         add("Propose role change", "roles.configure", "Pending review", "role");
       }
+      if (st === "Active")
+        add("Propose revocation", "roles.configure", "Pending review", "permission");
+      if (st === "Execution pending" && r.approvedBy === actor)
+        add("Apply reviewed change", "access_grants.assign", "Active");
+      if (st === "Pending review") add("Decline change", "access_grants.assign", "Active");
       if (st === "Pending review")
         add("Review delegated grant", "access_grants.assign", "Execution pending");
       if (st === "Invitation pending")
@@ -266,8 +311,14 @@ export function operations(session: MockSession, r: Item) {
       }
       if (st === "Approved" && actor !== r.approvedBy)
         add("Request activation", p, "Activation pending");
-      if (st === "Activation pending")
-        add("Request rollback", "configuration.rollback", "Rollback pending", "version");
+      if (["Activation pending", "Activation failed"].includes(st) && actor === r.approvedBy)
+        add("Execute approved activation", "configuration.approve", "Active", "delivery");
+      if (st === "Active" && r.live && r.live > 1)
+        add("Request rollback", p, "Rollback pending", "version");
+      if (st === "Rollback pending")
+        add("Approve rollback", "configuration.approve", "Rollback approved");
+      if (st === "Rollback approved" && actor === r.approvedBy)
+        add("Execute rollback", "configuration.rollback", "Active");
       break;
     }
     case "communications":
@@ -282,6 +333,18 @@ export function operations(session: MockSession, r: Item) {
     case "governance":
       if (r.group === "Exceptional access" && st === "Requested")
         add("Review exceptional access", "exceptional_access.approve", "Execution pending");
+      if (st === "Decision pending") {
+        const permission =
+          r.group === "Privacy request"
+            ? "data_subject_requests.review"
+            : "privacy_governance.review";
+        add("Withhold release", permission, "Withheld");
+        add("Refer for trusted execution", permission, "Execution pending", "scope");
+      }
+      if (r.group === "Exceptional access" && st === "Requested")
+        add("Deny exception", "exceptional_access.approve", "Denied");
+      if (st === "Response requested")
+        add("Record response", "accountability.review", "Reviewed", "scope");
       if (st === "Pending review") {
         if (r.group === "Privacy request")
           add("Review privacy request", "data_subject_requests.review", "Decision pending");

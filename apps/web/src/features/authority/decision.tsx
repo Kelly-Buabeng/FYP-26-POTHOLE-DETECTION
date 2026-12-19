@@ -7,6 +7,7 @@ import type { Item } from "./domain";
 import type { MockSession } from "@/features/authentication/models";
 import { categories } from "@/features/reporting/taxonomy";
 const labels: Record<Field, string> = {
+  delivery: "Simulation outcome",
   type: "Work type",
   title: "Name or reference",
   candidate: "Assign to",

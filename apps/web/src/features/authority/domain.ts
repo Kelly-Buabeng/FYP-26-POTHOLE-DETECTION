@@ -81,6 +81,29 @@ export type Item = {
   pausedFrom?: string;
   transfer?: string;
   transferBy?: string;
+  desk?: string;
+  inbound?: string;
+  slip?: string;
+  borrowed?: number;
+  originalReview?: boolean;
+  beforeProof?: string;
+  afterProof?: string;
+  quality?: string;
+  submittedAt?: string;
+  resolved?: string;
+  decided?: string;
+  actualFinish?: string;
+  finding?: string;
+  logbook?: string[];
+  versions?: { number: number; rule: string; category?: Item["category"] }[];
+  live?: number;
+  rollback?: number;
+  proposal?: string;
+  blocked?: boolean;
+  consumed?: number;
+  delayStart?: string;
+  delays?: { from: string; to: string }[];
+
   evidenceCount?: number;
   safety?: string;
 
@@ -116,19 +139,34 @@ export const pathFor = (k: Module, id?: string) =>
       : "") +
   k +
   (id ? "/" + encodeURIComponent(id) : "");
-export function allowed(s: MockSession, p: PermissionId, r?: Item, write = false) {
+export function allowed(
+  s: MockSession,
+  p: PermissionId,
+  r?: Item,
+  write = false,
+  purpose?: "report" | "mask-review",
+) {
   const actor = s.identity.id;
-  if (s.organizationId !== office || (r && (r.org !== office || r.zone !== area))) return false;
+  const incoming = s.organizationId === "org-inland",
+    org = incoming ? "org-inland" : office,
+    zone = incoming ? "area-inland" : area;
+  if (s.organizationId !== org || (r && (r.org !== org || r.zone !== zone))) return false;
+  const original = p === "evidence_unredacted.view";
+  if (
+    original &&
+    (purpose !== "mask-review" || !r || r.kind !== "verification" || !r.assigned.includes(actor))
+  )
+    return false;
   const isReviewer = !!r && r.proposedBy !== actor && r.owner !== actor && r.decisionBy !== actor;
   return evaluateAccess({
     session: s,
     permission: p,
-    fields: [write ? "decision" : "summary"],
+    fields: [original ? "mask-review" : write ? "decision" : "summary"],
     now: Date.parse(simulationTime),
     target: {
-      id: "coastal-register",
-      jurisdictionId: area,
-      organizationId: office,
+      id: original ? r!.id : incoming ? "exchange-register" : "coastal-register",
+      jurisdictionId: zone,
+      organizationId: org,
       assigneeIds: r?.assigned,
       completedBy: r?.completedBy,
       requestedBy: r?.proposedBy,
@@ -136,6 +174,7 @@ export function allowed(s: MockSession, p: PermissionId, r?: Item, write = false
     },
     facts: {
       ORG: true,
+      EXP: purpose === "report",
       RESP: true,
       FIELDS: true,
       DELEG: true,
@@ -150,6 +189,12 @@ export function allowed(s: MockSession, p: PermissionId, r?: Item, write = false
   }).allowed;
 }
 export function visible(s: MockSession, k: Module, r?: Item) {
+  if (s.organizationId === "org-inland")
+    return (
+      (k === "incidents" || k === "resources") &&
+      (!r || !!r.inbound) &&
+      allowed(s, modules[k][1], r)
+    );
   if (r && (r.org !== office || r.zone !== area)) return false;
   const check = (id: PermissionId) =>
     allowed(s, id, r ?? row("incidents", "navigation", "", "", ""));
@@ -235,6 +280,7 @@ export const policyFamilies = [
 ];
 export function readable(s: MockSession, r: Item) {
   if (!visible(s, r.kind, r)) return false;
+  if (s.identity.id === "custodian" && r.id !== "REV-306") return false;
   if (r.kind === "governance") {
     if (r.group === "Exceptional access")
       return r.owner === s.identity.id || allowed(s, "exceptional_access.approve", r);
