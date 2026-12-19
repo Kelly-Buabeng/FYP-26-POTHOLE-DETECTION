@@ -1,0 +1,98 @@
+# RoadWatch API checks (docs/security/SECURITY_REVIEW.md, D-19): lock files, lint,
+# type check, migrations, tests (PostGIS + Redis), security scans, Docker build.
+name: API
+
+on:
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - "docker-compose.yml"
+      - ".github/workflows/api.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "docker-compose.yml"
+      - ".github/workflows/api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/api
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: roadwatch
+          POSTGRES_PASSWORD: roadwatch
+          POSTGRES_DB: roadwatch
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U roadwatch -d roadwatch"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      # CI-only values; nothing here is a real secret.
+      DATABASE_URL: postgresql+asyncpg://roadwatch:roadwatch@localhost:5432/roadwatch
+      TEST_DATABASE_URL: postgresql+asyncpg://roadwatch:roadwatch@localhost:5432/roadwatch_test
+      REDIS_TEST_URL: redis://localhost:6379/15
+      PGPASSWORD: roadwatch
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Lock files match pyproject.toml
+        run: make check-lock
+      - name: Install (from the hashed lock file)
+        run: make install PYTHON=python3.12
+      - name: Lint, format, type check
+        run: make lint
+      - name: Create the test database
+        run: psql -h localhost -U roadwatch -d roadwatch -c "CREATE DATABASE roadwatch_test"
+      - name: Migrations apply, roll back and match the models
+        run: |
+          make migrate
+          .venv/bin/alembic downgrade base
+          make migrate
+          make check-migrations
+      - name: Tests
+        run: make test
+      - name: Security scans (bandit, pip-audit, security tests)
+        run: make security
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compose file is valid
+        working-directory: .
+        run: docker compose config --quiet
+      - name: Build the API image
+        run: docker build --pull -t roadwatch-api:ci .
+      - name: Image starts and imports the app
+        run: docker run --rm roadwatch-api:ci python -c "import rh.main"

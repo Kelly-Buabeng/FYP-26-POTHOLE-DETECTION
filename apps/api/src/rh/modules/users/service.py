@@ -22,7 +22,8 @@ from rh.core.errors import ConflictError, NotFoundError, ValidationAppError
 from rh.core.security import hash_password, verify_password
 from rh.modules.agencies.models import Agency, AgencyMembership, Team
 from rh.modules.audit.service import record_audit
-from rh.modules.auth.tokens import revoke_all_refresh_tokens
+from rh.modules.auth.sms import mask_phone
+from rh.modules.auth.tokens import invalidate_access_tokens, revoke_all_refresh_tokens
 from rh.modules.users.models import Role, User
 from rh.modules.users.rbac import RoleCode
 from rh.modules.users.schemas import (
@@ -116,6 +117,8 @@ def _user_out(user: User, memberships: Sequence[AgencyMembership]) -> UserOut:
             )
             for m in memberships
         ],
+        mfa_required=user.requires_mfa,
+        mfa_enabled=user.mfa_enabled,
         created_at=user.created_at,
         last_login_at=user.last_login_at,
     )
@@ -190,12 +193,36 @@ async def create_citizen(
     return await _insert_user(session, user)
 
 
+async def release_unverified_phone(
+    session: AsyncSession, user: User, request: Request | None = None
+) -> None:
+    """Remove a phone number that ``user`` claimed but never verified (flush, no commit).
+
+    Called when another person proves ownership of the number by SMS (RW-SEC-16). The
+    account keeps its email, so the ``email_or_phone`` constraint still holds.
+    """
+    phone = user.phone
+    if phone is None or user.phone_verified_at is not None or user.email is None:
+        raise ValueError("Only an unverified phone on an account with an email can be released.")
+    user.phone = None
+    await session.flush()
+    await record_audit(
+        session,
+        action="user.phone_released",
+        entity_type="user",
+        entity_id=user.id,
+        details={"phone": mask_phone(phone), "reason": "verified_by_its_owner"},
+        request=request,
+    )
+
+
 async def create_user(
     session: AsyncSession, actor: User, data: UserCreate, request: Request | None = None
 ) -> User:
     """Administrator creates a (staff) account with roles and an optional membership.
 
-    The account is marked verified because an administrator vouches for it.
+    The account (and its phone number, if given) is marked verified because an
+    administrator vouches for it.
     Raises 409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN`` and 422 ``VALIDATION_ERROR`` for an
     unknown agency or a team outside that agency.
     """
@@ -210,6 +237,7 @@ async def create_user(
         password_hash=hash_password(data.password),
         is_active=True,
         is_verified=True,
+        phone_verified_at=datetime.now(UTC) if data.phone else None,
         roles=await get_roles_by_codes(session, data.roles),
     )
     await _insert_user(session, user)
@@ -274,7 +302,8 @@ async def update_me(session: AsyncSession, user: User, data: UserSelfUpdate) -> 
 async def change_password(
     session: AsyncSession, user: User, data: PasswordChange, request: Request | None = None
 ) -> None:
-    """Change the password (current one required) and revoke every refresh token.
+    """Change the password (current one required); revoke every refresh token and
+    invalidate every access token (the caller must sign in again).
 
     422 ``INVALID_CURRENT_PASSWORD`` when the current password is wrong or the account
     has none (OTP-only), 422 ``PASSWORD_UNCHANGED`` when the new one equals it.
@@ -292,6 +321,7 @@ async def change_password(
             details=[{"field": "body.new_password", "message": "Same as the current password."}],
         )
     user.password_hash = hash_password(data.new_password)
+    invalidate_access_tokens(user)  # including the one used for this request
     revoked = await revoke_all_refresh_tokens(session, user.id)
     await record_audit(
         session,
@@ -372,7 +402,10 @@ async def admin_update_user(
                 "You cannot deactivate your own account.", code="CANNOT_DEACTIVATE_SELF"
             )
         user.is_active = new_active
-        revoked = 0 if new_active else await revoke_all_refresh_tokens(session, user.id)
+        revoked = 0
+        if not new_active:
+            invalidate_access_tokens(user)  # stay invalid if the account is re-enabled
+            revoked = await revoke_all_refresh_tokens(session, user.id)
         await record_audit(
             session,
             action="user.status_changed",

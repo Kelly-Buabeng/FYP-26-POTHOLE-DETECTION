@@ -24,10 +24,13 @@ from collections.abc import Sequence
 from typing import Annotated, Any
 
 from fastapi import Depends, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
+#: Upper bound for ``?page=``: keeps ``OFFSET`` far inside PostgreSQL's 64-bit range
+#: (an unbounded page number overflowed it and became a 500, RW-SEC-15).
+MAX_PAGE = 1_000_000
 
 
 class APIModel(BaseModel):
@@ -36,10 +39,29 @@ class APIModel(BaseModel):
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 
+def _contains_nul(value: Any) -> bool:
+    if isinstance(value, str):
+        return "\x00" in value
+    if isinstance(value, list | tuple | set | frozenset):
+        return any(_contains_nul(item) for item in value)
+    if isinstance(value, dict):
+        return any(_contains_nul(k) or _contains_nul(v) for k, v in value.items())
+    return False
+
+
 class RequestModel(APIModel):
-    """Base for request bodies: unknown fields are rejected, strings are stripped."""
+    """Base for request bodies: unknown fields are rejected, strings are stripped, and
+    strings containing NUL (U+0000) are rejected with 422 - PostgreSQL cannot store that
+    character, so it would otherwise surface as a 500 (RW-SEC-14)."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _reject_nul_characters(cls, value: Any) -> Any:
+        if _contains_nul(value):
+            raise ValueError("Text must not contain NUL (\\u0000) characters.")
+        return value
 
 
 class Page[T](APIModel):
@@ -60,7 +82,7 @@ class PaginationParams:
 
     def __init__(
         self,
-        page: int = Query(1, ge=1, description="1-based page number."),
+        page: int = Query(1, ge=1, le=MAX_PAGE, description="1-based page number."),
         page_size: int = Query(
             DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page (max 100)."
         ),

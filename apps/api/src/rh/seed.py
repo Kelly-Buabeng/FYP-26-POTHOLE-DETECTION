@@ -37,7 +37,7 @@ from rh.core.logging import configure_logging
 from rh.core.security import hash_password
 from rh.modules.agencies.models import Agency, AgencyType, Team
 from rh.modules.reports.models import ReportCategory, ReportPriority
-from rh.modules.users.models import Permission, Role, User, role_permissions, user_roles
+from rh.modules.users.models import Permission, Role, User, role_permissions
 from rh.modules.users.rbac import (
     DEFAULT_ROLE_PERMISSIONS,
     PERMISSION_DESCRIPTIONS,
@@ -324,12 +324,24 @@ async def seed_reference_data(session: AsyncSession) -> None:
 
 
 async def seed_admin_user(session: AsyncSession, email: str, password: str) -> User:
-    """Create the administrator account (or grant the role to an existing one)."""
+    """Create the administrator account; a no-op when it already exists as an administrator.
+
+    Refuses (``RuntimeError``) when the email belongs to an existing account that is
+    *not* an administrator: anyone can self-register an email address before the seed
+    runs, and granting that account the role would hand administration to whoever chose
+    its password (RW-SEC-18). Promote existing accounts through ``PUT /users/{id}/roles``.
+    """
     email = email.strip().lower()
     admin_role = await session.scalar(select(Role).where(Role.code == RoleCode.ADMINISTRATOR))
     if admin_role is None:
         raise RuntimeError("Run seed_rbac() before seed_admin_user().")
     user = await session.scalar(select(User).where(User.email == email))
+    if user is not None and admin_role not in user.roles:
+        raise RuntimeError(
+            f"An account with email {email!r} already exists and is not an administrator; "
+            "refusing to promote it (it may have been registered by someone else). Choose "
+            "another SEED_ADMIN_EMAIL, or have an administrator grant the role via the API."
+        )
     if user is None:
         now = datetime.now(UTC)
         user = User(
@@ -342,12 +354,6 @@ async def seed_admin_user(session: AsyncSession, email: str, password: str) -> U
             roles=[admin_role],
         )
         session.add(user)
-    elif admin_role not in user.roles:
-        await session.execute(
-            insert(user_roles)
-            .values(user_id=user.id, role_id=admin_role.id)
-            .on_conflict_do_nothing()
-        )
     await session.flush()
     return user
 

@@ -19,7 +19,10 @@ Errors (standard envelope):
 
 * 401 ``NOT_AUTHENTICATED`` - no ``Authorization: Bearer`` header.
 * 401 ``INVALID_TOKEN`` / ``TOKEN_EXPIRED`` - from ``decode_token`` (also for an
-  unknown user id in ``sub``).
+  unknown user id in ``sub``, or a token revoked by a password change / deactivation:
+  its ``ver`` claim differs from ``users.token_version``).
+* 401 ``MFA_REQUIRED`` - a staff account (any role but ``citizen``) whose session did
+  not pass two-step login.
 * 403 ``ACCOUNT_DISABLED`` - the user exists but ``is_active`` is false.
 * 403 ``INSUFFICIENT_PERMISSIONS`` - from ``require_roles`` / ``require_permissions``.
 """
@@ -66,6 +69,14 @@ async def load_user_from_token(session: AsyncSession, token: str) -> User:
         raise UnauthorizedError("Invalid token.", code="INVALID_TOKEN")
     if not user.is_active:
         raise ForbiddenError("This account has been disabled.", code="ACCOUNT_DISABLED")
+    # Tokens issued before a password change / deactivation carry an older version.
+    # (Tokens without the claim predate token versions and count as version 0.)
+    if claims.get("ver", 0) != user.token_version:
+        raise UnauthorizedError("Token has been revoked.", code="INVALID_TOKEN")
+    # Staff sessions must have passed two-step login (PLAN.md §9). This also covers a
+    # citizen promoted to staff while signed in, and tokens issued before 2FA existed.
+    if user.requires_mfa and claims.get("mfa") is not True:
+        raise UnauthorizedError("Sign in again with two-step verification.", code="MFA_REQUIRED")
     return user
 
 

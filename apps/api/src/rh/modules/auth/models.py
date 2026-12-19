@@ -1,4 +1,4 @@
-"""Auth persistence: refresh tokens (rotation/revocation) and OTP codes."""
+"""Auth persistence: refresh tokens (rotation/revocation), OTP codes and 2FA recovery codes."""
 
 from __future__ import annotations
 
@@ -60,3 +60,20 @@ class OtpCode(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MfaRecoveryCode(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A single-use two-step-login recovery code (shown to the user once).
+
+    Only an HMAC of the normalised code is stored (``rh.modules.auth.mfa``); ``used_at``
+    is set when it is spent. All of a user's codes are replaced when new ones are
+    generated and deleted when an administrator resets the user's 2FA.
+    """
+
+    __tablename__ = "mfa_recovery_codes"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

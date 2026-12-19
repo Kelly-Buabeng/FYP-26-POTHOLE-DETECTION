@@ -2,7 +2,8 @@
 
 * ``GET /health``              - bare liveness probe for load balancers (root).
 * ``GET /api/v1/health``       - liveness with app metadata.
-* ``GET /api/v1/health/ready`` - readiness: database + PostGIS reachable (503 otherwise).
+* ``GET /api/v1/health/ready`` - readiness: database + PostGIS (+ Redis when it backs the
+  rate limiter) reachable (503 otherwise).
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from rh import __version__
 from rh.core.config import Settings, get_settings
@@ -44,13 +45,17 @@ async def health(settings: SettingsDep) -> HealthOut:
     "/ready",
     response_model=ReadinessOut,
     summary="Readiness check",
-    responses={503: {"model": ErrorResponse, "description": "Database or PostGIS unavailable."}},
+    responses={
+        503: {"model": ErrorResponse, "description": "Database, PostGIS or Redis unavailable."}
+    },
 )
-async def ready(session: SessionDep) -> ReadinessOut:
-    """Checks the database (`SELECT 1`) and PostGIS (`SELECT postgis_version()`)."""
+async def ready(session: SessionDep, request: Request) -> ReadinessOut:
+    """Checks the database (`SELECT 1`), PostGIS (`SELECT postgis_version()`) and, with
+    `RATE_LIMIT_BACKEND=redis`, Redis (`PING`)."""
     postgis_version = await service.check_database(session)
+    limiter = await service.check_rate_limiter(getattr(request.app.state, "rate_limiter", None))
     return ReadinessOut(
-        checks=ReadinessChecks(database="ok", postgis=postgis_version),
+        checks=ReadinessChecks(database="ok", postgis=postgis_version, rate_limiter=limiter),
         timestamp=datetime.now(UTC),
     )
 

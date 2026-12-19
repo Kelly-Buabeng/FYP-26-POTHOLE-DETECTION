@@ -77,5 +77,15 @@ def test_reserved_claims_cannot_be_overridden() -> None:
 
 def test_production_rejects_insecure_secret() -> None:
     with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
-        Settings(environment="production", jwt_secret_key=INSECURE_DEFAULT_JWT_SECRET)
-    Settings(environment="production", jwt_secret_key="x" * 40)
+        Settings(
+            environment="production",
+            jwt_secret_key=INSECURE_DEFAULT_JWT_SECRET,
+            data_encryption_key="d" * 40,
+        )
+    Settings(environment="production", jwt_secret_key="x" * 40, data_encryption_key="d" * 40)
+
+
+def test_production_requires_a_separate_data_encryption_key() -> None:
+    for bad in ("", "short", "x" * 40):  # missing, weak, or the JWT key itself
+        with pytest.raises(ValueError, match="DATA_ENCRYPTION_KEY"):
+            Settings(environment="production", jwt_secret_key="x" * 40, data_encryption_key=bad)

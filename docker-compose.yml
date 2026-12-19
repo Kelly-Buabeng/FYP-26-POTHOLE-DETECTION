@@ -1,6 +1,9 @@
-# Local development stack: PostGIS + RoadWatch API.
+# Local development stack: PostGIS + Redis + RoadWatch API.
 #   docker compose up --build        -> API on http://localhost:8000 (docs at /docs)
-# Not for production: credentials below are development-only.
+# DEVELOPMENT ONLY - never deploy this file: the database password and JWT secret below
+# are public, and ports are published on 127.0.0.1 only so other machines on the network
+# cannot reach them. Production: secrets from a secrets manager, ENVIRONMENT=production,
+# TRUSTED_HOSTS / PUBLIC_BASE_URL / CORS_ORIGINS set (docs/security/SECURITY_REVIEW.md).
 name: roadwatch
 
 services:
@@ -11,7 +14,7 @@ services:
       POSTGRES_PASSWORD: roadwatch
       POSTGRES_DB: roadwatch
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -22,11 +25,24 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  redis:
+    # Shared rate-limit counters (RATE_LIMIT_BACKEND=redis). Not published on the host.
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   api:
     build:
       context: ./apps/api
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     environment:
       ENVIRONMENT: development
@@ -35,11 +51,15 @@ services:
       CORS_ORIGINS: http://localhost:3000,http://localhost:8081
       # Development-only secret. Production must inject JWT_SECRET_KEY from a secrets manager.
       JWT_SECRET_KEY: dev-only-compose-secret-change-me-0123456789
+      RATE_LIMIT_BACKEND: redis
+      REDIS_URL: redis://redis:6379/0
     command: >
       sh -c "alembic upgrade head &&
-             uvicorn rh.main:app --host 0.0.0.0 --port 8000 --no-access-log"
+             uvicorn rh.main:app --host 0.0.0.0 --port 8000 --no-access-log --no-server-header"
     ports:
-      - "8000:8000"
+      # To test from a phone on the same (trusted) Wi-Fi, use "8000:8000" temporarily:
+      # anyone who can reach it can forge tokens with the public dev JWT secret.
+      - "127.0.0.1:8000:8000"
     healthcheck:
       test:
         - CMD

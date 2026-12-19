@@ -44,6 +44,7 @@ erDiagram
         timestamptz email_verified_at
         timestamptz last_login_at
         int trust_score
+        int token_version "access-token ver claim (0003)"
     }
     ROLES {
         uuid id PK

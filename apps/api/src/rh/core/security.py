@@ -31,6 +31,9 @@ RESERVED_CLAIMS = frozenset({"sub", "type", "iat", "exp", "jti", "nbf", "iss", "
 class TokenType(StrEnum):
     ACCESS = "access"
     REFRESH = "refresh"
+    #: Short-lived proof that the password step of a staff login succeeded; exchanged
+    #: for real tokens at the two-step-login endpoints (rh.modules.auth.mfa).
+    MFA_CHALLENGE = "mfa_challenge"
 
 
 # ----------------------------------------------------------------------------- passwords
@@ -65,6 +68,8 @@ def _encode(
         {
             "sub": str(subject),
             "type": token_type.value,
+            "iss": settings.jwt_issuer,
+            "aud": settings.token_audience,
             "iat": now,
             "exp": now + expires_delta,
             "jti": uuid.uuid4().hex,
@@ -90,14 +95,31 @@ def create_access_token(
 
 def create_refresh_token(
     subject: str | uuid.UUID,
+    extra_claims: dict[str, Any] | None = None,
     *,
     expires_delta: timedelta | None = None,
     settings: Settings | None = None,
 ) -> str:
     """Create a long-lived refresh token (``REFRESH_TOKEN_EXPIRE_DAYS``)."""
     settings = settings or get_settings()
+    if extra_claims and (clash := RESERVED_CLAIMS & extra_claims.keys()):
+        raise ValueError(f"extra_claims may not override reserved claims: {sorted(clash)}")
     delta = expires_delta or timedelta(days=settings.refresh_token_expire_days)
-    return _encode(str(subject), TokenType.REFRESH, delta, None, settings)
+    return _encode(str(subject), TokenType.REFRESH, delta, extra_claims, settings)
+
+
+def create_mfa_challenge_token(
+    subject: str | uuid.UUID,
+    extra_claims: dict[str, Any],
+    *,
+    expires_delta: timedelta,
+    settings: Settings | None = None,
+) -> str:
+    """Create a short-lived two-step-login challenge token (see ``TokenType``)."""
+    settings = settings or get_settings()
+    if clash := RESERVED_CLAIMS & extra_claims.keys():
+        raise ValueError(f"extra_claims may not override reserved claims: {sorted(clash)}")
+    return _encode(str(subject), TokenType.MFA_CHALLENGE, expires_delta, extra_claims, settings)
 
 
 def decode_token(
@@ -110,7 +132,8 @@ def decode_token(
 
     Raises :class:`UnauthorizedError` with code ``TOKEN_EXPIRED`` for an expired
     token and ``INVALID_TOKEN`` for anything else (bad signature, malformed,
-    missing claims, wrong ``type``).
+    missing claims, wrong ``type``, ``iss`` or ``aud`` - e.g. a token from another
+    environment).
     """
     settings = settings or get_settings()
     try:
@@ -118,7 +141,9 @@ def decode_token(
             token,
             settings.jwt_secret_key,
             algorithms=[settings.jwt_algorithm],
-            options={"require": ["sub", "type", "iat", "exp", "jti"]},
+            issuer=settings.jwt_issuer,
+            audience=settings.token_audience,
+            options={"require": ["sub", "type", "iss", "aud", "iat", "exp", "jti"]},
         )
     except jwt.ExpiredSignatureError as exc:
         raise UnauthorizedError("Token has expired.", code="TOKEN_EXPIRED") from exc

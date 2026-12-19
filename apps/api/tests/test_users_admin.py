@@ -174,6 +174,10 @@ async def test_create_staff_user_with_membership(
         json={"identifier": "officer.one@example.com", "password": PASSWORD},
     )
     assert login.status_code == 200
+    # Staff: the password is only the first step; the new officer must enrol in 2FA.
+    assert login.json()["mfa_required"] is True
+    assert login.json()["mfa_stage"] == "enroll"
+    assert "access_token" not in login.json()
 
 
 async def test_create_user_conflicts_and_validation(

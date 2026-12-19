@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Literal
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,3 +35,20 @@ async def check_database(session: AsyncSession) -> str:
             "PostGIS is unavailable.",
             details=[{"field": "postgis", "message": "PostGIS extension is not available."}],
         ) from exc
+
+
+async def check_rate_limiter(limiter: object) -> Literal["ok", "in-process"]:
+    """``"ok"`` when a shared (Redis) limiter answers ``PING``, ``"in-process"`` for the
+    memory backend. Raises :class:`ServiceUnavailableError` (503) if Redis is down."""
+    ping = getattr(limiter, "ping", None)
+    if ping is None:
+        return "in-process"
+    try:
+        await ping()
+    except Exception as exc:
+        logger.warning("readiness: redis check failed", extra={"error": type(exc).__name__})
+        raise ServiceUnavailableError(
+            "Rate limiter is unavailable.",
+            details=[{"field": "redis", "message": "Redis connection failed."}],
+        ) from exc
+    return "ok"
