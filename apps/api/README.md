@@ -13,7 +13,7 @@ Requirements: Python 3.12, PostgreSQL 16 with PostGIS 3.4, and optionally [uv](h
 
 ```bash
 cd apps/api
-make install                 # creates .venv and installs app + dev deps
+make install                 # creates .venv from the hashed lock file (app + dev deps)
 cp .env.example .env         # adjust DATABASE_URL / TEST_DATABASE_URL if needed
 make migrate                 # alembic upgrade head (PostGIS + Sprint 1 schema)
 make seed                    # roles, permissions, hazard categories, demo agency
@@ -45,10 +45,12 @@ then starts uvicorn.
 
 | Command | What it does |
 |---|---|
-| `make install` | Create `.venv`, install app + dev deps |
+| `make install` | Create `.venv` and install app + dev deps from `requirements-dev.lock` |
+| `make lock` | Re-resolve `requirements.lock` / `requirements-dev.lock` (hashed) after editing dependencies in `pyproject.toml`; commit both |
+| `make check-lock` | Fail if the lock files are out of date (CI) |
 | `make run` | Dev server with reload on :8000 |
 | `make test` | `pytest -q` against `TEST_DATABASE_URL` |
-| `make lint` | `ruff check` + `ruff format --check` (CI gate) |
+| `make lint` | `ruff check` + `ruff format --check` + `mypy src` (CI gate) |
 | `make format` | Auto-fix + format |
 | `make migrate` | `alembic upgrade head` |
 | `make seed` | Idempotent reference data (`python -m rh.seed`), see [Seed data](#seed-data) |
@@ -443,6 +445,10 @@ Security review, findings and the deferred items:
 * Production settings guard: strong `JWT_SECRET_KEY` and a separate `DATA_ENCRYPTION_KEY`,
   `DEBUG=false`, no `*` CORS origin;
   API docs off by default. Also set `TRUSTED_HOSTS` and `PUBLIC_BASE_URL`.
+* CI: `.github/workflows/api.yml` runs on every pull request touching the API: lock
+  check, lint + mypy, migrations (up, down to base, up, drift check), the full test suite
+  against PostGIS + Redis, `make security`, and a Docker build. The image installs from
+  `requirements.lock` with `--require-hashes`.
 * `make security` runs bandit, pip-audit and `tests/security/` (regression tests, one
   file per area, named after the finding IDs).
 
