@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 from collections.abc import Iterator
@@ -29,6 +30,9 @@ SETUP = "/api/v1/auth/2fa/setup"
 ENABLE = "/api/v1/auth/2fa/enable"
 VERIFY = "/api/v1/auth/2fa/verify"
 ME = "/api/v1/users/me"
+# The published RFC 4226 / RFC 6238 test key (ASCII "12345678901234567890"), base32-encoded
+# at runtime so it is not mistaken for a leaked credential.
+RFC_SECRET = base64.b32encode(b"1234567890" * 2).decode()
 
 
 @pytest.fixture(autouse=True)
@@ -95,7 +99,7 @@ async def _audit(db: AsyncSession, action: str) -> list[AuditLog]:
 
 
 def test_hotp_matches_rfc4226_vectors() -> None:
-    secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"  # base32("12345678901234567890")
+    secret = RFC_SECRET
     expected = ["755224", "287082", "359152", "969429", "338314"]
     assert [totp.hotp(secret, i) for i in range(5)] == expected
 
@@ -110,7 +114,7 @@ def test_hotp_matches_rfc4226_vectors() -> None:
     ],
 )
 def test_totp_matches_rfc6238_sha1_vectors(unix_time: int, code: str) -> None:
-    secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+    secret = RFC_SECRET
     assert totp.hotp(secret, unix_time // 30, digits=8) == code
 
 

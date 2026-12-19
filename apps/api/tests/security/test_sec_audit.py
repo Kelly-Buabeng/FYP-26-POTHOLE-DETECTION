@@ -35,7 +35,9 @@ async def test_failed_login_audit_masks_identifier(
     assert "kwame.nkrumah" not in stored
     assert "+233241234567" not in stored
     assert "MyS3cretPassw0rd!" not in stored
-    assert "example.com" in stored  # the domain is kept for abuse analysis
+    # The domain is kept for abuse analysis (compared via the masking function, not a
+    # hard-coded domain substring).
+    assert mask_identifier("kwame.nkrumah@example.com") in stored
 
 
 def test_mask_identifier() -> None:
