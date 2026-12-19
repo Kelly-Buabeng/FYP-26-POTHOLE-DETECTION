@@ -106,6 +106,9 @@ def run_migrations_offline() -> None:
 
 def do_run_migrations(connection: Connection) -> None:
     _extension_tables.update(connection.execute(_EXTENSION_TABLES_SQL).scalars())
+    # End the transaction that query opened, so Alembic begins (and commits) its own;
+    # otherwise it would treat it as an outer transaction and never commit.
+    connection.commit()
     context.configure(connection=connection, **_configure_kwargs())
     with context.begin_transaction():
         context.run_migrations()
