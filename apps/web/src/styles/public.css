@@ -324,3 +324,24 @@
     padding-inline: var(--s2);
   }
 }
+.story-photo {
+  margin: var(--s6) 0 0;
+  max-width: 30rem;
+}
+.story-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.85;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+}
+.story-photo figcaption {
+  margin-top: var(--s2);
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.story-photo a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

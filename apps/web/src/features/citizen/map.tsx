@@ -47,13 +47,14 @@ function style(): StyleSpecification {
   };
 }
 type Props = {
+  study?: (map: CanvasMap) => () => void;
   points?: Place[];
   active?: string;
   choose?: (p: Place) => void;
   pin?: [number, number];
   adjust?: (lng: number, lat: number) => void;
 };
-export default function CitizenMap({ points, active, choose, pin, adjust }: Props) {
+export default function CitizenMap({ study, points, active, choose, pin, adjust }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<CanvasMap | null>(null);
   const [failed, setFailed] = useState(false);
@@ -90,6 +91,9 @@ export default function CitizenMap({ points, active, choose, pin, adjust }: Prop
       m.remove();
     };
   }, [attempt]);
+  useEffect(() => {
+    if (map && study) return study(map);
+  }, [map, study]);
   const lng = pin?.[0],
     lat = pin?.[1];
   useEffect(() => {
@@ -130,6 +134,10 @@ export default function CitizenMap({ points, active, choose, pin, adjust }: Prop
       const button = document.createElement("button");
       button.type = "button";
       button.className = "cw-map-dot";
+      if (p.severity) {
+        button.dataset.level = p.severity;
+        button.style.setProperty("--marker", "var(--" + p.severity.toLowerCase() + ")");
+      }
       button.dataset.cluster = String(group.length > 1);
       button.textContent =
         group.length > 1 ? "×" + String(group.length) : String(points.indexOf(p) + 1);
@@ -141,7 +149,7 @@ export default function CitizenMap({ points, active, choose, pin, adjust }: Prop
       );
       button.setAttribute("aria-pressed", String(p.id === active));
       button.onclick = () => {
-        if (group.length > 1) map.jumpTo({ center: [p.lng, p.lat], zoom: zoom + 2 });
+        if (group.length > 1 && zoom < 19) map.jumpTo({ center: [p.lng, p.lat], zoom: zoom + 2 });
         else choose?.(p);
       };
       return new Marker({ element: button }).setLngLat([p.lng, p.lat]).addTo(map);

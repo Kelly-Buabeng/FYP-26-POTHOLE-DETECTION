@@ -2,9 +2,13 @@
 
 **Consolidated Batches 04D, 04E, 05, 06 and 07: documentation drafted; detailed approval and production integration pending.** Neuvora · Roadwatch Ghana · 16 December 2026.
 
+## Authority readiness
+
+Review the [authority scope and evidence](authority.md) and [analytical coverage](intelligence.md) in development simulation mode. Confirm workflow gates, record visibility and disclosure decisions with the product owner. Production access stays disabled. Institutional mandates, approval and execution permissions, geography, evidence processing, durable service contracts and privacy policies remain unresolved. The operational map remains restricted pending DEC13. Keep the documented ESLint peer warnings visible during toolchain review.
+
 ## Citizen readiness
 
-The [citizen crosswalk and review record](citizen.md) covers CJ04–CJ15 and entry handoffs. Review the simulated journeys with the product owner. Release requires trusted authorization, durable submissions, evidence processing, approved geographic data, communications and privacy decisions. Keep guest access denied pending DEC13. Test real devices, assistive technologies, weak connections and approved provider contracts before release. The authority area remains a foundation probe.
+The [citizen crosswalk and review record](citizen.md) covers CJ04–CJ15 and entry handoffs. Review the simulated journeys with the product owner. Release requires trusted authorization, durable submissions, evidence processing, approved geographic data, communications and privacy decisions. Keep guest access denied pending DEC13. Test real devices, assistive technologies, weak connections and approved provider contracts before release. Legacy narrow test identities retain the original foundation probe.
 
 ## Public and identity readiness
 
@@ -18,7 +22,7 @@ The [requirements index](../requirements/README.md) links all canonical document
 
 Keep one modular Next.js App Router application for public information, authenticated citizens and authenticated authority users. Moderation, administration, regional/national oversight and super administration remain within the authority application. Public visitors receive informational content and approved aggregate statistics only; maps, individual incidents, detailed maintenance and condition exploration require authentication. Citizen authentication is email-based; authority onboarding is invited with required MFA.
 
-The approved architecture remains strict TypeScript, feature organization, accessible reusable components, typed replaceable services and realistic stateful mocks; ECharts and MapLibre are the primary chart/map choices. Intended formatting is en-GH, Africa/Accra and GHS. MapLibre now supports a local demonstration. Production providers and advanced analytics remain deferred.
+The approved architecture remains strict TypeScript, feature organization, accessible reusable components, typed replaceable services and realistic stateful mocks; ECharts and MapLibre are the primary chart/map choices. Intended formatting is en-GH, Africa/Accra and GHS. MapLibre now supports a local demonstration. Advanced analytical views use synthetic records. Production providers, full history and validated models remain deferred.
 
 Individual interface titles/types/priorities, route proposals, GJ/DI details, transition permissions, status mappings and metric calculations require detailed review. Preserve accepted ID allocations and earlier requirements; substantive corrections must carry an approved decision reference. Brand direction, design tokens and finalized visual compositions remain subsequent work.
 
@@ -42,4 +46,4 @@ The [engineering foundation](engineering-foundation.md) and [design-system found
 
 ## Recommended next milestone
 
-After authorisation, apply the shared system to the public information experience. Confirm public content, routes, aggregate disclosure and asset rights before release. Keep authenticated journeys and operational modules separate. Continue P0–P4 sequencing with scoped service, privacy, keyboard, accessibility and integration checks.
+Reconcile the [remaining authority and intelligence work](intelligence.md) before release. Comprehensive QA and backend preparation must include keyboard, real-device, performance, permission, scoped data, privacy and recovery checks. Preserve the publication review and authenticated map boundary.

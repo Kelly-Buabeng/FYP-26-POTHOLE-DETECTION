@@ -23,6 +23,8 @@ For a local simulation, use `npm.cmd run dev:mock` instead of dev. Open /auth/si
 
 For the [citizen application](docs/implementation/citizen.md), choose Ama in Development tools. Use the overview to start a report or explore synthetic incidents. Sign-out removes unsent device work. Set `$env:CITIZEN_REVIEW="true"` before the development browser suite for local desktop and mobile contact sheets in `artifacts/`.
 
+For the [authority workspace](docs/implementation/authority.md), open /authority/auth/sign-in in mock mode, expand Development tools and choose Akosua · Operations for the dashboard. Use the account menu to switch development identities in the same tab. A reload resets the demo office. Set `$env:AUTHORITY_REVIEW="true"` for the local authority review captures.
+
 Open the local URL printed by Next.js, usually `http://localhost:3000`. Stop the server with Ctrl+C. See the [installation observation](docs/implementation/progress.md#eslint-peer-warnings) for known npm warnings.
 
 | Task                                              | Windows command         |

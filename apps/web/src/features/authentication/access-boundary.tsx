@@ -41,7 +41,7 @@ export function AccessBoundary({
       {link}
     </>
   );
-  return mockMode && audience === "citizen" ? (
+  return mockMode ? (
     <main id="main-content" className="site rw-stack py-16" tabIndex={-1}>
       {message}
       <Link href="/" className="rw-link">

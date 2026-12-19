@@ -67,7 +67,7 @@ if (production) {
     expect(chunks.length).toBeGreaterThan(0);
     expect(
       chunks.filter((file) =>
-        /Component families|Only synthetic examples|Fictional geometry|Neuvora · Synthetic geography|Simulate offline|report-castle|preview-road|Simulate enquiry|Use officer@example/.test(
+        /Component families|Only synthetic examples|Fictional geometry|Neuvora · Synthetic geography|Simulate offline|coastal-register|Coastal planning review|Simulated outlook|Executive overview|Operations overview|Confirm schedule|report-castle|preview-road|Simulate enquiry|Use officer@example/.test(
           readFileSync(join(base, file), "utf8"),
         ),
       ),

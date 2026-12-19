@@ -246,7 +246,277 @@ function session(
     })),
   };
 }
+// Each development identity has a named, limited portfolio. Existing probe identities stay narrow.
+function desk(id: string, name: string, role: RoleId, permissions: PermissionId[]) {
+  const context = session(id, name, role, "org-coastal", [
+    "authority_workspace.view",
+    ...permissions,
+  ]);
+  for (const grant of context.grants)
+    if (grant.permission !== "authority_workspace.view") {
+      grant.recordIds = ["coastal-register"];
+      grant.fields = grant.permission.endsWith(".export")
+        ? ["summary", "export-summary"]
+        : ["summary", "decision"];
+    }
+  return context;
+}
+// Receiving desks get only addressed exchange slips, never the sending register.
+function receiving(id: string, role: RoleId, permissions: PermissionId[]) {
+  const s = session(
+    id,
+    role === "R03" ? "Abena · Inland transfers" : "Ebo · Inland equipment",
+    role,
+    "org-inland",
+    ["authority_workspace.view", ...permissions],
+  );
+  for (const g of s.grants)
+    if (g.permission !== "authority_workspace.view") {
+      g.recordIds = ["exchange-register"];
+      g.fields = ["summary", "decision"];
+    }
+  return s;
+}
+function reviewDesk() {
+  const s = desk("custodian", "Adwoa · Evidence custody", "R10", [
+    "moderation.view",
+    "evidence_redacted.view",
+    "evidence_privacy.review",
+    "evidence_unredacted.view",
+  ]);
+  for (const g of s.grants)
+    if (g.permission === "evidence_unredacted.view") {
+      g.recordIds = ["REV-306"];
+      g.fields = ["mask-review"];
+    }
+  return s;
+}
 export const personas = {
+  receiver: receiving("receiver", "R03", [
+    "incidents.view",
+    "incidents.transfer",
+    "incident_notes.create",
+  ]),
+  lender: receiving("lender", "R05", ["resources.view", "resource_allocations.edit"]),
+  custodian: reviewDesk(),
+  technical: desk("technical", "Esi · Service reporting", "R14", [
+    "platform_monitoring.view",
+    "analytics.view",
+    "platform_reports.export",
+  ]),
+  portfolio: desk("portfolio", "Naa · Coastal planning review", "R05", [
+    "analytics.view",
+    "analytics.scenario",
+    "analytics.drilldown",
+    "analytics.export",
+    "geospatial.view",
+    "incidents.view",
+    "assets.view",
+    "work_orders.view",
+    "inspections.schedule",
+    "resources.view",
+    "resource_costs.view",
+    "maintenance.export",
+    "assets.export",
+    "resources.export",
+  ]),
+  scrutiny: desk("scrutiny", "Yaw · Regional reporting", "R11", [
+    "analytics.view",
+    "analytics.drilldown",
+    "analytics.export",
+    "oversight.view",
+    "governance_reports.export",
+    "audit.view",
+    "audit.export",
+    "incidents.view",
+    "incidents.export",
+    "geospatial.view",
+  ]),
+
+  coordinator: desk("coordinator", "Akosua · Operations", "R03", [
+    "incidents.view",
+    "incidents.acknowledge",
+    "incidents.close",
+    "incidents.assign",
+    "incidents.transfer",
+    "incident_priority.assess",
+    "incident_priority.override",
+    "incident_notes.create",
+    "incident_status.change",
+    "incidents.escalate",
+    "geospatial.view",
+    "inspections.schedule",
+    "assets.view",
+    "work_orders.view",
+    "analytics.view",
+    "evidence_redacted.view",
+    "routing.simulate",
+    "exceptional_access.request",
+  ]),
+  surveyor: desk("surveyor", "Yaw · Inspector", "R04", [
+    "incidents.view",
+    "incident_severity.assess",
+    "inspections.record",
+    "assessments.record",
+    "incident_resolution.verify",
+    "repair_completion.approve",
+    "repair_completion.return",
+    "work_orders.view",
+    "assets.view",
+    "geospatial.view",
+    "analytics.view",
+    "evidence_redacted.view",
+  ]),
+  planner: desk("planner", "Afia · Maintenance", "R05", [
+    "incidents.view",
+    "work_orders.view",
+    "work_orders.create",
+    "work_orders.edit",
+    "work_orders.assign",
+    "maintenance_schedules.edit",
+    "work_progress.record",
+    "work_orders.hold",
+    "work_orders.cancel",
+    "work_completion.submit",
+    "assets.view",
+    "assets.create",
+    "assets.edit",
+    "inspections.schedule",
+    "resources.view",
+    "teams.edit",
+    "resource_allocations.edit",
+    "material_consumption.record",
+    "resource_costs.view",
+    "cost_estimates.edit",
+    "expenditure.record",
+    "geospatial.view",
+    "analytics.view",
+  ]),
+  crew: desk("crew", "Kweku · Contractor", "R06", [
+    "work_orders.view",
+    "work_progress.record",
+    "work_completion.submit",
+    "material_consumption.record",
+  ]),
+  supervisor: desk("supervisor", "Efua · Supervisor", "R07", [
+    "incidents.view",
+    "work_orders.view",
+    "repair_completion.approve",
+    "repair_completion.return",
+    "incident_resolution.verify",
+    "resources.view",
+    "assets.view",
+    "analytics.view",
+    "geospatial.view",
+  ]),
+  manager: desk("manager", "Kofi · Administration", "R08", [
+    "organizations.view",
+    "organizations.create",
+    "organizations.edit",
+    "jurisdictions.configure",
+    "authority_users.view",
+    "authority_invitations.create",
+    "authority_accounts.suspend",
+    "roles.configure",
+    "taxonomy.configure",
+    "report_forms.configure",
+    "routing.configure",
+    "routing.simulate",
+    "severity_policy.configure",
+    "priority_policy.configure",
+    "service_levels.configure",
+    "communications.draft",
+    "data_subject_requests.review",
+    "audit.view",
+  ]),
+  reviewer: desk("reviewer", "Ama · Verification", "R09", [
+    "moderation.view",
+    "reports.verify",
+    "reports.approve",
+    "reports.reject",
+    "reports.reclassify",
+    "report_evidence.request",
+    "report_associations.edit",
+    "evidence_quality.assess",
+    "evidence_privacy.review",
+    "evidence_redacted.view",
+    "reporter_trust.review",
+    "incidents.view",
+    "incidents.merge",
+    "temporary_hazards.expire",
+    "analytics.view",
+  ]),
+  lead: desk("lead", "Kojo · Review lead", "R10", [
+    "moderation.view",
+    "reports.verify",
+    "appeals.decide",
+    "incidents.view",
+    "incident_merges.reverse",
+    "evidence_privacy.review",
+    "evidence_redacted.view",
+    "reporter_trust.review",
+    "reporting_restrictions.apply",
+    "audit.view",
+    "analytics.view",
+  ]),
+  region: desk("region", "Esi · Regional oversight", "R11", [
+    "oversight.view",
+    "accountability.review",
+    "coordination.review",
+    "incidents.view",
+    "assets.view",
+    "work_orders.view",
+    "analytics.view",
+    "aggregate_publication.approve",
+    "audit.view",
+  ]),
+  national: desk("national", "Ato · National oversight", "R12", [
+    "oversight.view",
+    "accountability.review",
+    "coordination.review",
+    "incidents.view",
+    "assets.view",
+    "work_orders.view",
+    "analytics.view",
+    "aggregate_publication.approve",
+    "audit.view",
+  ]),
+  auditor: desk("auditor", "Delali · Audit", "R13", [
+    "oversight.view",
+    "audit.view",
+    "accountability.review",
+    "privacy_governance.review",
+    "data_subject_requests.review",
+    "analytics.view",
+  ]),
+  platform: desk("platform", "Adjoa · Platform", "R14", [
+    "platform_monitoring.view",
+    "integrations.view",
+    "integration_recovery.request",
+    "platform_features.configure",
+    "audit.view",
+  ]),
+  governor: desk("governor", "Yaw · Governance", "R15", [
+    "exceptional_access.approve",
+    "data_subject_requests.review",
+    "privacy_governance.review",
+    "audit.view",
+  ]),
+  approver: desk("approver", "Yaa · Approvals", "R08", [
+    "configuration.approve",
+    "configuration.rollback",
+    "communications.publish",
+    "access_grants.assign",
+    "authority_users.view",
+    "organizations.view",
+    "audit.view",
+  ]),
+  controller: desk("controller", "Kobina · Technical review", "R14", [
+    "configuration.approve",
+    "configuration.rollback",
+    "platform_monitoring.view",
+    "audit.view",
+  ]),
   citizen: session("citizen-ama", "Ama (fictional)", "R02", null, [
     "citizen_reports.view",
     "citizen_reports.create",

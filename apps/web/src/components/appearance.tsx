@@ -41,8 +41,11 @@ function subscribe(listener: () => void) {
     media.removeEventListener("change", update);
   };
 }
+export function useAppearanceMode() {
+  return useSyncExternalStore(subscribe, mode, () => "system" as const);
+}
 export function Appearance() {
-  const value = useSyncExternalStore(subscribe, mode, () => "system" as const);
+  const value = useAppearanceMode();
   const Icon = { system: Monitor, light: Sun, dark: Moon }[value];
   return (
     <Popout
