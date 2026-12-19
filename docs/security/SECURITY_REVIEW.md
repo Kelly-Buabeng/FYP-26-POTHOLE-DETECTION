@@ -6,6 +6,7 @@
 | Scope | `apps/api/` (all code under `src/rh/`, `migrations/`, `tests/`), `apps/api/Dockerfile`, `apps/api/.env.example`, `docker-compose.yml`, at commit `ed20d72` (Sprint 1: auth, users, report categories, reports, uploads) |
 | Baseline | OWASP API Security Top 10 (2023), OWASP ASVS 4.0.3 Level 2, PLAN.md §8 (trust & safety) and §9 (security baseline), Ghana Data Protection Act 2012 (data minimisation) |
 | Result | 13 findings fixed (2 High, 2 Medium, 8 Low, 1 Info); 15 items accepted or deferred with recommendations (staff 2FA is the most important open item) |
+| Follow-up (2026-12-19) | D-01 (staff two-step login, High) and D-08 (key reuse) closed. See [Follow-up (2026-12-19)](#follow-up-2026-12-19-two-step-login-and-key-separation). |
 | Full audit (2026-12-13) | Whole-codebase audit with live black-box testing of all 27 operations (151 checks against a running server + real PostGIS). 5 more findings fixed (RW-SEC-14 .. RW-SEC-18: 4 Medium, 1 Low) plus 6 mypy errors; 6 more items deferred (D-16 .. D-21). See [Full audit (2026-12-13)](#full-audit-2026-12-13). |
 
 ## Method and tools
@@ -246,6 +247,33 @@ Promote existing accounts with `PUT /users/{id}/roles`.
 * **Packaging:** a non-editable `pip install .` (what the Dockerfile runs) imports and
   serves all 23 paths. The image itself was not built (no Docker daemon available).
 
+## Follow-up (2026-12-19): two-step login and key separation
+
+Closes the most important open item (D-01) and D-08. Everything below is covered by
+`tests/security/test_sec_mfa.py` (25 tests) and was re-run live against uvicorn +
+PostgreSQL 16 / PostGIS: 186/186 black-box checks pass (the 151 from the full audit,
+adjusted so staff sign in with two steps, plus 35 new ones for the two-step flow).
+
+| ID | Item | Status | What changed | Tests |
+|---|---|---|---|---|
+| D-01 | Staff 2FA (PLAN.md §9) | **Fixed** | Every role except `citizen` must use TOTP (RFC 6238, SHA-1, 6 digits, 30 s, ±1 step). A correct staff password returns a 5-minute challenge token (new JWT type `mfa_challenge`, bound to the stage and the account's `token_version`) instead of tokens. First sign-in enrols (`/auth/2fa/setup` + `/enable`, 10 single-use recovery codes); later ones verify (`/auth/2fa/verify`). Access and refresh tokens carry `mfa: true`; `get_current_user` refuses staff tokens without it (`401 MFA_REQUIRED`), so a citizen promoted to staff must sign in again. Accepted time steps are stored and never accepted twice (replay), under a row lock. Secrets are AES-256-GCM encrypted, bound to the user id; recovery codes stored as HMAC-SHA256. Wrong codes: 5 per account / 15 min, 30 two-step calls per IP / 15 min. Administrators reset a lost phone (`POST /users/{id}/2fa/reset`, not their own), which also signs the user out everywhere. Everything audited (`auth.mfa_*`, `user.mfa_reset`, `auth.login` with `method`). Migration `0004_staff_two_step_login`. | `test_sec_mfa.py` (RFC 4226/6238 test vectors, drift and replay, enrol/verify, recovery codes single use, refresh keeps `mfa`, `MFA_REQUIRED`, promoted citizen, challenge misuse, re-enrolment blocked, per-account limit, admin reset, regenerate codes) |
+| D-08 | One secret for JWT signing and the OTP HMAC | **Fixed** | New `DATA_ENCRYPTION_KEY` (required in production, >= 32 chars, must differ from `JWT_SECRET_KEY`). `rh/core/keys.py` derives one key per purpose with HKDF-SHA256 (SMS-code HMAC, TOTP-secret encryption, recovery-code HMAC). Rotating the JWT key no longer touches data at rest. | `test_data_encryption_key_is_independent_of_the_jwt_key`, `test_purpose_keys_are_distinct_and_not_the_jwt_key`, `test_production_requires_a_separate_data_encryption_key` |
+
+Notes for deployment:
+
+* Existing staff accounts have no authenticator yet, so their next sign-in starts with
+  enrolment. Tell them before the release.
+* The SMS-code hash key changed, so codes requested just before the upgrade stop
+  working (they expire after 5 minutes anyway).
+* Keep `DATA_ENCRYPTION_KEY` in the secrets manager next to `JWT_SECRET_KEY`. Losing or
+  changing it makes stored TOTP secrets unreadable (`409 MFA_RESET_REQUIRED`); an
+  administrator then resets each staff member. At least two administrators are needed,
+  since nobody can reset their own two-step login.
+* `cryptography` is a new direct dependency (it was already present through PyJWT's
+  optional extras in many environments); pip-audit reports no known vulnerabilities.
+* `mypy` is now configured in `pyproject.toml` (`boto3`/`botocore` have no type
+  information); `mypy src` is clean.
+
 ## Reviewed and found correct (guard tests added)
 
 * **Object-level access (API1):** reports and history by UUID and by reference (any
@@ -291,14 +319,14 @@ Promote existing accounts with `PUT /users/{id}/roles`.
 
 | ID | Item | Severity | Decision | Recommendation |
 |---|---|---|---|---|
-| D-01 | Staff (agency/admin) 2FA, mandatory per PLAN.md §9, is not implemented (`_second_factor_required` hook) | High | Deferred (Sprint 2) | TOTP enrolment for every role except `citizen`; `POST /auth/login` returns a short-lived `mfa_pending` token exchanged at `POST /auth/2fa/verify`; recovery codes; block staff logins without enrolment once shipped. Until then: strong staff passwords and the RW-SEC-01 limits. |
+| D-01 | Staff (agency/admin) 2FA, mandatory per PLAN.md §9 | High | **Fixed 2026-12-19** | See [Follow-up (2026-12-19)](#follow-up-2026-12-19-two-step-login-and-key-separation). |
 | D-02 | Rate-limit counters are in process memory (per worker, reset on restart) | Medium | Deferred until multi-worker deployment | Implement `RedisRateLimiter` (sorted set per key, `ZREMRANGEBYSCORE`/`ZCARD`/`ZADD`/`EXPIRE` in one `MULTI`), select with `RATE_LIMIT_BACKEND=redis`; add edge rate limiting at the CDN/WAF (PLAN.md §9). |
 | D-03 | No malware scanning, EXIF/GPS stripping or image re-encoding of uploads | Medium | Deferred (ML worker) | Re-encode every image server-side (strips EXIF incl. GPS, defeats polyglots) before anything is served; ClamAV or a cloud scanner on arrival; serve only processed/blurred keys to non-staff. |
 | D-04 | Presigned `PUT` cannot enforce the size; uploads that are never confirmed stay in the bucket and as `pending` rows | Medium | Deferred | Use presigned `POST` with a `content-length-range` condition, or upload to an `incoming/` prefix with a bucket lifecycle rule (delete after 1 day) and move on `/complete`; a periodic job deleting `pending` rows older than `UPLOAD_URL_TTL_SECONDS`. |
 | D-05 | Account enumeration through `409 EMAIL_TAKEN` / `PHONE_TAKEN` on register (and its faster response) | Low | Accepted (UX) | Mitigated by `RATE_LIMIT_REGISTER_IP`. When email verification exists, answer registration generically and send "you already have an account" by email. |
 | D-06 | The per-account login limit can be used to lock a user out for 15 min | Low | Accepted | Standard soft-lockout trade-off (ASVS 2.2.1). Later: CAPTCHA after N failures, or exempt known devices (device cookie) from the account limit. |
 | D-07 | No breached-password check (ASVS 2.1.7) | Low | Deferred | Have I Been Pwned range API (k-anonymity) in `check_password_policy`, with a local fallback list. |
-| D-08 | OTP HMAC key is `JWT_SECRET_KEY` (key reuse) | Info | Accepted | Introduce `OTP_HMAC_KEY` when key rotation is set up, so rotating one does not affect the other. |
+| D-08 | OTP HMAC key is `JWT_SECRET_KEY` (key reuse) | Info | **Fixed 2026-12-19** | `DATA_ENCRYPTION_KEY` + per-purpose HKDF keys (`rh/core/keys.py`). |
 | D-09 | No `iss`/`aud` claims: a token is valid in every environment sharing the secret | Info | Accepted | Use a different `JWT_SECRET_KEY` per environment (required anyway); add `iss`/`aud` with the next token change. |
 | D-10 | Two legitimate concurrent refreshes (client race) trigger reuse detection and sign the user out | Info | Accepted (secure default) | Clients must serialise refresh calls; optionally allow a few seconds of grace for the immediate predecessor token. |
 | D-11 | `captured_at` has no lower bound; staff `bbox` area is unlimited | Info | Accepted | Both are paginated/validated enough for now; add a minimum date and maximum bbox area when the public map ships. |
@@ -315,7 +343,9 @@ Promote existing accounts with `PUT /users/{id}/roles`.
 
 ## Production checklist (from this review)
 
-* `ENVIRONMENT=production`, a random `JWT_SECRET_KEY` (>= 32 chars, from a secrets manager).
+* `ENVIRONMENT=production`, a random `JWT_SECRET_KEY` and a different random
+  `DATA_ENCRYPTION_KEY` (each >= 32 chars, from a secrets manager).
+* At least two administrator accounts, each with two-step login set up.
 * `CORS_ORIGINS` = the dashboard origin(s); `TRUSTED_HOSTS` = the API host;
   `PUBLIC_BASE_URL` = `https://<api host>`.
 * uvicorn behind the proxy with `--proxy-headers` and `FORWARDED_ALLOW_IPS=<proxy IP>`.
@@ -338,6 +368,9 @@ Regression tests live in `apps/api/tests/security/test_sec_<area>.py`; each find
 above names its tests. Test counts at the time of this review: 223 before, 282 after
 (59 new security tests, three existing tests updated for the intended behaviour changes:
 masked audit identifiers, `PUBLIC_BASE_URL` upload URLs, S3 magic-byte check). After the
-full audit: 297 (15 more in `test_sec_full_audit.py`; no existing test changed).
+full audit: 297 (15 more in `test_sec_full_audit.py`; no existing test changed). After
+the 2026-12-19 follow-up: 323 (25 in `test_sec_mfa.py`, 1 in `test_security.py`; four
+existing tests updated for the intended changes: the new `UserOut` fields, a staff login
+now returning a challenge, production settings needing `DATA_ENCRYPTION_KEY`).
 
-Type checking (not yet in `make lint`): `.venv/bin/mypy src --ignore-missing-imports`.
+Type checking (not yet in `make lint`): `.venv/bin/mypy src` (configured in `pyproject.toml`).

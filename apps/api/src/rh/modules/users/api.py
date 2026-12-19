@@ -7,6 +7,8 @@ Self-service (any authenticated user):
   verification flow and are not supported yet: unknown fields -> 422).
 * ``POST  /users/me/password``  - change password; revokes every refresh and access
   token, including the caller's (204).
+* ``POST  /users/me/2fa/recovery-codes`` - staff: new recovery codes (needs a current
+  authenticator code; the old codes stop working).
 
 Administration:
 
@@ -15,12 +17,15 @@ Administration:
 * ``POST /users``                  - ``users:manage``; staff account + roles + membership.
 * ``PATCH /users/{user_id}``       - ``users:manage``; ``full_name`` / ``is_active``.
 * ``PUT  /users/{user_id}/roles``  - ``users:manage``; replace the role set.
+* ``POST /users/{user_id}/2fa/reset`` - ``users:manage``; clear a staff member's
+  two-step login (lost phone) and sign them out everywhere (204).
 * ``GET  /roles``                  - ``users:read_all``; roles with permission codes.
 
 Error codes: ``NOT_AUTHENTICATED``/``INVALID_TOKEN``/``TOKEN_EXPIRED`` (401),
 ``ACCOUNT_DISABLED``/``INSUFFICIENT_PERMISSIONS`` (403), ``NOT_FOUND`` (404),
 ``EMAIL_TAKEN``/``PHONE_TAKEN``/``CANNOT_DEACTIVATE_SELF``/
-``CANNOT_REMOVE_OWN_ADMIN_ROLE`` (409), ``VALIDATION_ERROR``/
+``CANNOT_REMOVE_OWN_ADMIN_ROLE``/``MFA_NOT_SET_UP`` (409), ``CANNOT_RESET_OWN_MFA``
+(403), ``MFA_CODE_INVALID`` (400), ``RATE_LIMITED`` (429), ``VALIDATION_ERROR``/
 ``INVALID_CURRENT_PASSWORD``/``PASSWORD_UNCHANGED`` (422).
 """
 
@@ -31,14 +36,20 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
+from rh.core.config import Settings, get_settings
 from rh.core.db import SessionDep
+from rh.core.errors import AppError
+from rh.core.ratelimit import RateLimiterDep, enforce, record
 from rh.core.schemas import ErrorResponse, Page, Pagination
+from rh.modules.auth import mfa
 from rh.modules.auth.dependencies import CurrentUser, require_permissions
 from rh.modules.users import service
 from rh.modules.users.models import User
 from rh.modules.users.rbac import PermissionCode, RoleCode
 from rh.modules.users.schemas import (
+    MfaCodeIn,
     PasswordChange,
+    RecoveryCodesOut,
     RoleOut,
     UserAdminUpdate,
     UserCreate,
@@ -190,6 +201,54 @@ async def replace_user_roles(
     409 `CANNOT_REMOVE_OWN_ADMIN_ROLE`."""
     user = await service.replace_roles(session, actor, user_id, body.roles, request)
     return await service.to_user_out(session, user)
+
+
+# ----------------------------------------------------------------------------- two-step login
+
+
+@router.post(
+    "/me/2fa/recovery-codes",
+    response_model=RecoveryCodesOut,
+    summary="Generate new two-step login recovery codes",
+    responses={
+        400: {"model": ErrorResponse, "description": "`MFA_CODE_INVALID`."},
+        409: {"model": ErrorResponse, "description": "`MFA_NOT_SET_UP`."},
+        429: {"model": ErrorResponse, "description": "`RATE_LIMITED`."},
+    },
+)
+async def regenerate_my_recovery_codes(
+    body: MfaCodeIn,
+    user: CurrentUser,
+    session: SessionDep,
+    request: Request,
+    limiter: RateLimiterDep,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> RecoveryCodesOut:
+    """Needs a current authenticator code. The previous recovery codes stop working."""
+    key = str(user.id)
+    await enforce(limiter, "mfa:user", key, settings.rate_limit_mfa_user, consume=False)
+    try:
+        codes = await mfa.regenerate_recovery_codes(session, user, body.code, request)
+    except AppError as exc:
+        if exc.code == "MFA_CODE_INVALID":
+            await record(limiter, "mfa:user", key, settings.rate_limit_mfa_user)
+        raise
+    return RecoveryCodesOut(recovery_codes=codes)
+
+
+@router.post(
+    "/{user_id}/2fa/reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Reset a user's two-step login (lost phone)",
+    responses=_NOT_FOUND,
+)
+async def reset_user_mfa(
+    user_id: uuid.UUID, actor: UserManager, session: SessionDep, request: Request
+) -> None:
+    """The user sets up an authenticator app again at their next sign-in; all their
+    sessions end now. 403 `CANNOT_RESET_OWN_MFA` (another administrator must do it)."""
+    user = await service.get_user(session, user_id)
+    await mfa.reset(session, actor, user, request)
 
 
 @roles_router.get("", response_model=list[RoleOut], summary="List roles and their permissions")

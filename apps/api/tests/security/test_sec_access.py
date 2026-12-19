@@ -17,7 +17,15 @@ from tests.factories import (
 )
 
 REPORT = {"category": "pothole", "location": {"latitude": 5.65, "longitude": -0.19}}
-SENSITIVE = {"password", "password_hash", "code_hash", "token_hash", "trust_score"}
+SENSITIVE = {
+    "password",
+    "password_hash",
+    "code_hash",
+    "token_hash",
+    "trust_score",
+    "totp_secret_encrypted",
+    "totp_last_step",
+}
 
 
 @pytest.fixture(autouse=True)

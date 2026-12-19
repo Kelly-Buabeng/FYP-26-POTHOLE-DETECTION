@@ -97,9 +97,17 @@ class Settings(BaseSettings):
     rate_limit_refresh_ip: str = "60/300"
     rate_limit_reports_user: str = "20/3600"
     rate_limit_uploads_user: str = "60/3600"
+    # Two-step login (staff): wrong codes per account, and all 2FA calls per client IP.
+    rate_limit_mfa_user: str = "5/900"
+    rate_limit_mfa_ip: str = "30/900"
 
     # --- auth / JWT --------------------------------------------------------
     jwt_secret_key: str = INSECURE_DEFAULT_JWT_SECRET
+    # Master key for data encrypted or hashed at rest (staff TOTP secrets, recovery
+    # codes, SMS codes; rh.core.keys). Separate from JWT_SECRET_KEY so rotating the
+    # token key does not force every staff member to set up two-step login again.
+    # Empty = derive from JWT_SECRET_KEY (development/test only; required in production).
+    data_encryption_key: str = ""
     jwt_algorithm: JwtAlgorithm = "HS256"
     access_token_expire_minutes: int = Field(default=15, ge=1)
     refresh_token_expire_days: int = Field(default=7, ge=1)
@@ -125,6 +133,9 @@ class Settings(BaseSettings):
     otp_max_sends_per_window: int = Field(default=5, ge=1, le=100)
     otp_max_failed_per_window: int = Field(default=10, ge=1, le=100)
     password_min_length: int = Field(default=10, ge=8, le=128)
+    # Two-step login (TOTP) for staff: lifetime of the challenge token returned by a
+    # correct staff password (time to open the authenticator app and type the code).
+    mfa_challenge_ttl_seconds: int = Field(default=300, ge=60, le=1800)
 
     @field_validator("cors_origins", "trusted_hosts", mode="before")
     @classmethod
@@ -153,6 +164,8 @@ class Settings(BaseSettings):
         "rate_limit_refresh_ip",
         "rate_limit_reports_user",
         "rate_limit_uploads_user",
+        "rate_limit_mfa_user",
+        "rate_limit_mfa_ip",
     )
     @classmethod
     def _check_rate(cls, value: str) -> str:
@@ -172,6 +185,14 @@ class Settings(BaseSettings):
             if self.jwt_secret_key == INSECURE_DEFAULT_JWT_SECRET or len(self.jwt_secret_key) < 32:
                 raise ValueError(
                     "JWT_SECRET_KEY must be set to a strong secret (>= 32 chars) in production."
+                )
+            if (
+                len(self.data_encryption_key) < 32
+                or self.data_encryption_key == self.jwt_secret_key
+            ):
+                raise ValueError(
+                    "DATA_ENCRYPTION_KEY must be a strong secret (>= 32 chars) in production, "
+                    "different from JWT_SECRET_KEY."
                 )
             if self.debug:
                 raise ValueError("DEBUG must be false in production.")

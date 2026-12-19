@@ -8,9 +8,8 @@ Abuse limits: per-IP / per-account request limits are enforced by the routes
 (``rh.core.ratelimit``); the per-phone OTP limits below are stored in the database
 (``otp_codes``), so they hold across processes and restarts.
 
-Not implemented yet (tracked in PLAN.md §9):
-
-* TODO(sprint-2): mandatory 2FA for staff - see :func:`_second_factor_required`.
+Staff accounts complete the password login with two-step login (TOTP,
+``rh.modules.auth.mfa``); SMS sign-in is refused for them.
 """
 
 from __future__ import annotations
@@ -33,6 +32,7 @@ from rh.core.errors import (
 )
 from rh.core.security import TokenType, decode_token, verify_password
 from rh.modules.audit.service import record_audit
+from rh.modules.auth import mfa
 from rh.modules.auth import otp as otp_codes
 from rh.modules.auth.models import OtpCode, OtpPurpose
 from rh.modules.auth.schemas import RegisterRequest
@@ -95,16 +95,6 @@ def _account_disabled() -> ForbiddenError:
     return ForbiddenError("This account has been disabled.", code="ACCOUNT_DISABLED")
 
 
-def _second_factor_required(user: User) -> bool:
-    """Hook for staff 2FA (PLAN.md §9: mandatory for agency/admin accounts).
-
-    TODO(sprint-2): return True for users with a staff role once TOTP enrolment
-    exists; ``login`` should then return a short-lived "mfa_pending" challenge token
-    instead of a token pair, exchanged at ``POST /auth/2fa/verify``.
-    """
-    return False
-
-
 async def _complete_login(
     session: AsyncSession,
     user: User,
@@ -165,13 +155,16 @@ async def _find_by_identifier(session: AsyncSession, identifier: str) -> User | 
 
 async def login(
     session: AsyncSession, identifier: str, password: str, request: Request | None = None
-) -> AuthResult:
+) -> AuthResult | mfa.MfaChallenge:
     """Email/phone + password login.
 
     401 ``INVALID_CREDENTIALS`` for an unknown identifier, an account without a
     password (OTP-only) or a wrong password - indistinguishable, with a dummy hash
     verification so timing is similar. 403 ``ACCOUNT_DISABLED`` only after the
     password was verified (so disabled accounts cannot be probed without it).
+
+    Staff accounts get an :class:`~rh.modules.auth.mfa.MfaChallenge` instead of tokens
+    (two-step login, ``rh.modules.auth.mfa``).
     """
     identifier = identifier.strip()
     user = await _find_by_identifier(session, identifier)
@@ -200,8 +193,21 @@ async def login(
         raise _invalid_credentials()
 
     assert user is not None  # noqa: S101 - narrowed above
-    if _second_factor_required(user):  # pragma: no cover - TODO(sprint-2)
-        raise NotImplementedError("Staff 2FA is not implemented yet.")
+    if user.requires_mfa:
+        # Staff: the password is only the first step (PLAN.md §9). No tokens yet; the
+        # client completes the login at /auth/2fa/* with the challenge token.
+        challenge = mfa.issue_challenge(user)
+        await record_audit(
+            session,
+            action="auth.mfa_challenge",
+            entity_type="user",
+            entity_id=user.id,
+            actor_user_id=user.id,
+            details={"stage": challenge.stage.value},
+            request=request,
+        )
+        await session.commit()
+        return challenge
     tokens = await _complete_login(session, user, request, action="auth.login", method="password")
     return AuthResult(user=user, tokens=tokens)
 
@@ -252,7 +258,7 @@ async def refresh(
     if not user.is_active:
         raise _account_disabled()
 
-    tokens = await issue_token_pair(session, user, request)
+    tokens = await issue_token_pair(session, user, request, mfa=claims.get("mfa") is True)
     row.revoked_at = now
     row.replaced_by_id = tokens.refresh_token_id
     await session.commit()

@@ -1,14 +1,17 @@
 """Issuing, rotating and revoking token pairs (PLAN.md §9).
 
 * Access token: JWT, ``ACCESS_TOKEN_EXPIRE_MINUTES`` (15), claims ``sub`` + ``roles`` +
-  ``ver`` (the user's ``token_version``). Not stored; ``get_current_user`` reloads the
+  ``ver`` (the user's ``token_version``) + ``mfa: true`` when the session was opened with
+  two-step login (required for every non-citizen account by ``get_current_user``).
+  Not stored; ``get_current_user`` reloads the
   user (and roles) on every request, so role changes and deactivation take effect
   immediately, and :func:`invalidate_access_tokens` (password change, deactivation)
   makes every earlier access token fail with 401 ``INVALID_TOKEN``.
 * Refresh token: JWT, ``REFRESH_TOKEN_EXPIRE_DAYS`` (7). Each one has a
   ``refresh_tokens`` row whose ``id`` is the token's ``jti``; only the id is stored,
   never the token. A refresh token is single use: refreshing revokes it
-  (``revoked_at``) and links it to its successor (``replaced_by_id``).
+  (``revoked_at``) and links it to its successor (``replaced_by_id``). It carries the
+  same ``mfa`` claim, so a refreshed session keeps (and never gains) the 2FA proof.
 
 These helpers only add/flush; the calling service commits.
 """
@@ -50,19 +53,23 @@ def _client_meta(request: Request | None) -> tuple[str | None, str | None]:
 
 
 async def issue_token_pair(
-    session: AsyncSession, user: User, request: Request | None = None
+    session: AsyncSession, user: User, request: Request | None = None, *, mfa: bool = False
 ) -> TokenPair:
-    """Create an access + refresh token for ``user`` and flush the refresh-token row."""
+    """Create an access + refresh token for ``user`` and flush the refresh-token row.
+
+    ``mfa=True`` only after a successful two-step-login code (``rh.modules.auth.mfa``).
+    """
     settings = get_settings()
     access_delta = timedelta(minutes=settings.access_token_expire_minutes)
     refresh_delta = timedelta(days=settings.refresh_token_expire_days)
+    mfa_claim = {"mfa": True} if mfa else {}
 
     access_token = create_access_token(
         user.id,
-        {"roles": sorted(user.role_codes), "ver": user.token_version or 0},
+        {"roles": sorted(user.role_codes), "ver": user.token_version or 0, **mfa_claim},
         expires_delta=access_delta,
     )
-    refresh_token = create_refresh_token(user.id, expires_delta=refresh_delta)
+    refresh_token = create_refresh_token(user.id, mfa_claim or None, expires_delta=refresh_delta)
     claims = decode_token(refresh_token, TokenType.REFRESH)
     token_id = uuid.UUID(claims["jti"])
 

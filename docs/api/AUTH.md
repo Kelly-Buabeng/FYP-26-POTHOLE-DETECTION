@@ -9,9 +9,9 @@ is at `/docs` and `/api/v1/openapi.json`.
 | Who | How they sign in |
 |---|---|
 | Citizen | Email + password (`/auth/register`, `/auth/login`) **or** phone + SMS code (`/auth/otp/request`, `/auth/otp/verify`) |
-| Authority officer, supervisor, administrator | Email + password (`/auth/login`). Accounts are created by an administrator (`POST /users`). 2FA comes in a later sprint. |
+| Authority officer, supervisor, administrator | Email + password (`/auth/login`) **and** an authenticator-app code (two-step login, see below). Accounts are created by an administrator (`POST /users`). SMS sign-in is refused for them. |
 
-Every successful sign-in returns a **token pair**:
+Every successful sign-in (for staff: after the second step) returns a **token pair**:
 
 * `access_token`: send as `Authorization: Bearer <access_token>`. Lifetime
   `expires_in` seconds (15 minutes).
@@ -28,6 +28,8 @@ Recommended client flow:
 3. If refresh fails with any `401` (`TOKEN_EXPIRED`, `TOKEN_REUSED`, `INVALID_TOKEN`),
    drop both tokens and show the sign-in screen.
 4. If you get `403 ACCOUNT_DISABLED`, the account has been deactivated. Sign the user out.
+5. If you get `401 MFA_REQUIRED`, the account became staff (or its two-step login was
+   reset) since this session started. Show the sign-in screen.
 
 Make sure two refreshes never run at the same time with the same refresh token (for
 example, use one shared in-flight promise). Otherwise the second refresh looks like
@@ -61,6 +63,8 @@ Returned by register, login, refresh and OTP verify (OTP verify also has `is_new
   "roles": ["citizen"],
   "permissions": ["reports:create", "reports:read_own"],
   "memberships": [],
+  "mfa_required": false,
+  "mfa_enabled": false,
   "created_at": "2026-12-10T10:08:18.464925Z",
   "last_login_at": "2026-12-10T10:08:18.512003Z"
 }
@@ -72,6 +76,8 @@ Returned by register, login, refresh and OTP verify (OTP verify also has `is_new
   `{"agency_id", "agency_name", "agency_code", "team_id", "team_name", "position", "is_active"}`
   where `position` is `officer` | `supervisor` | `manager`.
 * `email` or `phone` may be `null` (an OTP-only citizen has no email).
+* `mfa_required` is `true` for staff; `mfa_enabled` says whether an authenticator app is
+  set up (administrators can see who has not enrolled yet).
 * No password, hash or token data is ever returned.
 
 Role codes: `citizen`, `authority_officer`, `supervisor`, `administrator`.
@@ -118,13 +124,65 @@ Content-Type: application/json
 {"identifier": "ama@example.com", "password": "correct horse battery"}
 ```
 
-`identifier` is an email or an E.164 phone number. Response: `AuthResponse`.
+`identifier` is an email or an E.164 phone number. Response: `AuthResponse` for
+citizens. For staff accounts (any role other than `citizen`) the response is a
+**challenge** instead, still `200`, without tokens:
+
+```json
+{"mfa_required": true, "mfa_token": "eyJhbGciOi...", "mfa_stage": "enroll", "expires_in": 300}
+```
+
+Check `mfa_required` and continue with [two-step login](#two-step-login-staff).
 
 | Status | code | When |
 |---|---|---|
 | 401 | `INVALID_CREDENTIALS` | Unknown account, wrong password, or an OTP-only account without a password. The same message for all three. |
 | 403 | `ACCOUNT_DISABLED` | Correct password, but the account is deactivated |
 | 429 | `RATE_LIMITED` | Too many attempts from this IP (default 20 per 5 min), or 10 wrong passwords for this account within 15 min (then even the right password is refused until the window passes). Wait `Retry-After` seconds. |
+
+## Two-step login (staff)
+
+Required for every authority officer, supervisor and administrator (PLAN.md §9). Use any
+TOTP authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password):
+6 digits, 30 seconds, SHA-1. The `mfa_token` from `/auth/login` lives `expires_in`
+seconds (5 min) and works for one stage only; on `401 MFA_CHALLENGE_INVALID` go back to
+the password screen.
+
+**`mfa_stage: "enroll"`** (first sign-in, or after an administrator reset):
+
+1. `POST /auth/2fa/setup` `{"mfa_token": "..."}` -> `{"secret": "JBSWY3DP...", "otpauth_uri": "otpauth://totp/RoadWatch:officer%40...?secret=...&issuer=RoadWatch&..."}`.
+   Show `otpauth_uri` as a QR code and `secret` for manual entry. Calling it again
+   replaces the pending secret.
+2. `POST /auth/2fa/enable` `{"mfa_token": "...", "code": "123456"}` -> `AuthResponse`
+   plus `"recovery_codes": ["abcde-fghjk", ...]` (10). **Show the recovery codes once and
+   ask the user to store them**; the server keeps only hashes.
+
+**`mfa_stage: "verify"`** (every later sign-in):
+
+* `POST /auth/2fa/verify` `{"mfa_token": "...", "code": "123456"}` -> `AuthResponse`.
+  `code` may also be an unused recovery code (case and the dash are ignored); each
+  recovery code works once.
+
+Each authenticator code is accepted once (a code cannot be replayed within its 30-second
+window). Tokens from this flow carry `"mfa": true`, and `/auth/refresh` keeps it.
+
+| Status | code | When |
+|---|---|---|
+| 400 | `MFA_CODE_INVALID` | Wrong, expired, reused or recovery code already used |
+| 401 | `MFA_CHALLENGE_INVALID` | `mfa_token` expired, malformed, for the other stage, or the password changed / account was deactivated since |
+| 409 | `MFA_ALREADY_ENABLED` | `setup`/`enable` with an enrol challenge after the app is already set up |
+| 409 | `MFA_RESET_REQUIRED` | The stored secret cannot be read (server key changed). An administrator must reset it |
+| 422 | `VALIDATION_ERROR` | `code` not 6 digits (`enable`) or not 6-32 characters (`verify`) |
+| 429 | `RATE_LIMITED` | 5 wrong codes per account per 15 min, or 30 two-step calls per IP per 15 min (`RATE_LIMIT_MFA_*`) |
+
+Related endpoints:
+
+* `POST /users/me/2fa/recovery-codes` `{"code": "123456"}` (signed-in staff) ->
+  `{"recovery_codes": [...]}`. Needs a current authenticator code; the old codes stop
+  working. `409 MFA_NOT_SET_UP` for accounts without two-step login.
+* `POST /users/{user_id}/2fa/reset` (`users:manage`, 204): for a lost phone. Clears the
+  secret and recovery codes and signs the user out everywhere; they enrol again at their
+  next sign-in. `403 CANNOT_RESET_OWN_MFA`: another administrator must do it.
 
 ### `POST /auth/refresh` (200)
 
@@ -276,6 +334,11 @@ an empty or unknown role list, or a weak password.
 | 401 | `INVALID_TOKEN`, `TOKEN_EXPIRED` | protected endpoints, `/auth/refresh`, `/auth/logout` |
 | 401 | `INVALID_CREDENTIALS` | `/auth/login` |
 | 401 | `TOKEN_REUSED` | `/auth/refresh` |
+| 401 | `MFA_REQUIRED` | protected endpoints, staff token without two-step login |
+| 401 | `MFA_CHALLENGE_INVALID` | `/auth/2fa/*` |
+| 400 | `MFA_CODE_INVALID` | `/auth/2fa/*`, `/users/me/2fa/recovery-codes` |
+| 403 | `CANNOT_RESET_OWN_MFA` | `/users/{user_id}/2fa/reset` |
+| 409 | `MFA_ALREADY_ENABLED`, `MFA_NOT_SET_UP`, `MFA_RESET_REQUIRED` | two-step login endpoints |
 | 403 | `ACCOUNT_DISABLED` | sign-in endpoints and any protected endpoint |
 | 403 | `INSUFFICIENT_PERMISSIONS` | admin endpoints |
 | 404 | `NOT_FOUND` | `/users/{user_id}` |
@@ -283,12 +346,11 @@ an empty or unknown role list, or a weak password.
 | 409 | `CANNOT_DEACTIVATE_SELF`, `CANNOT_REMOVE_OWN_ADMIN_ROLE` | admin updates |
 | 422 | `VALIDATION_ERROR`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED` | bodies, password change |
 | 429 | `OTP_RATE_LIMITED` (with `Retry-After`), `OTP_ATTEMPTS_EXCEEDED` | OTP endpoints |
-| 429 | `RATE_LIMITED` (with `Retry-After`) | register, login, refresh, OTP endpoints (limits: `RATE_LIMIT_*` settings) |
+| 429 | `RATE_LIMITED` (with `Retry-After`) | register, login, refresh, OTP and two-step login endpoints (limits: `RATE_LIMIT_*` settings) |
 | 503 | `SMS_UNAVAILABLE` | `/auth/otp/request` |
 
 ## Not yet implemented
 
-* Mandatory 2FA for staff (PLAN.md §9).
 * Shared (Redis) rate-limit storage. Per-IP / per-account limits are kept in process
   memory today, so each API process counts separately; the per-phone OTP limits are
   stored in the database and hold across processes.

@@ -19,6 +19,7 @@ def _production_settings(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "environment": "production",
         "jwt_secret_key": STRONG_SECRET,
+        "data_encryption_key": "d" * 40,
         "database_url": get_settings().database_url,
         "cors_origins": "https://dashboard.roadwatch.example",
         "public_base_url": "https://api.roadwatch.example",

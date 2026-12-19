@@ -81,6 +81,8 @@ All settings come from environment variables or `apps/api/.env` and are typed in
 | `MAX_REQUEST_BODY_BYTES` | `1048576` | Larger bodies get `413` (uploads use `MAX_UPLOAD_BYTES`) |
 | `RATE_LIMIT_*` | see `.env.example` | `"<count>/<seconds>"` per IP / account / user; in-memory, per process |
 | `JWT_SECRET_KEY` | insecure dev value | **Required** (>= 32 chars) in production; app refuses to start otherwise |
+| `DATA_ENCRYPTION_KEY` | empty (derived from `JWT_SECRET_KEY`) | **Required** in production (>= 32 chars, not the JWT key). Encrypts staff 2FA secrets and keys the recovery-code and SMS-code hashes (`rh/core/keys.py`). Changing it forces staff to set up 2FA again |
+| `MFA_CHALLENGE_TTL_SECONDS` | `300` | Time between a staff password and their 2FA code |
 | `JWT_ALGORITHM` | `HS256` | `HS256` \| `HS384` \| `HS512` only |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | |
@@ -328,8 +330,12 @@ Endpoint reference with examples and every error code (for client developers):
   their phone number and an SMS code (`POST /api/v1/auth/otp/request` then
   `/otp/verify`, which creates the account on first use). **Staff** accounts are
   created by an administrator (`POST /api/v1/users`) and sign in with email + password
-  (`POST /api/v1/auth/login`). Staff 2FA is a later sprint (TODO hook:
-  `rh.modules.auth.service._second_factor_required`).
+  (`POST /api/v1/auth/login`) **plus two-step login** (TOTP authenticator app,
+  `rh/modules/auth/mfa.py`): the password returns a 5-minute challenge, the first
+  sign-in enrols an app (`/auth/2fa/setup` + `/enable`, 10 recovery codes), later ones
+  send a code to `/auth/2fa/verify`. Staff tokens without the `mfa` claim are refused
+  (`401 MFA_REQUIRED`). Administrators reset a lost phone with
+  `POST /api/v1/users/{id}/2fa/reset`.
 * **Tokens:** JWT access token (15 min, `Authorization: Bearer`) + refresh token
   (7 days). Each refresh token has a `refresh_tokens` row (`id` = `jti`; the token
   itself is never stored). `POST /auth/refresh` is single use and rotates the pair;
@@ -347,16 +353,18 @@ Endpoint reference with examples and every error code (for client developers):
   `401 INVALID_CREDENTIALS` and run a dummy hash verification for unknown accounts.
 * **OTP:** 6 digits, 5-minute expiry, 5 attempts per code, one request per phone per
   60 s and 5 per hour (`429 OTP_RATE_LIMITED` + `Retry-After`), at most 10 wrong codes
-  per phone per hour across codes (`429 OTP_ATTEMPTS_EXCEEDED`). Stored as HMAC-SHA256 keyed with
-  `JWT_SECRET_KEY` (rationale in `rh/modules/auth/otp.py`). SMS goes through the
+  per phone per hour across codes (`429 OTP_ATTEMPTS_EXCEEDED`). Stored as HMAC-SHA256 with a key derived
+  from `DATA_ENCRYPTION_KEY` (`rh/core/keys.py`; rationale in `rh/modules/auth/otp.py`). SMS goes through the
   `SmsSender` protocol (`rh/modules/auth/sms.py`): `SMS_PROVIDER=console` logs the code
   in development; Hubtel/Arkesel are documented stubs. Tests replace the sender with
   `tests.factories.FakeSmsSender` via `app.dependency_overrides[get_sms_sender]`.
-* **Audit:** `auth.register`, `auth.login`, `auth.login_failed` (masked identifier),
-  `auth.token_reuse_detected`, `user.created`, `user.roles_changed`,
-  `user.status_changed`, `user.password_changed`.
+* **Audit:** `auth.register`, `auth.login` (with `method`), `auth.login_failed` (masked
+  identifier), `auth.token_reuse_detected`, `auth.mfa_challenge`,
+  `auth.mfa_enrollment_started`, `auth.mfa_enabled`, `auth.mfa_failed`, `user.created`,
+  `user.roles_changed`, `user.status_changed`, `user.password_changed`, `user.mfa_reset`,
+  `user.mfa_recovery_codes_regenerated`.
 * **Module layout:** `auth/api.py` + `service.py` (use cases), `tokens.py` (issue /
-  rotate / revoke), `otp.py`, `sms.py`, `validators.py` (password policy, email/phone
+  rotate / revoke), `mfa.py` + `totp.py` (two-step login), `otp.py`, `sms.py`, `validators.py` (password policy, email/phone
   normalisation); `users/api.py` + `service.py` (profile, admin, roles).
 
 ## Authentication dependencies
@@ -426,7 +434,8 @@ Security review, findings and the deferred items:
 * Middleware (`rh/core/middleware.py`): request body limit (413), security headers
   (`nosniff`, `X-Frame-Options: DENY`, strict CSP on API responses, `Referrer-Policy`,
   `Cache-Control: no-store`, HSTS in production). CORS without credentials.
-* Production settings guard: strong `JWT_SECRET_KEY`, `DEBUG=false`, no `*` CORS origin;
+* Production settings guard: strong `JWT_SECRET_KEY` and a separate `DATA_ENCRYPTION_KEY`,
+  `DEBUG=false`, no `*` CORS origin;
   API docs off by default. Also set `TRUSTED_HOSTS` and `PUBLIC_BASE_URL`.
 * `make security` runs bandit, pip-audit and `tests/security/` (regression tests, one
   file per area, named after the finding IDs).

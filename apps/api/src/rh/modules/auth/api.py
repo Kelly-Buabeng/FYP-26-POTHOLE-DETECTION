@@ -1,7 +1,11 @@
 """Authentication endpoints (``/api/v1/auth``). Full reference: ``docs/api/AUTH.md``.
 
 * ``POST /auth/register``    - citizen sign-up with email + password -> tokens (201).
-* ``POST /auth/login``       - email/phone + password -> tokens.
+* ``POST /auth/login``       - email/phone + password -> tokens (citizens) or a
+  two-step-login challenge (staff).
+* ``POST /auth/2fa/setup``   - staff: start authenticator-app enrolment.
+* ``POST /auth/2fa/enable``  - staff: confirm enrolment -> tokens + recovery codes.
+* ``POST /auth/2fa/verify``  - staff: authenticator or recovery code -> tokens.
 * ``POST /auth/refresh``     - rotate a refresh token -> new tokens.
 * ``POST /auth/logout``      - revoke a refresh token (204, idempotent).
 * ``POST /auth/otp/request`` - send a 6-digit SMS code (202).
@@ -9,7 +13,8 @@
 
 Error codes: ``EMAIL_TAKEN``/``PHONE_TAKEN`` (409), ``INVALID_CREDENTIALS``,
 ``INVALID_TOKEN``, ``TOKEN_EXPIRED``, ``TOKEN_REUSED`` (401), ``ACCOUNT_DISABLED``,
-``OTP_LOGIN_NOT_ALLOWED`` (403),
+``OTP_LOGIN_NOT_ALLOWED`` (403), ``MFA_CHALLENGE_INVALID`` (401), ``MFA_CODE_INVALID``
+(400), ``MFA_ALREADY_ENABLED``/``MFA_NOT_SET_UP``/``MFA_RESET_REQUIRED`` (409),
 ``OTP_EXPIRED``/``OTP_INVALID`` (400), ``OTP_RATE_LIMITED``/``OTP_ATTEMPTS_EXCEEDED``
 (429), ``RATE_LIMITED`` (429, per-IP / per-account limits, ``Retry-After``),
 ``SMS_UNAVAILABLE`` (503), ``VALIDATION_ERROR`` (422).
@@ -23,14 +28,20 @@ from fastapi import APIRouter, Depends, Request, status
 
 from rh.core.config import Settings, get_settings
 from rh.core.db import SessionDep
-from rh.core.errors import UnauthorizedError
+from rh.core.errors import AppError, UnauthorizedError
 from rh.core.ratelimit import RateLimiterDep, client_ip, enforce, record
 from rh.core.schemas import ErrorResponse
-from rh.modules.auth import service
+from rh.modules.auth import mfa, service
 from rh.modules.auth.schemas import (
     AuthResponse,
     LoginRequest,
     LogoutRequest,
+    MfaChallengeResponse,
+    MfaCodeRequest,
+    MfaEnableRequest,
+    MfaEnableResponse,
+    MfaSetupResponse,
+    MfaTokenRequest,
     OtpRequest,
     OtpRequestResponse,
     OtpVerifyRequest,
@@ -84,7 +95,7 @@ async def register(
 
 @router.post(
     "/login",
-    response_model=AuthResponse,
+    response_model=AuthResponse | MfaChallengeResponse,
     summary="Sign in with email/phone and password",
     responses={
         401: _err("`INVALID_CREDENTIALS` (unknown account or wrong password)."),
@@ -98,8 +109,12 @@ async def login(
     request: Request,
     limiter: RateLimiterDep,
     settings: SettingsDep,
-) -> AuthResponse:
+) -> AuthResponse | MfaChallengeResponse:
     """`identifier` is an email address or an E.164 phone number (`+233...`).
+
+    Citizens get tokens. Staff accounts get `{"mfa_required": true, "mfa_token",
+    "mfa_stage"}` instead and finish at `/auth/2fa/setup` + `/auth/2fa/enable`
+    (`mfa_stage: "enroll"`) or `/auth/2fa/verify` (`"verify"`).
 
     Rate limited per client IP, and per account after repeated wrong passwords
     (429 `RATE_LIMITED`, also for the right password until the window passes)."""
@@ -113,7 +128,111 @@ async def login(
     except UnauthorizedError:
         await record(limiter, "login:account", account, settings.rate_limit_login_account)
         raise
+    if isinstance(result, mfa.MfaChallenge):
+        return MfaChallengeResponse(
+            mfa_token=result.token, mfa_stage=result.stage.value, expires_in=result.expires_in
+        )
     return await _auth_response(session, result)
+
+
+# ----------------------------------------------------------------------------- two-step login
+
+_MFA_ERRORS: dict[int | str, dict[str, object]] = {
+    400: _err("`MFA_CODE_INVALID`."),
+    401: _err("`MFA_CHALLENGE_INVALID` - expired, used for the wrong step, or stale."),
+    409: _err("`MFA_ALREADY_ENABLED`, `MFA_NOT_SET_UP` or `MFA_RESET_REQUIRED`."),
+    429: _RATE_LIMITED,
+}
+
+
+async def _mfa_guard(
+    limiter: RateLimiterDep, request: Request, settings: Settings, token: str
+) -> str:
+    """Per-IP limit on every 2FA call; returns the per-account key (checked, not consumed)."""
+    await enforce(limiter, "mfa:ip", client_ip(request), settings.rate_limit_mfa_ip)
+    # The account key is the challenge token's subject when it decodes; a bad token is
+    # rejected later with MFA_CHALLENGE_INVALID anyway.
+    account = mfa.challenge_subject(token) or "invalid"
+    await enforce(limiter, "mfa:user", account, settings.rate_limit_mfa_user, consume=False)
+    return account
+
+
+async def _mfa_auth_response(session: SessionDep, result: mfa.MfaLogin) -> AuthResponse:
+    return await _auth_response(session, service.AuthResult(user=result.user, tokens=result.tokens))
+
+
+@router.post(
+    "/2fa/setup",
+    response_model=MfaSetupResponse,
+    summary="Staff: start setting up an authenticator app",
+    responses=_MFA_ERRORS,
+)
+async def mfa_setup(
+    body: MfaTokenRequest,
+    session: SessionDep,
+    request: Request,
+    limiter: RateLimiterDep,
+    settings: SettingsDep,
+) -> MfaSetupResponse:
+    """Needs an `enroll` challenge from `/auth/login`. Calling it again replaces the
+    pending secret (e.g. a QR code scanned into the wrong app)."""
+    await _mfa_guard(limiter, request, settings, body.mfa_token)
+    user = await mfa.user_from_challenge(session, body.mfa_token, mfa.MfaStage.ENROLL)
+    secret, uri = await mfa.begin_enrolment(session, user, request)
+    return MfaSetupResponse(secret=secret, otpauth_uri=uri)
+
+
+@router.post(
+    "/2fa/enable",
+    response_model=MfaEnableResponse,
+    summary="Staff: confirm the authenticator app and sign in",
+    responses=_MFA_ERRORS,
+)
+async def mfa_enable(
+    body: MfaEnableRequest,
+    session: SessionDep,
+    request: Request,
+    limiter: RateLimiterDep,
+    settings: SettingsDep,
+) -> MfaEnableResponse:
+    """Send the current code from the app. Returns tokens and 10 recovery codes,
+    which are shown only this once."""
+    account = await _mfa_guard(limiter, request, settings, body.mfa_token)
+    user = await mfa.user_from_challenge(session, body.mfa_token, mfa.MfaStage.ENROLL)
+    try:
+        result = await mfa.enable(session, user, body.code, request)
+    except AppError as exc:
+        if exc.code == "MFA_CODE_INVALID":
+            await record(limiter, "mfa:user", account, settings.rate_limit_mfa_user)
+        raise
+    base = await _mfa_auth_response(session, result)
+    return MfaEnableResponse(**base.model_dump(), recovery_codes=result.recovery_codes or [])
+
+
+@router.post(
+    "/2fa/verify",
+    response_model=AuthResponse,
+    summary="Staff: finish signing in with an authenticator or recovery code",
+    responses=_MFA_ERRORS,
+)
+async def mfa_verify(
+    body: MfaCodeRequest,
+    session: SessionDep,
+    request: Request,
+    limiter: RateLimiterDep,
+    settings: SettingsDep,
+) -> AuthResponse:
+    """`code`: the 6-digit code from the app, or one unused recovery code
+    (`abcde-fghjk`). A code is accepted once only."""
+    account = await _mfa_guard(limiter, request, settings, body.mfa_token)
+    user = await mfa.user_from_challenge(session, body.mfa_token, mfa.MfaStage.VERIFY)
+    try:
+        result = await mfa.verify(session, user, body.code, request)
+    except AppError as exc:
+        if exc.code == "MFA_CODE_INVALID":
+            await record(limiter, "mfa:user", account, settings.rate_limit_mfa_user)
+        raise
+    return await _mfa_auth_response(session, result)
 
 
 @router.post(

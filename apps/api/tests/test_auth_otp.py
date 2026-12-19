@@ -245,11 +245,21 @@ def test_default_sender_is_console(settings: Settings) -> None:
 
 
 def test_console_sms_refused_in_production() -> None:
-    prod = Settings(environment="production", jwt_secret_key="x" * 40, sms_provider="console")
+    prod = Settings(
+        environment="production",
+        jwt_secret_key="x" * 40,
+        data_encryption_key="d" * 40,
+        sms_provider="console",
+    )
     with pytest.raises(ServiceUnavailableError) as exc_info:
         get_sms_sender(prod)
     assert exc_info.value.code == "SMS_UNAVAILABLE"
-    ok = Settings(environment="production", jwt_secret_key="x" * 40, sms_provider="hubtel")
+    ok = Settings(
+        environment="production",
+        jwt_secret_key="x" * 40,
+        data_encryption_key="d" * 40,
+        sms_provider="hubtel",
+    )
     assert isinstance(get_sms_sender(ok), HubtelSmsSender)
     arkesel = Settings(sms_provider="arkesel")
     assert isinstance(get_sms_sender(arkesel), ArkeselSmsSender)

@@ -31,6 +31,9 @@ RESERVED_CLAIMS = frozenset({"sub", "type", "iat", "exp", "jti", "nbf", "iss", "
 class TokenType(StrEnum):
     ACCESS = "access"
     REFRESH = "refresh"
+    #: Short-lived proof that the password step of a staff login succeeded; exchanged
+    #: for real tokens at the two-step-login endpoints (rh.modules.auth.mfa).
+    MFA_CHALLENGE = "mfa_challenge"
 
 
 # ----------------------------------------------------------------------------- passwords
@@ -90,14 +93,31 @@ def create_access_token(
 
 def create_refresh_token(
     subject: str | uuid.UUID,
+    extra_claims: dict[str, Any] | None = None,
     *,
     expires_delta: timedelta | None = None,
     settings: Settings | None = None,
 ) -> str:
     """Create a long-lived refresh token (``REFRESH_TOKEN_EXPIRE_DAYS``)."""
     settings = settings or get_settings()
+    if extra_claims and (clash := RESERVED_CLAIMS & extra_claims.keys()):
+        raise ValueError(f"extra_claims may not override reserved claims: {sorted(clash)}")
     delta = expires_delta or timedelta(days=settings.refresh_token_expire_days)
-    return _encode(str(subject), TokenType.REFRESH, delta, None, settings)
+    return _encode(str(subject), TokenType.REFRESH, delta, extra_claims, settings)
+
+
+def create_mfa_challenge_token(
+    subject: str | uuid.UUID,
+    extra_claims: dict[str, Any],
+    *,
+    expires_delta: timedelta,
+    settings: Settings | None = None,
+) -> str:
+    """Create a short-lived two-step-login challenge token (see ``TokenType``)."""
+    settings = settings or get_settings()
+    if clash := RESERVED_CLAIMS & extra_claims.keys():
+        raise ValueError(f"extra_claims may not override reserved claims: {sorted(clash)}")
+    return _encode(str(subject), TokenType.MFA_CHALLENGE, expires_delta, extra_claims, settings)
 
 
 def decode_token(

@@ -117,6 +117,8 @@ def _user_out(user: User, memberships: Sequence[AgencyMembership]) -> UserOut:
             )
             for m in memberships
         ],
+        mfa_required=user.requires_mfa,
+        mfa_enabled=user.mfa_enabled,
         created_at=user.created_at,
         last_login_at=user.last_login_at,
     )
