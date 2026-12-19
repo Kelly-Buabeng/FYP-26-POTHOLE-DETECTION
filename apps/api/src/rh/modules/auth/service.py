@@ -34,6 +34,7 @@ from rh.core.security import TokenType, decode_token, verify_password
 from rh.modules.audit.service import record_audit
 from rh.modules.auth import mfa
 from rh.modules.auth import otp as otp_codes
+from rh.modules.auth.breached import ensure_not_breached
 from rh.modules.auth.models import OtpCode, OtpPurpose
 from rh.modules.auth.schemas import RegisterRequest
 from rh.modules.auth.sms import SmsSender, mask_phone
@@ -126,8 +127,10 @@ async def register(
 ) -> AuthResult:
     """Self-registration with email + password; always the ``citizen`` role.
 
-    409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN``. The email/phone are not verified yet.
+    409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN``; 422 ``PASSWORD_BREACHED``. The email/phone are
+    not verified yet.
     """
+    await ensure_not_breached(data.password, field="body.password")
     user = await users_service.create_citizen(
         session,
         email=data.email,

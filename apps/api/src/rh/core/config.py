@@ -141,6 +141,10 @@ class Settings(BaseSettings):
     otp_max_sends_per_window: int = Field(default=5, ge=1, le=100)
     otp_max_failed_per_window: int = Field(default=10, ge=1, le=100)
     password_min_length: int = Field(default=10, ge=8, le=128)
+    # Refuse breached/common passwords (rh.modules.auth.breached): "off", "local" (built-in
+    # list), "hibp" (+ Have I Been Pwned range API, k-anonymity). Empty = "hibp" in
+    # production, "local" elsewhere.
+    password_breach_check: Literal["", "off", "local", "hibp"] = ""
     # Two-step login (TOTP) for staff: lifetime of the challenge token returned by a
     # correct staff password (time to open the authenticator app and type the code).
     mfa_challenge_ttl_seconds: int = Field(default=300, ge=60, le=1800)

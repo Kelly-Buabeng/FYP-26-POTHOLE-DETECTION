@@ -22,6 +22,7 @@ from rh.core.errors import ConflictError, NotFoundError, ValidationAppError
 from rh.core.security import hash_password, verify_password
 from rh.modules.agencies.models import Agency, AgencyMembership, Team
 from rh.modules.audit.service import record_audit
+from rh.modules.auth.breached import ensure_not_breached
 from rh.modules.auth.sms import mask_phone
 from rh.modules.auth.tokens import invalidate_access_tokens, revoke_all_refresh_tokens
 from rh.modules.users.models import Role, User
@@ -224,8 +225,9 @@ async def create_user(
     The account (and its phone number, if given) is marked verified because an
     administrator vouches for it.
     Raises 409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN`` and 422 ``VALIDATION_ERROR`` for an
-    unknown agency or a team outside that agency.
+    unknown agency or a team outside that agency, 422 ``PASSWORD_BREACHED``.
     """
+    await ensure_not_breached(data.password, field="body.password")
     await _check_unique(session, data.email, data.phone)
     if data.membership is not None:
         await _validate_membership(session, data.membership.agency_id, data.membership.team_id)
@@ -306,7 +308,8 @@ async def change_password(
     invalidate every access token (the caller must sign in again).
 
     422 ``INVALID_CURRENT_PASSWORD`` when the current password is wrong or the account
-    has none (OTP-only), 422 ``PASSWORD_UNCHANGED`` when the new one equals it.
+    has none (OTP-only), 422 ``PASSWORD_UNCHANGED`` when the new one equals it, 422
+    ``PASSWORD_BREACHED`` when the new one is common or known breached.
     """
     if not user.password_hash or not verify_password(data.current_password, user.password_hash):
         raise ValidationAppError(
@@ -320,6 +323,7 @@ async def change_password(
             code="PASSWORD_UNCHANGED",
             details=[{"field": "body.new_password", "message": "Same as the current password."}],
         )
+    await ensure_not_breached(data.new_password, field="body.new_password")
     user.password_hash = hash_password(data.new_password)
     invalidate_access_tokens(user)  # including the one used for this request
     revoked = await revoke_all_refresh_tokens(session, user.id)

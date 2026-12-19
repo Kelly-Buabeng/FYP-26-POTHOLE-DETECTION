@@ -101,7 +101,8 @@ Permission codes: `reports:create`, `reports:read_own`, `reports:read_agency`,
 ### `POST /auth/register` (201)
 
 Citizen sign-up. The account always gets the `citizen` role. A `roles` field is
-rejected (422).
+rejected (422). Common passwords, and passwords found in known data breaches, are
+refused with `422 PASSWORD_BREACHED` (see `PASSWORD_BREACH_CHECK`).
 
 ```http
 POST /api/v1/auth/register
@@ -117,6 +118,7 @@ Content-Type: application/json
 | 409 | `EMAIL_TAKEN` | Email already registered |
 | 409 | `PHONE_TAKEN` | Phone already registered |
 | 422 | `VALIDATION_ERROR` | Weak password, bad email/phone, unknown field, ... (`details[].field`, e.g. `body.password`) |
+| 422 | `PASSWORD_BREACHED` | The password is on the common-password list or has appeared in a known data breach (`details[].field` = `body.password`). Ask for a different one. |
 
 ### `POST /auth/login` (200)
 
@@ -280,7 +282,8 @@ All three require `Authorization: Bearer <access_token>`.
   request) returns `401 INVALID_TOKEN` from then on. Sign in again with the new
   password. Errors:
   `422 INVALID_CURRENT_PASSWORD` (wrong password, or an OTP-only account with no
-  password), `422 PASSWORD_UNCHANGED`, `422 VALIDATION_ERROR` (weak new password).
+  password), `422 PASSWORD_UNCHANGED`, `422 VALIDATION_ERROR` (weak new password),
+  `422 PASSWORD_BREACHED` (common or breached new password; field `body.new_password`).
 
 ## Administration
 
@@ -312,7 +315,8 @@ is `401 NOT_AUTHENTICATED`. Without the permission it is `403 INSUFFICIENT_PERMI
 `phone` and `membership` are optional. The account is marked verified. Errors:
 `409 EMAIL_TAKEN` / `PHONE_TAKEN`; `422 VALIDATION_ERROR` for an unknown agency
 (`body.membership.agency_id`), a team from another agency (`body.membership.team_id`),
-an empty or unknown role list, or a weak password.
+an empty or unknown role list, or a weak password; `422 PASSWORD_BREACHED` for a common
+or breached password.
 
 ### `PATCH /users/{user_id}` and `PUT /users/{user_id}/roles`
 
@@ -344,7 +348,7 @@ an empty or unknown role list, or a weak password.
 | 404 | `NOT_FOUND` | `/users/{user_id}` |
 | 409 | `EMAIL_TAKEN`, `PHONE_TAKEN` | `/auth/register`, `POST /users` |
 | 409 | `CANNOT_DEACTIVATE_SELF`, `CANNOT_REMOVE_OWN_ADMIN_ROLE` | admin updates |
-| 422 | `VALIDATION_ERROR`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED` | bodies, password change |
+| 422 | `VALIDATION_ERROR`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED`, `PASSWORD_BREACHED` | bodies, password change, register, admin create |
 | 429 | `OTP_RATE_LIMITED` (with `Retry-After`), `OTP_ATTEMPTS_EXCEEDED` | OTP endpoints |
 | 429 | `RATE_LIMITED` (with `Retry-After`) | register, login, refresh, OTP and two-step login endpoints (limits: `RATE_LIMIT_*` settings) |
 | 503 | `SMS_UNAVAILABLE` | `/auth/otp/request` |
