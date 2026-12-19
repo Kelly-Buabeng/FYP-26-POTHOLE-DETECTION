@@ -86,6 +86,7 @@ All settings come from environment variables or `apps/api/.env` and are typed in
 | `REDIS_URL` | `redis://localhost:6379/0` | Used by `RATE_LIMIT_BACKEND=redis`; also checked by `/api/v1/health/ready` |
 | `JWT_SECRET_KEY` | insecure dev value | **Required** (>= 32 chars) in production; app refuses to start otherwise |
 | `DATA_ENCRYPTION_KEY` | empty (derived from `JWT_SECRET_KEY`) | **Required** in production (>= 32 chars, not the JWT key). Encrypts staff 2FA secrets and keys the recovery-code and SMS-code hashes (`rh/core/keys.py`). Changing it forces staff to set up 2FA again |
+| `PASSWORD_BREACH_CHECK` | empty (`hibp` in production, `local` elsewhere) | Refuse common/breached passwords (`422 PASSWORD_BREACHED`). `hibp` queries api.pwnedpasswords.com with only a 5-character hash prefix and fails open if it is unreachable; `local` uses a built-in list; `off` disables it |
 | `MFA_CHALLENGE_TTL_SECONDS` | `300` | Time between a staff password and their 2FA code |
 | `JWT_ALGORITHM` | `HS256` | `HS256` \| `HS384` \| `HS512` only |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `roadwatch-api` / `roadwatch:<ENVIRONMENT>` | `iss` / `aud` claims, checked on every token (a token from another environment is refused) |

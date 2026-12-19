@@ -2,7 +2,8 @@
 
 Policy (PLAN.md §9, OWASP ASVS L2 V2.1): at least ``PASSWORD_MIN_LENGTH`` (default 10)
 and at most 128 characters, and not made only of digits. Length beats composition
-rules; a breached-password check can be added here later.
+rules; common and breached passwords are refused by
+``rh.modules.auth.breached`` (async, in the services).
 """
 
 from __future__ import annotations
