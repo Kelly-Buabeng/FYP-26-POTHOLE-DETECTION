@@ -1,6 +1,6 @@
 # Roadwatch Ghana implementation progress
 
-**Current milestone · 18 December 2026** — [Authority workflows and supporting photography](authority.md) are available for development review. The scope record identifies exercised paths, partial functionality and service-dependent decisions. The advanced intelligence centre and full release QA remain separate work.
+**Current milestone · 19 December 2026** — Review [authority operations](authority.md) and [intelligence, maps and reports](intelligence.md) in development simulation. Live service integration, policy review and comprehensive QA are outstanding.
 
 The [citizen application](citizen.md) has eight protected routes for development review. Reporting, local recovery, history, exploration, notifications and account actions use synthetic services. Live delivery, authorization and real incident data remain unavailable.
 
@@ -80,5 +80,5 @@ Native visualization specialists have been unavailable in the working skill cata
 - Coordinate shared CI approval. Review remaining routes, real service contracts and sensitive storage policies before affected features.
 - Reuse the approved design system for future modules and evaluate each extension against the catalogue.
 - Obtain publication reviews, connect trusted contact and identity services, review the connected citizen and authority journeys and resolve remaining gaps in the authority record.
-- Develop advanced analytics and infrastructure intelligence.
+- Reconcile the remaining authority and analytical variants in the [coverage register](intelligence.md).
 - Complete comprehensive quality assurance and assess backend integration readiness.

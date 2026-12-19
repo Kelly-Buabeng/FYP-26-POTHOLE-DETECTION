@@ -17,7 +17,7 @@ Baseline production 9c85f58 includes PR #17. Preserve the proposed scope and dec
 | 08         | Linked records and contextual measures                          | A08, AJ20, [metrics](../analytics/metric-catalogue.md), SHR                                                    |
 | 09         | Browser critique, checks and delivery                           | [Readiness](readiness.md)                                                                                      |
 
-This is a scope index. A range does not certify each proposed interface or policy. The dedicated intelligence centre and reporting suite (ANA, REP) remain separate work.
+This is a scope index. A range does not certify each proposed interface or policy. The [consolidated continuation](intelligence.md) supersedes the initial limits below for checkpoints 03–09.
 
 ## Photography
 
@@ -61,7 +61,7 @@ The canonical authentication paths remain intact. A shared catch-all resolves kn
 3. As coordinator, prioritize and assign. As planner, create and link a corrective order, assign the crew and choose an available date. Confirm the schedule on the incident as coordinator. Start work as crew, confirm incident progress as coordinator and submit completion evidence as crew.
 4. The coordinator records repair completion only when linked work permits it. The supervisor reviews the repair. The surveyor independently verifies issue resolution, then the coordinator closes it. The citizen receives safe status history and in-app notices. Tests exercise this sequence through the typed service including attempts to skip steps. The browser suite exercises representative interactions separately.
 
-## Measurement and implementation limits
+## Initial measurement and implementation limits · 18 December
 
 The lazy ECharts SVG adapter uses theme tokens, a dashed comparison series and a data table. Apache ECharts 6.1.0, zrender 6.1.0 and their tslib copies are covered in [distribution notices](../../public/analytics-notices.txt). The shared MapLibre renderer uses the citizen synthetic grid. No production tile or institutional provider is configured. The manual pinned visualization references informed chart choice, list alternatives, testing and schedule presentation. The calendar is a date-grouped agenda.
 
@@ -79,6 +79,8 @@ The simulated snapshot uses 18 December 2026, GMT. MET01–08 inform intake, act
 - Local ignored captures under artifacts/ are authority-desktop.png, authority-mobile.png, authority-dashboard-1280.png, authority-dashboard-390.png and public-photos.png. The photo comparison used the pre-edit story-body text and bounding box. The authority review suite regenerates the authority captures with AUTHORITY_REVIEW=true.
 - npm audit reported no known vulnerabilities. Existing ESLint plugin peer warnings remain. Chrome logged a terminal colour setting warning. Windows Git reported line-ending normalization notices. Relative file links and heading targets were checked.
 
-## Remaining review sequence
+## Continuation · 19 December 2026
 
-Resume at checkpoint 03 for transfer acceptance, jurisdiction overlays, historical geography and scoped export decisions. For 04–05 review richer asset histories, cross-office capacity, before/after media handling, redaction comparison and policy-driven restriction execution. For 06–07 reconcile activation, revocation, configuration-family and independent execution grants, policy evaluation, operational telemetry and privacy release authority. Recheck 08–09 against the resulting service contracts and the full acceptance inventory. The existing checks cover representative simulations and do not certify every row of A02–A12, AC, DI or GV.
+The [implementation and verification register](intelligence.md) tracks the continuation from 03 through 09. Exchange slips now support clarification, disputes, refusal, acceptance and capacity review. Linked asset history, synthetic before/after and masking comparisons, directory review, configuration activation failure and rollback, privacy referral and oversight reporting extend the original simulations. Analytics and Reports share scoped data and keep exports separate from viewing.
+
+Review the remaining cases in that register. No institutional authority, trusted execution, production services or final policy approval are implied. Keep guest maps denied under DEC13 and retain the [ESLint compatibility note](progress.md#eslint-peer-warnings).
