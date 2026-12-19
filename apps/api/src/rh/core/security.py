@@ -68,6 +68,8 @@ def _encode(
         {
             "sub": str(subject),
             "type": token_type.value,
+            "iss": settings.jwt_issuer,
+            "aud": settings.token_audience,
             "iat": now,
             "exp": now + expires_delta,
             "jti": uuid.uuid4().hex,
@@ -130,7 +132,8 @@ def decode_token(
 
     Raises :class:`UnauthorizedError` with code ``TOKEN_EXPIRED`` for an expired
     token and ``INVALID_TOKEN`` for anything else (bad signature, malformed,
-    missing claims, wrong ``type``).
+    missing claims, wrong ``type``, ``iss`` or ``aud`` - e.g. a token from another
+    environment).
     """
     settings = settings or get_settings()
     try:
@@ -138,7 +141,9 @@ def decode_token(
             token,
             settings.jwt_secret_key,
             algorithms=[settings.jwt_algorithm],
-            options={"require": ["sub", "type", "iat", "exp", "jti"]},
+            issuer=settings.jwt_issuer,
+            audience=settings.token_audience,
+            options={"require": ["sub", "type", "iss", "aud", "iat", "exp", "jti"]},
         )
     except jwt.ExpiredSignatureError as exc:
         raise UnauthorizedError("Token has expired.", code="TOKEN_EXPIRED") from exc

@@ -82,9 +82,12 @@ def _forge(claims: dict, *, key: str, algorithm: str) -> str:
 
 def _claims(sub: str, **extra: object) -> dict:
     now = datetime.now(UTC)
+    settings = get_settings()
     return {
         "sub": sub,
         "type": "access",
+        "iss": settings.jwt_issuer,
+        "aud": settings.token_audience,
         "iat": now,
         "exp": now + timedelta(minutes=5),
         "jti": "a" * 32,
@@ -122,7 +125,11 @@ async def test_missing_required_claims_rejected(
 ) -> None:
     user = await create_user(db_session)
     secret = get_settings().jwt_secret_key
-    for missing in ("exp", "type", "sub", "jti", "iat"):
+    # Control: the forged claims are otherwise valid.
+    ok = _forge(_claims(str(user.id)), key=secret, algorithm="HS256")
+    control = await client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {ok}"})
+    assert control.status_code == 200
+    for missing in ("exp", "type", "sub", "jti", "iat", "iss", "aud"):
         claims = _claims(str(user.id))
         claims.pop(missing)
         token = _forge(claims, key=secret, algorithm="HS256")
@@ -130,6 +137,34 @@ async def test_missing_required_claims_rejected(
             "/api/v1/users/me", headers={"Authorization": f"Bearer {token}"}
         )
         assert response.status_code == 401, missing
+
+
+async def test_tokens_from_another_issuer_or_environment_are_rejected(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    # D-09: a token minted by another environment (or service) with the same secret.
+    user = await create_user(db_session)
+    secret = get_settings().jwt_secret_key
+    for override in (
+        {"aud": "roadwatch:production"},
+        {"aud": ["roadwatch:staging"]},
+        {"iss": "someone-else"},
+    ):
+        token = _forge(_claims(str(user.id), **override), key=secret, algorithm="HS256")
+        response = await client.get(
+            "/api/v1/users/me", headers={"Authorization": f"Bearer {token}"}
+        )
+        assert response.status_code == 401, override
+        assert response.json()["error"]["code"] == "INVALID_TOKEN"
+
+
+def test_audience_defaults_to_the_environment() -> None:
+    assert Settings(environment="development").token_audience == "roadwatch:development"
+    assert Settings(jwt_audience="custom").token_audience == "custom"
+    token = create_refresh_token("x")
+    claims = jwt.decode(token, options={"verify_signature": False})
+    assert claims["iss"] == "roadwatch-api"
+    assert claims["aud"] == get_settings().token_audience
 
 
 def test_only_hmac_jwt_algorithms_are_configurable() -> None:

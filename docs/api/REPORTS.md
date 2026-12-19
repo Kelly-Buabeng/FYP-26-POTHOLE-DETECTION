@@ -183,7 +183,7 @@ Request:
 | `location.latitude` / `.longitude` | yes | WGS84 degrees; must be inside Ghana |
 | `location.accuracy_m` | no | GPS accuracy in metres, >= 0 |
 | `location_description` | no | Max 255 chars |
-| `captured_at` | no | ISO-8601 (no offset = UTC); at most 5 min in the future |
+| `captured_at` | no | ISO-8601 (no offset = UTC); at most 5 min in the future and at most 30 days ago |
 | `media_ids` | no | Up to 3, no duplicates; each from `POST /uploads` by the same user, `uploaded`, not attached yet |
 | `client_request_id` | no | Max 64 chars. Idempotency key, see below |
 
@@ -275,7 +275,7 @@ caller's active agencies (no membership -> empty page). Citizens get 403
 | `category` | `pothole` | Category or subcategory code |
 | `priority` | `high` | |
 | `submitted_from` / `submitted_to` | `2026-12-01T00:00:00Z` | Inclusive, ISO-8601 |
-| `bbox` | `-0.30,5.50,-0.05,5.75` | `min_lng,min_lat,max_lng,max_lat` (WGS84), e.g. the map viewport |
+| `bbox` | `-0.30,5.50,-0.05,5.75` | `min_lng,min_lat,max_lng,max_lat` (WGS84), e.g. the map viewport; each side at most 10 degrees (all of Ghana fits) |
 | `page`, `page_size` | `1`, `20` | `page_size` max 100 |
 
 ## Media object
@@ -307,14 +307,14 @@ All errors use the standard envelope `{"error": {"code", "message", "details", "
 | 409 | `UPLOAD_NOT_RECEIVED` | `complete` called before the file was uploaded |
 | 413 | `FILE_TOO_LARGE` | Declared or uploaded file larger than allowed / declared |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Not JPEG/PNG/WebP, `Content-Type` differs from the declared type, or the content is not a valid image |
-| 422 | `VALIDATION_ERROR` | Schema validation (missing/unknown fields, lengths, ranges, future `captured_at`, > 3 media) |
+| 422 | `VALIDATION_ERROR` | Schema validation (missing/unknown fields, lengths, ranges, `captured_at` in the future or over 30 days old, > 3 media) |
 | 422 | `INVALID_CATEGORY` | Unknown or inactive `category` (or a subcategory code given as `category`) |
 | 422 | `INVALID_SUBCATEGORY` | `subcategory` is not an active subtype of `category` |
 | 422 | `LOCATION_OUTSIDE_GHANA` | Point outside Ghana (bounding box lat 4.5..11.5, lng -3.5..1.5 for now) |
 | 422 | `INVALID_MEDIA` | A `media_ids` entry is unknown, someone else's, not uploaded yet, or already attached (`details[].field` = `body.media_ids.<index>`) |
 | 422 | `PHOTO_REQUIRED` | Only when `REPORTS_REQUIRE_PHOTO=true` and the category requires a photo |
 | 422 | `EMPTY_FILE` | `PUT .../content` with an empty body |
-| 422 | `INVALID_BBOX` | Malformed `bbox` |
+| 422 | `INVALID_BBOX` | Malformed `bbox`, or a side longer than 10 degrees |
 | 429 | `RATE_LIMITED` | `POST /reports` (default 20/hour per user) or `POST /uploads` (60/hour per user); wait `Retry-After` seconds |
 
 ## Not in Sprint 1

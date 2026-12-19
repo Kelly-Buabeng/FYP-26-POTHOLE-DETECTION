@@ -16,6 +16,9 @@ from rh.modules.reports.models import ReportPriority, ReportSource, ReportStatus
 
 #: Allowed clock skew for ``captured_at`` in the future.
 CAPTURED_AT_MAX_SKEW = timedelta(minutes=5)
+#: Oldest accepted ``captured_at``: a hazard photographed longer ago says little about the
+#: road today (and leaves room for reports queued offline for days).
+CAPTURED_AT_MAX_AGE = timedelta(days=30)
 MAX_MEDIA_PER_REPORT = 3
 
 # ----------------------------------------------------------------------------- categories
@@ -73,7 +76,10 @@ class ReportCreate(RequestModel):
     )
     captured_at: datetime | None = Field(
         default=None,
-        description="When the photo/observation was taken (ISO-8601; no timezone = UTC).",
+        description=(
+            "When the photo/observation was taken (ISO-8601; no timezone = UTC). "
+            "Not in the future, at most 30 days ago."
+        ),
     )
     media_ids: list[uuid.UUID] = Field(
         default_factory=list,
@@ -107,8 +113,11 @@ class ReportCreate(RequestModel):
             return None
         if value.tzinfo is None:
             value = value.replace(tzinfo=UTC)
-        if value > datetime.now(UTC) + CAPTURED_AT_MAX_SKEW:
+        now = datetime.now(UTC)
+        if value > now + CAPTURED_AT_MAX_SKEW:
             raise ValueError("captured_at cannot be in the future")
+        if value < now - CAPTURED_AT_MAX_AGE:
+            raise ValueError("captured_at cannot be more than 30 days ago")
         return value
 
     @field_validator("media_ids")

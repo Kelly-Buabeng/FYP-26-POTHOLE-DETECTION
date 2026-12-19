@@ -112,6 +112,11 @@ class Settings(BaseSettings):
     # Empty = derive from JWT_SECRET_KEY (development/test only; required in production).
     data_encryption_key: str = ""
     jwt_algorithm: JwtAlgorithm = "HS256"
+    # ``iss`` / ``aud`` claims, checked on every token. The audience defaults to
+    # ``roadwatch:<ENVIRONMENT>``, so a staging token is refused in production even if
+    # the two ever shared a JWT_SECRET_KEY.
+    jwt_issuer: str = Field(default="roadwatch-api", min_length=1, max_length=200)
+    jwt_audience: str = Field(default="", max_length=200)
     access_token_expire_minutes: int = Field(default=15, ge=1)
     refresh_token_expire_days: int = Field(default=7, ge=1)
 
@@ -202,6 +207,11 @@ class Settings(BaseSettings):
             if "*" in self.cors_origins:
                 raise ValueError("CORS_ORIGINS must list explicit origins in production (no '*').")
         return self
+
+    @property
+    def token_audience(self) -> str:
+        """The ``aud`` claim value (``JWT_AUDIENCE`` or ``roadwatch:<ENVIRONMENT>``)."""
+        return self.jwt_audience or f"roadwatch:{self.environment}"
 
     @property
     def is_production(self) -> bool:

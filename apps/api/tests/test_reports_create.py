@@ -239,6 +239,9 @@ async def test_invalid_category_or_subcategory(
         {"location": {"latitude": 95, "longitude": 0}},
         {"location": {"latitude": 5.6}},
         {"captured_at": (datetime.now(UTC) + timedelta(hours=1)).isoformat()},
+        # D-11: too old to describe the road today.
+        {"captured_at": (datetime.now(UTC) - timedelta(days=31)).isoformat()},
+        {"captured_at": "1970-01-01T00:00:00Z"},
         {"media_ids": [str(uuid.uuid4()) for _ in range(4)]},
         {"client_request_id": "x" * 65},
     ],
