@@ -217,15 +217,21 @@ async def serialize_reports(
                     AgencyRef(id=agency.id, code=agency.code, name=agency.name) if agency else None
                 ),
                 reporter_id=report.reporter_id if staff_view else None,
-                **observation_fields(report),
+                **observation_fields(report, staff_view=staff_view),
             )
         )
     return result
 
 
-def observation_fields(report: Report) -> dict[str, Any]:
-    """The optional observation / assessment columns, keyed by their snake_case name."""
-    return {name: getattr(report, name) for name in OBSERVATION_COLUMNS + ASSESSMENT_COLUMNS}
+def observation_fields(report: Report, *, staff_view: bool) -> dict[str, Any]:
+    """The optional observation / assessment columns, keyed by their snake_case name.
+
+    ``priority_reason`` is a staff decision reason: reporters get ``None``.
+    """
+    fields = {name: getattr(report, name) for name in OBSERVATION_COLUMNS + ASSESSMENT_COLUMNS}
+    if not staff_view:
+        fields["priority_reason"] = None
+    return fields
 
 
 async def _load_report(session: AsyncSession, report_id: uuid.UUID) -> Report:

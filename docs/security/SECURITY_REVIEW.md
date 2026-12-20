@@ -436,3 +436,26 @@ or D-11. Each entry says what was checked.
 * **Cursor.** Opaque base64url JSON, decoded strictly; a tampered cursor is
   `422 INVALID_CURSOR`, and it can only move within rows the caller may already see.
 * **Map bounding box.** The web list reuses the existing 10 degree limit (D-11).
+
+### WA-03 Staff actions (work package 3)
+
+* **Permissions.** Only the existing 4 roles: actions need `reports:update_status`;
+  routing, resuming a pause, priority overrides and assignment need `reports:assign`.
+  The report must also be in the caller's staff scope (agency membership, or
+  `reports:read_all`) and inside `X-Organization-Id`; otherwise 404.
+* **Assignment.** Non-administrators can only assign within an agency they are an
+  active member of (a cross-agency move is a transfer). Teams must belong to the
+  agency; officers must be active staff members of it.
+* **Independence.** Whoever recorded `Repair completed` cannot record `Resolution
+  verified`; staff cannot verify, reject or merge a report they submitted.
+* **Concurrency.** The report row is locked (`SELECT ... FOR UPDATE`) and the client's
+  `version` must match; a stale version changes nothing (409).
+* **Retry keys** are unique per actor (partial unique index) and bound to a SHA-256 of
+  action + report + body; a reused key with another body is 409.
+* **Audit.** Every applied action writes an `audit_logs` row (`report.<action>`, actor,
+  IP, user agent, reason, before/after) and a `report_events` row.
+* **Reporter privacy of staff reasons.** Staff reasons and actor ids are hidden from
+  reporters in the web history; `priority_reason` is now also hidden from reporters on
+  the mobile report (a field added in WA-01, not yet released).
+* **Unapproved transitions are closed.** The web lifecycle matrix is proposed only, so
+  reopen, merge reversal, transfer and expiry are refused until it is approved.

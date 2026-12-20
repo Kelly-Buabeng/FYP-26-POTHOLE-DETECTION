@@ -94,6 +94,32 @@ STAGE_LABELS: dict[ReportStage, str] = {
 }
 STAGE_BY_LABEL: dict[str, ReportStage] = {label: stage for stage, label in STAGE_LABELS.items()}
 
+#: What a reporter is told for each stage (web lifecycle doc, "Proposed citizen
+#: communication"). Staff reasons are never shown to reporters.
+CITIZEN_STAGE_TEXT: dict[ReportStage, str] = {
+    ReportStage.REPORTED: "Submission received",
+    ReportStage.UNDER_VERIFICATION: "Pending verification",
+    ReportStage.VERIFIED: "Verified issue",
+    ReportStage.ROUTED: "Sent to responsible authority",
+    ReportStage.ACKNOWLEDGED: "Acknowledged",
+    ReportStage.ASSESSMENT_SCHEDULED: "Assessment planned",
+    ReportStage.PRIORITIZED: "Action being prioritized",
+    ReportStage.ASSIGNED: "Responsible team assigned",
+    ReportStage.REPAIR_SCHEDULED: "Repair planned",
+    ReportStage.IN_PROGRESS: "Work underway",
+    ReportStage.REPAIR_COMPLETED: "Repair reported complete; verification pending",
+    ReportStage.RESOLUTION_VERIFIED: "Resolution verified",
+    ReportStage.CLOSED: "Closed",
+    ReportStage.REJECTED: "Report not accepted",
+    ReportStage.DUPLICATE: "Linked to an existing issue",
+    ReportStage.EXPIRED: "Temporary issue expired",
+    ReportStage.TRANSFERRED: "Responsibility transferred",
+    ReportStage.AWAITING_RESOURCES: "Action awaiting resources",
+    ReportStage.ON_HOLD: "Action on hold",
+    ReportStage.ESCALATED: "Issue escalated for further attention",
+    ReportStage.REOPENED: "Issue under renewed review",
+}
+
 #: Nearest legacy status for each stage. ``None`` = keep the current legacy status.
 LEGACY_STATUS_FOR_STAGE: dict[ReportStage, ReportStatus | None] = {
     ReportStage.REPORTED: ReportStatus.SUBMITTED,
