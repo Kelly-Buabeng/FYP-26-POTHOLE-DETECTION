@@ -286,3 +286,44 @@ Administrators:
 | `POST /web/staff-invitations` | `{email, role: "authority_officer" | "supervisor", agencyId, teamId?, fullName?}` -> `201 {id, email, role, agencyId, teamId, expiresAt, status: "pending"}`. Needs `users:manage`. `409 EMAIL_TAKEN`, `422 VALIDATION_ERROR`. |
 | `POST /web/staff-invitations/{id}/resend` | New code by email; returns the new invitation (new `id`). `409 INVITATION_CLOSED` if used or revoked. |
 | `POST /web/staff-invitations/{id}/revoke` | `status: "revoked"`; the code stops working. |
+
+## Preferences, follows, saved areas
+
+All are the caller's own data (other people's ids are 404).
+
+| Route | Body / answer |
+|---|---|
+| `GET /web/users/me/preferences` | `{location, private, topics, savedAreas: [{id, name}], following: [incidentId]}`. Defaults: `location` and `private` true, every topic on. |
+| `PATCH /web/users/me/preferences` | Any of `{location, private, topics}`. `topics` from: `Report status`, `Evidence request`, `Maintenance`, `Followed incident`, `Saved area`, `Announcement`. |
+| `PUT /web/users/me/follows/{incidentId}` | `204`, idempotent. `404 INCIDENT_NOT_FOUND`, `409 FOLLOW_LIMIT_REACHED` (200). |
+| `DELETE /web/users/me/follows/{incidentId}` | `204`. |
+| `POST /web/users/me/saved-areas` | `{name}` (as the web shows areas, e.g. `Osu`) -> `201 {id, name}`; the same name again returns the existing one. `409 SAVED_AREA_LIMIT_REACHED` (20). |
+| `DELETE /web/users/me/saved-areas/{id}` | `204`, `404 SAVED_AREA_NOT_FOUND`. |
+
+Device settings are **not** stored: `large`, `reduce`, `saveData` and `local` stay in the
+browser, and sending them is a 422. The display name stays on
+`PATCH /api/v1/users/me` (`full_name`). Data export and account deletion (`requests`)
+are not built yet.
+
+## Notifications
+
+| Route | Answer |
+|---|---|
+| `GET /web/notifications?cursor&limit&sort&unread` | Envelope of notifications, newest first by default. |
+| `POST /web/notifications/{id}/read` | The notification with `readAt` set. `404 NOTIFICATION_NOT_FOUND` for someone else's. |
+| `POST /web/notifications/read-all` | `{updated: n}`. |
+
+```json
+{"id": "...", "recipientId": "...", "messageKey": "report.stage.routed",
+ "topic": "Report status", "text": "RW-2026-000123 · Sent to responsible authority",
+ "entityType": "report", "entityId": "...", "href": "reports/<id>",
+ "createdAt": "...", "readAt": null}
+```
+
+Generated from staff actions: the reporter gets `Report status` on every stage change of
+their report and `Evidence request` when staff ask for more; followers get `Followed
+incident` when the incident's stage changes. Each person's `topics` are respected and
+the staff member who acted is never notified. Texts use the lifecycle doc's citizen
+wording or the staff message to the reporter, never the staff reason. Not generated yet:
+`Maintenance`, `Saved area` and `Announcement` (no source events exist), and nothing is
+pushed or emailed (in-app only).
