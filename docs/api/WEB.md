@@ -1,0 +1,156 @@
+# Web routes (`/api/v1/web`): integration note for the web team
+
+These routes exist so the web app (`apps/web`) can switch from its mocks to the real
+API without changing its zod models. They use **camelCase JSON** and the **cursor
+envelope** the web's `services/contracts.ts` expects. They call the same services as
+the mobile routes, so every rule (permissions, the 30-day observation window, the
+10-degree map box, Ghana bounds, rate limits, upload checks) is identical.
+
+Nothing here changes the snake_case routes the mobile app uses.
+
+## Common rules
+
+| Topic | Rule |
+|---|---|
+| Base | `https://<api>/api/v1/web/...` |
+| Auth | `Authorization: Bearer <access token>` from `POST /api/v1/auth/login` (or `/2fa/*` for staff). Token endpoints are shared with mobile and stay snake_case: see [AUTH.md](AUTH.md). |
+| Casing | Requests and responses are camelCase. Unknown or snake_case request keys are a 422. |
+| Organisation | Optional `X-Organization-Id: <agency uuid>`. Checked against your active memberships on every request; otherwise `403 ORGANIZATION_FORBIDDEN`. Citizens omit it (`personal` is treated as "none"). With it, staff only see and act on that agency's reports. |
+| Retries | `Idempotency-Key: <uuid>` header (or `clientRequestId` in the body). Same key + same body = the original result with `200`. Same key + different body = `409 IDEMPOTENCY_CONFLICT`. |
+| Correlation | Every response has `X-Correlation-ID` (same as `X-Request-ID`); lists also carry it as `meta.correlationId`. |
+| Errors | Always `{"error": {"code", "message", "details", "request_id"}}`. Read `error.code`, not just the status. `429` and `503 RATE_LIMITER_UNAVAILABLE` carry `Retry-After`. |
+| Ownership | Never send `ownerId` or `organizationId` in a body: it is a 422. The owner is always the token's user. |
+
+### Lists
+
+```
+GET /api/v1/web/reports/mine?limit=20&sort=updatedAt:desc&cursor=<page.nextCursor>
+```
+
+```json
+{
+  "data": [ ... ],
+  "page": {"nextCursor": "eyJ1Ijoi...", "total": 42},
+  "meta": {"correlationId": "6f1c...", "asOf": "2026-12-20T19:30:00Z",
+           "quality": "complete", "source": "service"}
+}
+```
+
+`limit` 1-100 (default 20); `sort` `updatedAt:desc` (default) or `updatedAt:asc`;
+`cursor` is opaque, pass `page.nextCursor` back unchanged (`null` = last page). A
+changed or malformed cursor, or a cursor used with the other sort, is
+`422 INVALID_CURSOR`.
+
+## Categories
+
+`GET /web/categories` (public) returns `RW01`..`RW22`:
+
+```json
+{"id": "RW01", "title": "Road surface defects", "group": "Group A — Structural infrastructure",
+ "requiresPhoto": false, "expiresAfterHours": null, "legacyCode": "pothole"}
+```
+
+Subtypes are free text (`subtypeLabel`), because the web's subtype ids are not
+approved. Mobile reports show on the web with the RW parent of their mobile code.
+
+## Stages
+
+`stage` is the web's label (exactly the values in `incidents/models.ts`), `stageCode`
+the machine code. Each stage maps to a mobile status:
+
+| stageCode | stage | mobile `status` |
+|---|---|---|
+| `reported` | Reported | submitted |
+| `under_verification` | Under verification | under_review |
+| `verified` | Verified | verified |
+| `routed` | Routed | verified |
+| `acknowledged` | Acknowledged | verified |
+| `assessment_scheduled` | Assessment scheduled | verified |
+| `prioritized` | Prioritized | verified |
+| `assigned` | Assigned | assigned |
+| `repair_scheduled` | Repair scheduled | assigned |
+| `in_progress` | In progress | in_progress |
+| `repair_completed` | Repair completed | in_progress |
+| `resolution_verified` | Resolution verified | resolved |
+| `closed` | Closed | closed |
+| `rejected` | Rejected | rejected |
+| `duplicate` | Duplicate | duplicate |
+| `expired` | Expired | expired |
+| `transferred` | Transferred | under_review |
+| `awaiting_resources` | Awaiting resources | (unchanged) |
+| `on_hold` | On hold | (unchanged) |
+| `escalated` | Escalated | (unchanged) |
+| `reopened` | Reopened | under_review |
+
+`state` (the web's report state) is derived: `reported` = `accepted`,
+`under_verification` = `under-review`, `rejected` = `rejected`, anything else =
+`approved`.
+
+## Reports
+
+| Method and path | Who | Notes |
+|---|---|---|
+| `POST /web/reports` | `reports:create` (citizens) | 201 created, 200 retry, 409 key reused with a different body |
+| `GET /web/reports/mine` | `reports:read_own` | Cursor list; filters `categoryId`, `stage` (code) |
+| `GET /web/reports` | staff (`reports:read_all` or `reports:read_agency`) | Cursor list; filters `categoryId`, `stage`, `bbox` (`minLng,minLat,maxLng,maxLat`, sides at most 10 degrees), `updatedFrom` |
+| `GET /web/reports/{id or reference}` | owner or staff | 404 if not visible (also outside your `X-Organization-Id`) |
+| `GET /web/reports/{id}/history` | owner or staff | Owners see citizen-safe events only; staff see all, with `actorId` |
+
+### `POST /web/reports`
+
+```json
+{
+  "categoryId": "RW01",
+  "subtypeLabel": "Potholes",
+  "description": "Pothole on Castle Road.",
+  "location": {"latitude": 5.558, "longitude": -0.184, "accuracyMetres": 30, "source": "device"},
+  "locationDescription": "Outer lane, near the castle gate",
+  "road": "Castle Road", "landmark": "", "region": "Greater Accra", "district": "",
+  "observedAt": "2026-12-20T08:40",
+  "recurrence": "Unknown", "traffic": "Slower traffic", "obstruction": "",
+  "matchDecision": "none", "matchIncidentId": null,
+  "evidenceIds": [],
+  "clientRequestId": "6f1c1f6e-8b1e-4c8a-9a59-2b3a1b0d2a11"
+}
+```
+
+| Field | Rule |
+|---|---|
+| `categoryId` | `RW01`..`RW22` (`422 INVALID_CATEGORY`) |
+| `location.latitude/longitude` | **Required**, inside Ghana (`422 LOCATION_OUTSIDE_GHANA`). A road or landmark alone is not accepted. Convert the form's string `lat`/`lng` to numbers. |
+| `location.source` | `gps`, `manual`, `derived`, `device` or `adjusted` (both web vocabularies) |
+| `description` | Up to 2000 characters. Required for `RW22` (`422 DESCRIPTION_REQUIRED`) |
+| `observedAt` | ISO-8601; no offset means UTC (Ghana time). Not in the future, **at most 30 days ago** (422) |
+| `recurrence` | `Unknown`, `First noticed`, `Recurring` |
+| `traffic` | `Unknown`, `None seen`, `Slower traffic`, `Blocked route` |
+| `road`, `landmark`, `obstruction` | Up to 200 characters; empty string = null |
+| `region`, `district` | As typed, up to 100 characters |
+| `matchDecision` | `different`, `uncertain`, `confirm`, `none`. `confirm` needs `matchIncidentId` (`422 MATCH_REQUIRED`) |
+| `evidenceIds` | Up to 3 media ids from `POST /api/v1/uploads`, uploaded by you and not yet attached (`422 INVALID_MEDIA`). Upload only when the user submits: unattached uploads are deleted after 24 hours. |
+
+### Report object
+
+```json
+{
+  "id": "6d2c...", "reference": "RW-2026-000123", "version": 1,
+  "reporterId": "your-user-id", "categoryId": "RW01", "categoryTitle": "Road surface defects",
+  "subtypeLabel": "Potholes", "description": "Pothole on Castle Road.",
+  "location": {"latitude": 5.558, "longitude": -0.184, "accuracyMetres": 30.0, "source": "device"},
+  "locationDescription": null, "road": "Castle Road", "landmark": null,
+  "region": "Greater Accra", "district": null, "recurrence": "Unknown",
+  "traffic": "Slower traffic", "obstruction": null, "matchDecision": "none",
+  "observedAt": "2026-12-20T08:40:00Z", "acceptedAt": "2026-12-20T10:41:02.1Z",
+  "updatedAt": "2026-12-20T10:41:02.1Z", "resolvedAt": null,
+  "state": "accepted", "stage": "Reported", "stageCode": "reported",
+  "severity": null, "priority": {"label": "Medium", "reason": null},
+  "incidentId": null, "evidenceIds": [], "assignedAgency": null, "source": "web"
+}
+```
+
+* `observedAt` falls back to `acceptedAt` when the reporter gave no time.
+* `description` can be `null` (the web form makes it optional, but the web's
+  `reportSchema` says `min(1)`: one of the two needs to change on the web side).
+* `location.source` can be `null`, `device` or `adjusted`; the web's
+  `geospatial/models.ts` only allows `gps | manual | derived`.
+* `severity` is `Minor`..`Critical` or `null`; `priority.label` is `Low`..`Critical`.
+* `reporterId` is your own id in your views and the reporter's id in staff views.

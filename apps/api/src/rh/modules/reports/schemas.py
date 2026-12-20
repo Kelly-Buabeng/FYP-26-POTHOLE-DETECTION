@@ -33,6 +33,22 @@ MAX_MEDIA_PER_REPORT = 3
 MAX_DESCRIPTION_LENGTH = 1000
 MAX_WEB_DESCRIPTION_LENGTH = 2000
 
+
+def check_captured_at(value: datetime | None, name: str) -> datetime | None:
+    """D-11 bound shared by every report route: not in the future (5 min skew), at most
+    30 days ago. A value without a timezone is UTC (Ghana is UTC+0)."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    now = datetime.now(UTC)
+    if value > now + CAPTURED_AT_MAX_SKEW:
+        raise ValueError(f"{name} cannot be in the future")
+    if value < now - CAPTURED_AT_MAX_AGE:
+        raise ValueError(f"{name} cannot be more than 30 days ago")
+    return value
+
+
 # ----------------------------------------------------------------------------- categories
 
 
@@ -145,16 +161,7 @@ class ReportCreate(RequestModel):
     @field_validator("captured_at")
     @classmethod
     def _captured_at_not_future(cls, value: datetime | None) -> datetime | None:
-        if value is None:
-            return None
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=UTC)
-        now = datetime.now(UTC)
-        if value > now + CAPTURED_AT_MAX_SKEW:
-            raise ValueError("captured_at cannot be in the future")
-        if value < now - CAPTURED_AT_MAX_AGE:
-            raise ValueError("captured_at cannot be more than 30 days ago")
-        return value
+        return check_captured_at(value, "captured_at")
 
     @field_validator("media_ids")
     @classmethod

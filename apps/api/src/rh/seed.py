@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, select, tuple_
+from sqlalchemy import delete, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,7 +36,8 @@ from rh.core.db import dispose_engine, get_sessionmaker
 from rh.core.logging import configure_logging
 from rh.core.security import hash_password
 from rh.modules.agencies.models import Agency, AgencyType, Team
-from rh.modules.reports.models import ReportCategory, ReportPriority
+from rh.modules.reports.models import CategoryScheme, ReportCategory, ReportPriority
+from rh.modules.reports.taxonomy import RW_PARENT_FOR_LEGACY, WEB_TAXONOMY
 from rh.modules.users.models import Permission, Role, User, role_permissions
 from rh.modules.users.rbac import (
     DEFAULT_ROLE_PERMISSIONS,
@@ -291,8 +292,48 @@ async def seed_categories(session: AsyncSession) -> dict[str, uuid.UUID]:
         for j, (suffix, name, priority) in enumerate(c.subtypes)
     ]
     ids |= await _upsert(session, ReportCategory, children, key="code", update=update_cols)
+    ids |= await _seed_web_taxonomy(session, ids, update_cols)
     await session.flush()
     return ids
+
+
+async def _seed_web_taxonomy(
+    session: AsyncSession, legacy_ids: dict[str, uuid.UUID], update_cols: list[str]
+) -> dict[str, uuid.UUID]:
+    """Upsert RW01..RW22 (``scheme='web'``) and link them with the legacy codes (F-05)."""
+    rows = [
+        {
+            "code": c.code,
+            "name": c.title,
+            "description": c.group,
+            "parent_id": None,
+            "requires_photo": False,
+            "default_priority": next(
+                s.default_priority for s in CATEGORY_SEED if s.code == c.legacy_code
+            ),
+            "expires_after_hours": c.expires_after_hours,
+            "dedup_radius_m": c.dedup_radius_m,
+            "sort_order": 1000 + (i + 1) * 10,
+            "is_active": True,
+            "scheme": CategoryScheme.WEB.value,
+            "legacy_id": legacy_ids[c.legacy_code],
+        }
+        for i, c in enumerate(WEB_TAXONOMY)
+    ]
+    web_ids = await _upsert(
+        session,
+        ReportCategory,
+        rows,
+        key="code",
+        update=[*update_cols, "scheme", "legacy_id"],
+    )
+    for legacy_code, rw_code in RW_PARENT_FOR_LEGACY.items():
+        await session.execute(
+            update(ReportCategory)
+            .where(ReportCategory.id == legacy_ids[legacy_code])
+            .values(web_parent_id=web_ids[rw_code])
+        )
+    return web_ids
 
 
 async def seed_demo_agency(session: AsyncSession) -> uuid.UUID:

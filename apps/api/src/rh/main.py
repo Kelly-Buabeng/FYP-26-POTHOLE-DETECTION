@@ -99,6 +99,13 @@ OPENAPI_TAGS = [
         "description": "Submit, track and list road hazard reports. See docs/api/REPORTS.md.",
     },
     {"name": "media", "description": "Photo uploads for reports (presigned upload URLs)."},
+    {
+        "name": "web",
+        "description": (
+            "Routes for the web client (`/web/...`): camelCase JSON and cursor paging "
+            "(`{data, page, meta}`). Same rules and services as the other routes."
+        ),
+    },
 ]
 
 
@@ -160,6 +167,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "X-Request-ID",
             "X-Client-Platform",
             "Idempotency-Key",
+            "X-Organization-Id",
         ],
         expose_headers=[REQUEST_ID_HEADER, CORRELATION_ID_HEADER, "Retry-After"],
         max_age=600,

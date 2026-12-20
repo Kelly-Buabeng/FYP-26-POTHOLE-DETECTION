@@ -44,6 +44,16 @@ it is turned on, categories with `requires_photo: true` need at least one `media
 | `duplicate` | Same hazard as another report; terminal |
 | `expired` | Transient hazard past its lifetime (e.g. obstruction 6 h); terminal |
 
+These 10 values are the only ones these routes ever return. The web client tracks 21
+finer *stages* (see [WEB.md](WEB.md#stages)); each stage maps to the nearest status
+here (for example `acknowledged` and `prioritized` show as `verified`, `repair_completed`
+as `in_progress`), and a database constraint stops a stage value from ever appearing in
+`status`.
+
+Categories: this route offers and accepts only the 7 codes above. Reports filed on the
+web use the web taxonomy `RW01`..`RW22`; here they show the nearest of the 7 codes
+(e.g. `RW10` street lighting shows as `infrastructure`).
+
 `priority`: `low` | `medium` | `high` | `critical` (from the subcategory, else category, default).
 
 `source`: `mobile` | `web` | `api` - from the `X-Client-Platform` request header

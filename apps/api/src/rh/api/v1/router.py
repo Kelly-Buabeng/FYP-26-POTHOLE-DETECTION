@@ -22,6 +22,7 @@ from rh.modules.reports.api import categories_router as report_categories_router
 from rh.modules.reports.api import router as reports_router
 from rh.modules.users.api import roles_router
 from rh.modules.users.api import router as users_router
+from rh.modules.web.api import router as web_router
 
 api_router = APIRouter(responses=COMMON_ERROR_RESPONSES)
 
@@ -32,3 +33,4 @@ api_router.include_router(roles_router)
 api_router.include_router(report_categories_router)
 api_router.include_router(reports_router)
 api_router.include_router(media_router)
+api_router.include_router(web_router)

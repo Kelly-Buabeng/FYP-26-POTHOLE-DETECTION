@@ -17,6 +17,9 @@ machine-readable spec: `/api/v1/openapi.json` (use it to generate the TypeScript
 * Paths use **plural kebab-case nouns**: `/api/v1/reports`, `/api/v1/report-categories`,
   `/api/v1/reports/{report_id}`.
 * JSON fields are **snake_case**: `{"category_id": "...", "created_at": "..."}`.
+  **Exception:** routes under `/api/v1/web/...` are for the web client and use
+  camelCase and a cursor envelope instead; see [WEB.md](WEB.md). They share the same
+  services and rules; nothing about the snake_case routes changed.
 * IDs are UUID strings. Timestamps are ISO-8601 in UTC with offset
   (`2026-12-10T10:08:18.464925Z`).
 
