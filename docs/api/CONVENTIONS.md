@@ -17,6 +17,9 @@ machine-readable spec: `/api/v1/openapi.json` (use it to generate the TypeScript
 * Paths use **plural kebab-case nouns**: `/api/v1/reports`, `/api/v1/report-categories`,
   `/api/v1/reports/{report_id}`.
 * JSON fields are **snake_case**: `{"category_id": "...", "created_at": "..."}`.
+  **Exception:** routes under `/api/v1/web/...` are for the web client and use
+  camelCase and a cursor envelope instead; see [WEB.md](WEB.md). They share the same
+  services and rules; nothing about the snake_case routes changed.
 * IDs are UUID strings. Timestamps are ISO-8601 in UTC with offset
   (`2026-12-10T10:08:18.464925Z`).
 
@@ -30,7 +33,11 @@ machine-readable spec: `/api/v1/openapi.json` (use it to generate the TypeScript
 * Authentication: `Authorization: Bearer <access_token>`. Access tokens live 15
   minutes; refresh tokens 7 days (exchange via the auth endpoints).
 * Optional `X-Request-ID` header (`[A-Za-z0-9._-]{1,128}`); the server echoes it, or
-  generates one, in the `X-Request-ID` response header.
+  generates one, in the `X-Request-ID` response header. The same value is also sent as
+  `X-Correlation-ID` (the name the web client reads). Both are exposed to browsers.
+* Optional `Idempotency-Key` header on routes that support retries (`POST /reports`,
+  `POST /web/reports`): an alias for the body's `client_request_id`. If both are sent
+  they must be equal, otherwise `422 IDEMPOTENCY_KEY_MISMATCH`.
 
 ## Responses
 
@@ -83,7 +90,7 @@ All errors share one shape:
 | 422 | `VALIDATION_ERROR` |
 | 429 | `RATE_LIMITED` |
 | 500 | `INTERNAL_ERROR` |
-| 503 | `SERVICE_UNAVAILABLE` |
+| 503 | `SERVICE_UNAVAILABLE`; `RATE_LIMITER_UNAVAILABLE` (Redis down, fail closed) comes with `Retry-After: 5` |
 
 ## Health
 

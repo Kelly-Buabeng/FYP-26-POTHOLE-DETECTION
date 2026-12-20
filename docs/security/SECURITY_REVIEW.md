@@ -392,3 +392,47 @@ D-09/D-11 added 7 (2 token tests, 5 validation cases): 347. D-07 added 10
 (`test_sec_breached.py`): 357.
 
 Type checking is part of `make lint` (`mypy src`, configured in `pyproject.toml`).
+
+## Web alignment changes (2026-12-20)
+
+Changes made to match the web frontend (audit in the project files,
+`web-backend-alignment-phase1-2026-12-20`). None of them relaxes D-02, D-04, D-07, D-09
+or D-11. Each entry says what was checked.
+
+### WA-01 Small additive changes (work package 1)
+
+* **Optional `full_name` on `POST /auth/register` (F-08).** Only the name became
+  optional. The password policy, breached-password check (D-07), `roles` rejection and
+  register rate limit are unchanged and covered by tests.
+* **Observation and assessment columns (F-16, F-31).** All nullable, with CHECK
+  constraints on the enumerated ones. `severity` and `priority_reason` are staff-only:
+  a reporter sending them gets 422 (`extra="forbid"`).
+* **`Idempotency-Key` header (F-18).** Max 64 chars, scoped per user exactly like
+  `client_request_id` (one user's key never returns another user's report). Header and
+  body disagreeing is a 422, not a silent choice. Added to the CORS allow-list.
+* **`X-Correlation-ID` (F-24).** Mirrors `X-Request-ID`; no new input is trusted.
+* **`Retry-After: 5` on `503 RATE_LIMITER_UNAVAILABLE` (F-35).** Still fails closed (D-02).
+
+### WA-02 Web contract layer (work package 2)
+
+* **Separate router, shared services.** `/api/v1/web/*` only changes the wire shape
+  (camelCase, cursor envelope). Report creation, the Ghana bounds check, media locking,
+  the photo rule, rate limits and the audit log run through the same service function as
+  the mobile route, so no check exists on one side only.
+* **Owner and organisation never come from the body (F-32).** Request models use
+  `extra="forbid"`, so `ownerId`, `organizationId`, `severity` or snake_case keys get 422.
+  The owner is the token's subject.
+* **`X-Organization-Id` (decision 6).** Checked on every request against the caller's
+  active memberships in an active agency; anything else is `403 ORGANIZATION_FORBIDDEN`.
+  The header can only narrow what the caller already sees, never widen it (admins too
+  need a membership to use it). Added to the CORS allow-list.
+* **Stages vs statuses (F-06).** New stages were added to the shared PG enum with
+  `ALTER TYPE ... ADD VALUE` in an autocommit block (avoids the earlier transaction bug).
+  CHECK constraints keep `reports.status` and the status-history columns on the 10
+  legacy values, so the mobile API cannot return a new value even by mistake.
+* **Idempotency conflict (decision 5).** Web routes store a SHA-256 fingerprint of the
+  canonical body; the same key with a different body is `409 IDEMPOTENCY_CONFLICT`.
+  Keys stay per user. Mobile behaviour is unchanged (200 with the original report).
+* **Cursor.** Opaque base64url JSON, decoded strictly; a tampered cursor is
+  `422 INVALID_CURSOR`, and it can only move within rows the caller may already see.
+* **Map bounding box.** The web list reuses the existing 10 degree limit (D-11).

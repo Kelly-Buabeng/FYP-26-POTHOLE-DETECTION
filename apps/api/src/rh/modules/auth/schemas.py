@@ -27,7 +27,13 @@ class RegisterRequest(RequestModel):
     password: Password = Field(
         description="10-128 characters, not only digits.", examples=["correct horse battery"]
     )
-    full_name: str = Field(min_length=1, max_length=200, examples=["Ama Mensah"])
+    full_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+        examples=["Ama Mensah"],
+        description="Optional (the web sign-up form asks only for email and password).",
+    )
     phone: str | None = Field(
         default=None,
         max_length=32,

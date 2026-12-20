@@ -54,6 +54,11 @@ if TYPE_CHECKING:  # pragma: no cover
 logger = logging.getLogger(__name__)
 
 
+#: ``Retry-After`` sent with 503 ``RATE_LIMITER_UNAVAILABLE`` (audit F-35): a short,
+#: fixed back-off, since the outage length is unknown.
+LIMITER_UNAVAILABLE_RETRY_AFTER_SECONDS = 5
+
+
 @dataclass(frozen=True)
 class Rate:
     """``limit`` events per ``window_seconds`` (sliding window)."""
@@ -201,6 +206,7 @@ class RedisRateLimiter:
             raise ServiceUnavailableError(
                 "Service temporarily unavailable. Try again shortly.",
                 code="RATE_LIMITER_UNAVAILABLE",
+                headers={"Retry-After": str(LIMITER_UNAVAILABLE_RETRY_AFTER_SECONDS)},
             ) from exc
         retry_ms = int(result)
         return None if retry_ms < 0 else retry_ms / 1000

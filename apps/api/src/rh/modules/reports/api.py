@@ -23,6 +23,7 @@ from fastapi import status as http_status
 from rh.core.config import Settings, get_settings
 from rh.core.db import SessionDep
 from rh.core.errors import ValidationAppError
+from rh.core.idempotency import IdempotencyKeyHeader, resolve_idempotency_key
 from rh.core.ratelimit import RateLimiterDep, enforce
 from rh.core.schemas import ErrorResponse, Page, Pagination
 from rh.modules.auth.dependencies import CurrentUser, require_permissions
@@ -71,7 +72,8 @@ async def list_categories(session: SessionDep) -> list[CategoryTreeOut]:
         **_AUTH_ERRORS,
         422: _err(
             "`VALIDATION_ERROR`, `INVALID_CATEGORY`, `INVALID_SUBCATEGORY`, "
-            "`LOCATION_OUTSIDE_GHANA`, `INVALID_MEDIA`, `PHOTO_REQUIRED`."
+            "`LOCATION_OUTSIDE_GHANA`, `INVALID_MEDIA`, `PHOTO_REQUIRED`, "
+            "`IDEMPOTENCY_KEY_MISMATCH`."
         ),
         429: _err("`RATE_LIMITED` (`RATE_LIMIT_REPORTS_USER`) - see `Retry-After`."),
     },
@@ -89,12 +91,17 @@ async def create_report(
         str | None,
         Header(description="`mobile` or `web`; anything else is recorded as `api`."),
     ] = None,
+    idempotency_key: IdempotencyKeyHeader = None,
 ) -> ReportOut:
     """Creates a report with status `submitted` and returns it (201).
 
-    Sending the same `client_request_id` again returns the original report with 200.
+    Sending the same `client_request_id` (or `Idempotency-Key` header) again returns the
+    original report with 200.
     Limited to `RATE_LIMIT_REPORTS_USER` submissions per user (PLAN.md §8).
     """
+    key = resolve_idempotency_key(idempotency_key, data.client_request_id)
+    if key != data.client_request_id:
+        data = data.model_copy(update={"client_request_id": key})
     await enforce(limiter, "reports:user", str(user.id), settings.rate_limit_reports_user)
     report, created = await service.create_report(
         session,
