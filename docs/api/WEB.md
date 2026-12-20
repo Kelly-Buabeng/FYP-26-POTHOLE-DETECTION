@@ -327,3 +327,13 @@ the staff member who acted is never notified. Texts use the lifecycle doc's citi
 wording or the staff message to the reporter, never the staff reason. Not generated yet:
 `Maintenance`, `Saved area` and `Announcement` (no source events exist), and nothing is
 pushed or emailed (in-app only).
+
+## Enquiries
+
+`POST /api/v1/web/enquiries` (no sign-in): `{email, topic, message}` with `topic` one of
+`General`, `Partnerships`, `Accessibility` and `message` up to 2000 characters, at most
+2 links. Always `202 {"status": "accepted"}` when valid. Stored for the team; nothing is
+emailed. Limits: `RATE_LIMIT_ENQUIRY_IP` (5 an hour) per IP and 3 an hour per address
+(`429 RATE_LIMITED` with `Retry-After`). Optional honeypot field `website`: render it
+hidden; if a bot fills it the answer is the same but nothing is stored.
+`422 VALIDATION_ERROR` or `TOO_MANY_LINKS`.

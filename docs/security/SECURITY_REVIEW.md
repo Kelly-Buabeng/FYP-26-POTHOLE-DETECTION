@@ -508,3 +508,12 @@ or D-11. Each entry says what was checked.
 * **No staff reasons in notifications.** Notification text is built from fixed citizen
   wording or the explicit message to the reporter; tests check a staff reason never
   appears. Followers learn only the incident's public stage, never reporter details.
+
+### WA-07 Public enquiry form (work package 7)
+
+* Unauthenticated, so it is limited per IP and per address, rejects unknown keys,
+  caps the message (2000 characters, 2 links), strips control characters, and has a
+  honeypot field that silently drops bot submissions.
+* Stored only: no email is sent, so the form cannot be used to relay mail. The client
+  IP is stored as an HMAC (purpose-specific key), not in clear.
+* Not built: a staff view of enquiries and a retention rule (suggest 12 months).
