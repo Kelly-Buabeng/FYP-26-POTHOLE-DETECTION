@@ -152,5 +152,76 @@ the machine code. Each stage maps to a mobile status:
   `reportSchema` says `min(1)`: one of the two needs to change on the web side).
 * `location.source` can be `null`, `device` or `adjusted`; the web's
   `geospatial/models.ts` only allows `gps | manual | derived`.
-* `severity` is `Minor`..`Critical` or `null`; `priority.label` is `Low`..`Critical`.
+* `severity` is `Minor`..`Critical` or `null`. `priority.label` is the web wording
+  (`Urgent`, `Next available`, `Planned`) once staff set it; reports prioritised before
+  that (mobile or category default) show `Low`..`Critical`. `priority.reason` is
+  `null` for reporters (it is a staff reason).
 * `reporterId` is your own id in your views and the reporter's id in staff views.
+
+## Staff actions
+
+`POST /api/v1/web/reports/{id}/actions/{action}`: one route per action, all returning
+the updated report object (`200`). Needs a staff token (two-step login done) and
+`reports:update_status`; some actions need `reports:assign` (supervisor and
+administrator). The report must be visible to you as staff (your agency, or every
+report for administrators) and inside `X-Organization-Id` when you send it.
+
+Every body carries the web's command fields:
+
+```json
+{"version": 3, "reason": "Checked the photo and the location.", "key": "6f1c..."}
+```
+
+| Field | Rule |
+|---|---|
+| `version` | The `version` you last read. If someone changed the report since: `409 VERSION_CONFLICT`, nothing changes, `details[0].message` says the current version. Refresh and compare. |
+| `reason` | Required, 1 to 1000 characters, not blank. Staff-only: stored in history and the audit log, never shown to the reporter. |
+| `key` | Optional retry key (or `Idempotency-Key` header; both must agree). Same key + same body returns the current report and changes nothing. Same key + other body: `409 IDEMPOTENCY_CONFLICT`. |
+
+| Action | Extra fields | Allowed from | Result | Permission |
+|---|---|---|---|---|
+| `stage` | `toStage` (label like `Repair scheduled` or code `repair_scheduled`) | see table below | target stage | see below |
+| `verify` | none | `Under verification` | `Verified` | update_status; not your own report |
+| `reject` | none | `Under verification` | `Rejected` | update_status; not your own report |
+| `reclassify` | `categoryId` (`RW01`..`RW22`), `subtypeLabel?` | `Reported`, `Under verification`, `Verified` | stage unchanged | update_status |
+| `merge` | `targetReportId` (id or reference) | `Reported`, `Under verification` | `Duplicate`; target must be another open report you can act on | update_status; not your own report |
+| `request-evidence` | `messageToReporter` (1 to 500) | `Reported`, `Under verification` | stage unchanged; message shown in the reporter's history | update_status |
+| `severity` | `severity`: `Minor`, `Low`, `Moderate`, `High`, `Critical` | any open stage after verification | stage unchanged | update_status |
+| `priority` | `priority`: `Urgent`, `Next available`, `Planned` | any open stage after verification | `Assessment scheduled` -> `Prioritized`; otherwise unchanged | update_status; changing an existing priority needs assign |
+| `assign` | `agencyId`, `teamId?`, `officerId?` | `Verified` .. `In progress`, pauses | `Prioritized` -> `Assigned`; otherwise a hand over | assign; only administrators can assign outside their own agency |
+
+`stage` rows (the web's lifecycle matrix is still "proposed", so only its forward rows
+are open; everything else is `409 TRANSITION_NOT_APPROVED`):
+
+| From | To | Permission |
+|---|---|---|
+| Reported | Under verification | update_status |
+| Verified | Routed | assign |
+| Routed | Acknowledged | update_status |
+| Acknowledged | Assessment scheduled | update_status |
+| Assigned | Repair scheduled | update_status |
+| Repair scheduled | In progress | update_status |
+| In progress | Repair completed | update_status |
+| Repair completed | Resolution verified | update_status, and not the person who recorded completion (`403 INDEPENDENT_REVIEW_REQUIRED`) |
+| Resolution verified | Closed | update_status |
+| Assigned, Repair scheduled, In progress | On hold, Awaiting resources | update_status |
+| any accepted open stage | Escalated | update_status |
+| On hold, Awaiting resources, Escalated | the stage it was entered from (only) | assign |
+
+Not open until the lifecycle is approved: `Closed -> Reopened`, merge reversal,
+`Transferred`, `Expired`.
+
+Mobile view: the report's legacy `status` follows the stage table above (a pause keeps
+the previous status; `Repair completed` stays `in_progress` until resolution is
+verified). A status history row is written only when the legacy status changes.
+
+Errors: `403 INSUFFICIENT_PERMISSIONS`, `ORGANIZATION_FORBIDDEN`,
+`SELF_REVIEW_FORBIDDEN`, `INDEPENDENT_REVIEW_REQUIRED`; `404 REPORT_NOT_FOUND`
+(including reports outside your scope); `409 VERSION_CONFLICT`,
+`TRANSITION_NOT_APPROVED`, `IDEMPOTENCY_CONFLICT`; `422 VALIDATION_ERROR`,
+`INVALID_STAGE`, `INVALID_CATEGORY`, `INVALID_ASSIGNMENT`, `MERGE_TARGET_INVALID`,
+`IDEMPOTENCY_KEY_MISMATCH`.
+
+History (`GET /web/reports/{id}/history`): staff see every event with `actorId` and
+`reason`; reporters see only citizen-safe events, with the lifecycle doc's citizen
+wording in `note` (for example `Verified issue`) and `reason`/`actorId` as `null`.

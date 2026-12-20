@@ -207,7 +207,7 @@ Request:
 
 The optional fields above were added for the web report form (Dec 2026). Older clients
 can ignore them: they are never required and are `null` when not sent. `severity` and
-`priority_reason` appear in responses but are set by staff only; sending them is a 422.
+`priority_reason` appear in responses but are set by staff only; sending them is a 422. `priority_reason` is `null` for the reporter (staff-only reason).
 
 Unknown fields are rejected (422 `VALIDATION_ERROR`).
 

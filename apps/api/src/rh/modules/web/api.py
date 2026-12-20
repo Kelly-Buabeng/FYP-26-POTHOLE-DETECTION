@@ -8,8 +8,10 @@ services. Full list and error codes: ``docs/api/WEB.md``.
 
 from __future__ import annotations
 
+import uuid
+from collections.abc import Callable
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi import status as http_status
@@ -26,9 +28,17 @@ from rh.modules.reports.geo import BoundingBox, parse_bbox
 from rh.modules.reports.lifecycle import ReportStage
 from rh.modules.users.models import User
 from rh.modules.users.rbac import PermissionCode
-from rh.modules.web import service
+from rh.modules.web import actions, service
 from rh.modules.web.deps import OrganizationScope
 from rh.modules.web.schemas import (
+    AssignCommand,
+    MergeCommand,
+    PriorityCommand,
+    ReclassifyCommand,
+    RequestEvidenceCommand,
+    SeverityCommand,
+    StaffCommand,
+    StageChange,
     WebCategoryOut,
     WebReportCreate,
     WebReportEventOut,
@@ -224,3 +234,271 @@ async def get_report_history(
     """Oldest first. Reporters see citizen-safe events only; staff see all of them."""
     report, staff_view = await service.visible_report(session, report_ref, user, organization)
     return await service.report_history(session, report, staff_view=staff_view)
+
+
+# ----------------------------------------------------------------------------- staff actions
+
+StaffUser = Annotated[User, Depends(require_permissions(PermissionCode.REPORTS_UPDATE_STATUS))]
+
+ACTION_ERRORS: dict[int | str, dict[str, object]] = {
+    **AUTH_ERRORS,
+    403: _err(
+        "`INSUFFICIENT_PERMISSIONS`, `ACCOUNT_DISABLED`, `ORGANIZATION_FORBIDDEN`, "
+        "`SELF_REVIEW_FORBIDDEN` or `INDEPENDENT_REVIEW_REQUIRED`."
+    ),
+    404: _err("`REPORT_NOT_FOUND` (also when the report is outside your scope)."),
+    409: _err(
+        "`VERSION_CONFLICT` (stale `version`; nothing changed), `TRANSITION_NOT_APPROVED` "
+        "or `IDEMPOTENCY_CONFLICT`."
+    ),
+    422: _err(
+        "`VALIDATION_ERROR`, `IDEMPOTENCY_KEY_MISMATCH`, `INVALID_STAGE`, `INVALID_CATEGORY`, "
+        "`INVALID_ASSIGNMENT` or `MERGE_TARGET_INVALID`."
+    ),
+}
+
+
+async def _act(
+    action: str,
+    report_ref: str,
+    cmd: StaffCommand,
+    *,
+    user: User,
+    session: SessionDep,
+    organization: uuid.UUID | None,
+    request: Request,
+    idempotency_key: str | None,
+) -> WebReportOut:
+    key = resolve_idempotency_key(idempotency_key, cmd.key)
+    out, _applied = await actions.run_action(
+        session,
+        action=action,
+        report_ref=report_ref,
+        user=user,
+        organization=organization,
+        cmd=cmd,
+        key=key,
+        request=request,
+    )
+    return out
+
+
+def _action_route(path: str, summary: str) -> Callable[[Any], Any]:
+    return router.post(
+        f"/reports/{{report_ref}}/actions/{path}",
+        response_model=WebReportOut,
+        summary=summary,
+        responses=ACTION_ERRORS,
+    )
+
+
+@_action_route("stage", "Change stage (web staff)")
+async def change_stage(
+    report_ref: str,
+    cmd: StageChange,
+    request: Request,
+    user: StaffUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    idempotency_key: IdempotencyKeyHeader = None,
+) -> WebReportOut:
+    """Moves the report along the approved rows of the web lifecycle (see WEB.md).
+    `Verified`, `Rejected`, `Duplicate`, `Prioritized` and `Assigned` have their own
+    actions. Resuming from a pause needs `reports:assign`."""
+    return await _act(
+        "stage",
+        report_ref,
+        cmd,
+        user=user,
+        session=session,
+        organization=organization,
+        request=request,
+        idempotency_key=idempotency_key,
+    )
+
+
+@_action_route("verify", "Verify a report (web staff)")
+async def verify(
+    report_ref: str,
+    cmd: StaffCommand,
+    request: Request,
+    user: StaffUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    idempotency_key: IdempotencyKeyHeader = None,
+) -> WebReportOut:
+    """`Under verification` -> `Verified`. Not on your own report."""
+    return await _act(
+        "verify",
+        report_ref,
+        cmd,
+        user=user,
+        session=session,
+        organization=organization,
+        request=request,
+        idempotency_key=idempotency_key,
+    )
+
+
+@_action_route("reject", "Reject a report (web staff)")
+async def reject(
+    report_ref: str,
+    cmd: StaffCommand,
+    request: Request,
+    user: StaffUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    idempotency_key: IdempotencyKeyHeader = None,
+) -> WebReportOut:
+    """`Under verification` -> `Rejected`. The reason stays staff-only."""
+    return await _act(
+        "reject",
+        report_ref,
+        cmd,
+        user=user,
+        session=session,
+        organization=organization,
+        request=request,
+        idempotency_key=idempotency_key,
+    )
+
+
+@_action_route("reclassify", "Reclassify a report (web staff)")
+async def reclassify(
+    report_ref: str,
+    cmd: ReclassifyCommand,
+    request: Request,
+    user: StaffUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    idempotency_key: IdempotencyKeyHeader = None,
+) -> WebReportOut:
+    """Change the RW category during intake or right after verification."""
+    return await _act(
+        "reclassify",
+        report_ref,
+        cmd,
+        user=user,
+        session=session,
+        organization=organization,
+        request=request,
+        idempotency_key=idempotency_key,
+    )
+
+
+@_action_route("merge", "Merge a duplicate report (web staff)")
+async def merge(
+    report_ref: str,
+    cmd: MergeCommand,
+    request: Request,
+    user: StaffUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    idempotency_key: IdempotencyKeyHeader = None,
+) -> WebReportOut:
+    """Marks this report `Duplicate` of another open report. Both keep their ids,
+    references and history. Merge reversal is not approved yet."""
+    return await _act(
+        "merge",
+        report_ref,
+        cmd,
+        user=user,
+        session=session,
+        organization=organization,
+        request=request,
+        idempotency_key=idempotency_key,
+    )
+
+
+@_action_route("request-evidence", "Request more information (web staff)")
+async def request_evidence(
+    report_ref: str,
+    cmd: RequestEvidenceCommand,
+    request: Request,
+    user: StaffUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    idempotency_key: IdempotencyKeyHeader = None,
+) -> WebReportOut:
+    """Adds `messageToReporter` to the reporter's history. No stage change."""
+    return await _act(
+        "request-evidence",
+        report_ref,
+        cmd,
+        user=user,
+        session=session,
+        organization=organization,
+        request=request,
+        idempotency_key=idempotency_key,
+    )
+
+
+@_action_route("severity", "Set severity (web staff)")
+async def set_severity(
+    report_ref: str,
+    cmd: SeverityCommand,
+    request: Request,
+    user: StaffUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    idempotency_key: IdempotencyKeyHeader = None,
+) -> WebReportOut:
+    """Severity is separate from priority. Verified, open reports only."""
+    return await _act(
+        "severity",
+        report_ref,
+        cmd,
+        user=user,
+        session=session,
+        organization=organization,
+        request=request,
+        idempotency_key=idempotency_key,
+    )
+
+
+@_action_route("priority", "Set priority (web staff)")
+async def set_priority(
+    report_ref: str,
+    cmd: PriorityCommand,
+    request: Request,
+    user: StaffUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    idempotency_key: IdempotencyKeyHeader = None,
+) -> WebReportOut:
+    """`Assessment scheduled` -> `Prioritized` when set there. Changing an existing
+    priority is an override and needs `reports:assign`."""
+    return await _act(
+        "priority",
+        report_ref,
+        cmd,
+        user=user,
+        session=session,
+        organization=organization,
+        request=request,
+        idempotency_key=idempotency_key,
+    )
+
+
+@_action_route("assign", "Assign or hand over (web staff)")
+async def assign(
+    report_ref: str,
+    cmd: AssignCommand,
+    request: Request,
+    user: StaffUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    idempotency_key: IdempotencyKeyHeader = None,
+) -> WebReportOut:
+    """Needs `reports:assign`. `Prioritized` -> `Assigned`; later stages keep their stage
+    (hand over). Only administrators can assign outside their own agency."""
+    return await _act(
+        "assign",
+        report_ref,
+        cmd,
+        user=user,
+        session=session,
+        organization=organization,
+        request=request,
+        idempotency_key=idempotency_key,
+    )

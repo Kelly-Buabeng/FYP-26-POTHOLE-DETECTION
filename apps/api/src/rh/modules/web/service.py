@@ -194,7 +194,10 @@ async def serialize_web_reports(
                 stage_code=r.stage.value,
                 severity=SEVERITY_LABELS.get(r.severity) if r.severity else None,  # type: ignore[arg-type]
                 priority=(
-                    PriorityOut(label=r.priority.value.title(), reason=r.priority_reason)
+                    PriorityOut(
+                        label=r.priority_label or r.priority.value.title(),
+                        reason=r.priority_reason if staff_view else None,
+                    )
                     if r.priority
                     else None
                 ),
@@ -403,6 +406,7 @@ def event_out(event: ReportEvent, *, staff_view: bool) -> WebReportEventOut:
         version=event.version,
         at=event.created_at,
         actor_id=event.actor_id if staff_view else None,
+        reason=(event.details or {}).get("reason") if staff_view else None,
     )
 
 

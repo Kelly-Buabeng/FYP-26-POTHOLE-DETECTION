@@ -175,3 +175,77 @@ class WebReportEventOut(CamelModel):
     version: int
     at: datetime
     actor_id: uuid.UUID | None = Field(description="Staff views only.")
+    reason: str | None = Field(default=None, description="Staff decision reason. Staff views only.")
+
+
+# ----------------------------------------------------------------------------- staff actions
+
+#: The web's priority wording (``authority/service.ts`` choices for ``priority``).
+PriorityLabel = Literal["Urgent", "Next available", "Planned"]
+
+
+class StaffCommand(CamelRequestModel):
+    """Fields every staff action carries (the web's ``Command``: version, reason, key)."""
+
+    version: int = Field(ge=1, description="The report `version` you last read.")
+    reason: str = Field(
+        min_length=1, max_length=1000, description="Decision reason. Staff-only, required."
+    )
+    key: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description="Retry key (or send `Idempotency-Key`). Same key + same body = same result.",
+    )
+
+    @field_validator("reason")
+    @classmethod
+    def _reason_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Enter a decision reason.")
+        return value
+
+
+class StageChange(StaffCommand):
+    to_stage: str = Field(
+        min_length=1, max_length=40, description="Target stage: code or web label."
+    )
+
+
+class AssignCommand(StaffCommand):
+    agency_id: uuid.UUID
+    team_id: uuid.UUID | None = None
+    officer_id: uuid.UUID | None = None
+
+
+class ReclassifyCommand(StaffCommand):
+    category_id: str = Field(min_length=4, max_length=4, description="`RW01`..`RW22`.")
+    subtype_label: str | None = Field(default=None, max_length=120)
+
+    @field_validator("category_id")
+    @classmethod
+    def _upper(cls, value: str) -> str:
+        return value.upper()
+
+
+class MergeCommand(StaffCommand):
+    target_report_id: str = Field(
+        min_length=1, max_length=64, description="The report this one duplicates (id or reference)."
+    )
+
+
+class RequestEvidenceCommand(StaffCommand):
+    message_to_reporter: str = Field(
+        min_length=1,
+        max_length=500,
+        description="Shown to the reporter in their report history. No personal data.",
+    )
+
+
+class SeverityCommand(StaffCommand):
+    severity: SeverityLabel
+
+
+class PriorityCommand(StaffCommand):
+    priority: PriorityLabel

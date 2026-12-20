@@ -41,6 +41,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
     literal_column,
+    text,
     true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -251,6 +252,7 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(in_check("status", LEGACY_STATUS_VALUES), name="status_legacy_values"),
         CheckConstraint(in_check("stage", STAGE_VALUES), name="stage_values"),
         CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("duplicate_of_id <> id", name="not_duplicate_of_self"),
     )
 
     reference: Mapped[str] = mapped_column(String(32), unique=True)
@@ -333,9 +335,16 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     #: SHA-256 of a web request, to answer 409 when a retry key is reused with a new body.
     request_fingerprint: Mapped[str | None] = mapped_column(String(64))
 
+    #: The report this one was merged into as a duplicate (audit F-07).
+    duplicate_of_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("reports.id", ondelete="SET NULL"), index=True
+    )
+
     # Staff assessment (audit F-31): severity is separate from priority.
     severity: Mapped[str | None] = mapped_column(String(16))
     priority_reason: Mapped[str | None] = mapped_column(String(500))
+    #: The web's priority wording; ``priority`` holds the nearest mobile value.
+    priority_label: Mapped[str | None] = mapped_column(String(32))
 
     reporter: Mapped[User | None] = relationship(foreign_keys=[reporter_id])
     assigned_officer: Mapped[User | None] = relationship(foreign_keys=[assigned_officer_id])
@@ -425,6 +434,14 @@ class ReportEvent(UUIDPrimaryKeyMixin, Base):
             "to_stage IS NULL OR " + in_check("to_stage", STAGE_VALUES), name="to_stage_values"
         ),
         Index("ix_report_events_report_id_created_at", "report_id", "created_at"),
+        # One staff command per retry key and actor (audit F-07).
+        Index(
+            "uq_report_events_actor_request_key",
+            "actor_id",
+            "request_key",
+            unique=True,
+            postgresql_where=text("request_key IS NOT NULL"),
+        ),
     )
 
     report_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"))
@@ -439,6 +456,9 @@ class ReportEvent(UUIDPrimaryKeyMixin, Base):
     public: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     version: Mapped[int] = mapped_column(Integer)
     details: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    #: The web's retry key for a staff command and a hash of its body.
+    request_key: Mapped[str | None] = mapped_column(String(64))
+    request_fingerprint: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
