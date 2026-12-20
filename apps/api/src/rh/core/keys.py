@@ -38,6 +38,7 @@ class KeyPurpose(StrEnum):
     TOTP_SECRET_ENCRYPTION = "roadwatch/totp-secret-encryption/v1"  # noqa: S105 - a label
     RECOVERY_CODE_HMAC = "roadwatch/mfa-recovery-code-hmac/v1"
     ACCOUNT_CODE_HMAC = "roadwatch/account-code-hmac/v1"
+    ENQUIRY_IP_HMAC = "roadwatch/enquiry-ip-hmac/v1"
 
 
 @lru_cache(maxsize=32)
