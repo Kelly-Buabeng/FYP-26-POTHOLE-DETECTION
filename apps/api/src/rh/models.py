@@ -13,6 +13,7 @@ configured in the running app. When you add
 from __future__ import annotations
 
 from rh.core.db import Base
+from rh.modules.accounts import models as accounts_models  # noqa: F401
 from rh.modules.agencies import models as agencies_models  # noqa: F401
 from rh.modules.audit import models as audit_models  # noqa: F401
 from rh.modules.auth import models as auth_models  # noqa: F401

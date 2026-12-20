@@ -263,3 +263,26 @@ verification; its `incidentId` is set straight away.
 
 Note on radii: `RW01` matches within 15 m (seeded `dedup_radius_m`). Phone GPS is often
 less accurate than that, so the web should still offer "Unsure" when nothing is found.
+
+## Accounts
+
+Sign-up, sign-in, refresh and sign-out use the shared `/api/v1/auth` routes (snake_case,
+see [AUTH.md](AUTH.md)). The web's entry steps map to:
+
+| Web step | Route |
+|---|---|
+| `register` | `POST /auth/register` `{email, password}` (no name needed), then `POST /auth/email-verification/request` |
+| `verify-email`, `resend` | `POST /auth/email-verification/confirm` `{email, code}` / `.../request` |
+| `recovery`, `institution-recovery` | `POST /auth/password/forgot` `{email}` |
+| `reset`, `institution-reset` | `POST /auth/password/reset` `{email, code, password}` |
+| `invitation` | `POST /auth/invitations/check` `{email, code}` (the web form must also collect the email) |
+| `activate` | `POST /auth/invitations/accept` `{email, code, password}` -> `mfa_stage: "enroll"` |
+| `mfa` / `verify` | `/auth/2fa/setup` + `/auth/2fa/enable` (first time, QR code) or `/auth/2fa/verify` |
+
+Administrators:
+
+| Route | Body / answer |
+|---|---|
+| `POST /web/staff-invitations` | `{email, role: "authority_officer" | "supervisor", agencyId, teamId?, fullName?}` -> `201 {id, email, role, agencyId, teamId, expiresAt, status: "pending"}`. Needs `users:manage`. `409 EMAIL_TAKEN`, `422 VALIDATION_ERROR`. |
+| `POST /web/staff-invitations/{id}/resend` | New code by email; returns the new invitation (new `id`). `409 INVITATION_CLOSED` if used or revoked. |
+| `POST /web/staff-invitations/{id}/revoke` | `status: "revoked"`; the code stops working. |

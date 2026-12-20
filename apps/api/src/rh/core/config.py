@@ -103,6 +103,14 @@ class Settings(BaseSettings):
     # Two-step login (staff): wrong codes per account, and all 2FA calls per client IP.
     rate_limit_mfa_user: str = "5/900"
     rate_limit_mfa_ip: str = "30/900"
+    # Account emails (verification, password reset, invitations): requests per client IP,
+    # requests per email address, code submissions per IP and wrong codes per address.
+    rate_limit_account_request_ip: str = "20/3600"
+    rate_limit_account_request_email: str = "5/3600"
+    rate_limit_account_confirm_ip: str = "30/900"
+    rate_limit_account_failures_email: str = "10/3600"
+    # Public enquiry form (web, no account): per client IP.
+    rate_limit_enquiry_ip: str = "5/3600"
 
     # --- auth / JWT --------------------------------------------------------
     jwt_secret_key: str = INSECURE_DEFAULT_JWT_SECRET
@@ -148,6 +156,13 @@ class Settings(BaseSettings):
     # Two-step login (TOTP) for staff: lifetime of the challenge token returned by a
     # correct staff password (time to open the authenticator app and type the code).
     mfa_challenge_ttl_seconds: int = Field(default=300, ge=60, le=1800)
+    # Account emails (rh.modules.accounts): "console" logs the message (development/test
+    # only - refused in production with 503 EMAIL_UNAVAILABLE). No real provider yet.
+    email_provider: Literal["console", "none"] = "console"
+    email_verification_ttl_seconds: int = Field(default=1800, ge=60, le=24 * 3600)
+    password_reset_ttl_seconds: int = Field(default=900, ge=60, le=3600)
+    staff_invitation_ttl_seconds: int = Field(default=72 * 3600, ge=3600, le=14 * 24 * 3600)
+    account_code_max_attempts: int = Field(default=5, ge=1, le=20)
 
     @field_validator("cors_origins", "trusted_hosts", mode="before")
     @classmethod
@@ -178,6 +193,11 @@ class Settings(BaseSettings):
         "rate_limit_uploads_user",
         "rate_limit_mfa_user",
         "rate_limit_mfa_ip",
+        "rate_limit_account_request_ip",
+        "rate_limit_account_request_email",
+        "rate_limit_account_confirm_ip",
+        "rate_limit_account_failures_email",
+        "rate_limit_enquiry_ip",
     )
     @classmethod
     def _check_rate(cls, value: str) -> str:

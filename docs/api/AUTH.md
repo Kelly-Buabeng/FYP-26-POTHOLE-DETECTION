@@ -331,6 +331,36 @@ or breached password.
 
 ---
 
+## Account emails: verification, password reset, staff invitations
+
+Added for the web app (audit F-09, F-10). Usable by the mobile app too: the bodies use
+`email`, `code`, `password` and `full_name` only. Email goes through a provider
+interface (`EMAIL_PROVIDER`); only `console` (logs the message, refused in production
+with `503 EMAIL_UNAVAILABLE`) exists until a real provider is chosen.
+
+Codes are 6 digits, single use, stored only as an HMAC, and expire
+(`EMAIL_VERIFICATION_TTL_SECONDS` 30 min, `PASSWORD_RESET_TTL_SECONDS` 15 min,
+`STAFF_INVITATION_TTL_SECONDS` 72 h). A code dies after `ACCOUNT_CODE_MAX_ATTEMPTS` (5)
+wrong tries; asking for a new code replaces the old one, and wrong codes are also
+counted per address across codes (`RATE_LIMIT_ACCOUNT_FAILURES_EMAIL`, then 429).
+Requests are limited per IP and per address; code submissions per IP.
+
+| Route | Body | Answer |
+|---|---|---|
+| `POST /auth/email-verification/request` | `{email}` | `202 {"status": "accepted"}` always. Sends a code only to an active, unverified account. |
+| `POST /auth/email-verification/confirm` | `{email, code}` | `200 {"status": "verified"}` (sets `is_verified`), or `400 INVALID_CODE`. |
+| `POST /auth/password/forgot` | `{email}` | `202 {"status": "accepted"}` always. Sends a code only to an active account (citizen or staff). |
+| `POST /auth/password/reset` | `{email, code, password}` | `200 {"status": "password_reset"}`. Same password rules as register (`422 VALIDATION_ERROR`, `422 PASSWORD_BREACHED`; a refused password leaves the code usable). Revokes every refresh token and access token of the account. Staff still need their two-step code at the next sign-in. |
+| `POST /auth/invitations/check` | `{email, code}` | `200 {"status": "valid"}` or `400 INVALID_CODE`. Does not use the code. |
+| `POST /auth/invitations/accept` | `{email, code, password, full_name?}` | Creates the staff account and membership, then answers like a staff login: `{"mfa_required": true, "mfa_token", "mfa_stage": "enroll", "expires_in"}`. No tokens until two-step login is set up. `409 EMAIL_TAKEN`, `422` as for reset. |
+
+Nothing in these answers says whether an address has an account. Registration itself
+is unchanged: it does not send a verification email; the client calls
+`/auth/email-verification/request` after sign-up.
+
+Administrators invite staff with `POST /api/v1/web/staff-invitations` (camelCase, see
+[WEB.md](WEB.md)).
+
 ## Error codes in this area
 
 | HTTP | code | Endpoint(s) |
@@ -353,9 +383,13 @@ or breached password.
 | 422 | `VALIDATION_ERROR`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED`, `PASSWORD_BREACHED` | bodies, password change, register, admin create |
 | 429 | `OTP_RATE_LIMITED` (with `Retry-After`), `OTP_ATTEMPTS_EXCEEDED` | OTP endpoints |
 | 429 | `RATE_LIMITED` (with `Retry-After`) | register, login, refresh, OTP and two-step login endpoints (limits: `RATE_LIMIT_*` settings) |
+| 400 | `INVALID_CODE` | account email confirmations (verification, reset, invitations) |
+| 404 | `INVITATION_NOT_FOUND` | `/web/staff-invitations/{id}/*` |
+| 409 | `INVITATION_CLOSED` | `/web/staff-invitations/{id}/*` |
 | 503 | `SMS_UNAVAILABLE` | `/auth/otp/request` |
+| 503 | `EMAIL_UNAVAILABLE` | account email routes when no email provider is available |
 | 503 | `RATE_LIMITER_UNAVAILABLE` | rate-limited endpoints, when the shared rate-limit store (Redis) is down. Retry later. |
 
 ## Not yet implemented
 
-* Email verification, password reset, and changing email or phone.
+* Changing email or phone. A real email provider (only the console provider exists).

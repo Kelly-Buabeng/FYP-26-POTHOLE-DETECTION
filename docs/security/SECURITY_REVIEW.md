@@ -476,3 +476,24 @@ or D-11. Each entry says what was checked.
   parameters with `LIKE` wildcards escaped.
 * **No ML.** Matching is distance and category only; the planned ML worker can add
   suggestions later without changing these routes.
+
+### WA-05 Email verification, password reset, staff invitations (work package 5)
+
+* **Codes.** 6 digits from `secrets`, stored as HMAC-SHA256 with a key derived for
+  this purpose only (`ACCOUNT_CODE_HMAC`), bound to address and purpose. Single use,
+  expiring, dead after 5 wrong tries, replaced by a new request. Wrong codes are also
+  counted per address across codes, so requesting new codes does not reset the
+  guessing budget (10 per hour by default).
+* **No account enumeration.** Request routes always answer `202 accepted`; every
+  failed confirmation is the same `400 INVALID_CODE`. An unavailable email provider is
+  refused before the address is looked up, so it answers the same for every address.
+* **Password reset** uses the same length policy and breached-password check (D-07) as
+  sign-up, then revokes every refresh token and bumps the access-token version. Staff
+  still need two-step login after a reset.
+* **Invitations** can only grant `authority_officer` or `supervisor`, need
+  `users:manage`, reject unknown keys (no `organizationId` from the body) and end in the
+  same two-step enrolment challenge as a staff login: no token is issued before 2FA is
+  set up (F-11 unchanged).
+* **Console provider** logs codes, so it is refused in production (503).
+* **Not done:** registration does not send a verification email by itself, and an
+  unverified email does not block sign-in (that would change existing behaviour).
