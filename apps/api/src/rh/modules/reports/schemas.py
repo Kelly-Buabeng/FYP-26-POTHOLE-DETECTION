@@ -12,11 +12,42 @@ from pydantic import Field, field_validator
 
 from rh.core.schemas import APIModel, RequestModel
 from rh.modules.media.schemas import MediaOut
-from rh.modules.reports.models import ReportPriority, ReportSource, ReportStatus
+from rh.modules.reports.models import (
+    LocationSource,
+    MatchDecision,
+    Recurrence,
+    ReportPriority,
+    ReportSeverity,
+    ReportSource,
+    ReportStatus,
+    TrafficImpact,
+)
 
 #: Allowed clock skew for ``captured_at`` in the future.
 CAPTURED_AT_MAX_SKEW = timedelta(minutes=5)
+#: Oldest accepted ``captured_at``: a hazard photographed longer ago says little about the
+#: road today (and leaves room for reports queued offline for days).
+CAPTURED_AT_MAX_AGE = timedelta(days=30)
 MAX_MEDIA_PER_REPORT = 3
+#: Description limit on the existing (mobile) route; the web route allows 2000 (F-17).
+MAX_DESCRIPTION_LENGTH = 1000
+MAX_WEB_DESCRIPTION_LENGTH = 2000
+
+
+def check_captured_at(value: datetime | None, name: str) -> datetime | None:
+    """D-11 bound shared by every report route: not in the future (5 min skew), at most
+    30 days ago. A value without a timezone is UTC (Ghana is UTC+0)."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    now = datetime.now(UTC)
+    if value > now + CAPTURED_AT_MAX_SKEW:
+        raise ValueError(f"{name} cannot be in the future")
+    if value < now - CAPTURED_AT_MAX_AGE:
+        raise ValueError(f"{name} cannot be more than 30 days ago")
+    return value
+
 
 # ----------------------------------------------------------------------------- categories
 
@@ -66,14 +97,17 @@ class ReportCreate(RequestModel):
             "is also accepted)."
         ),
     )
-    description: str | None = Field(default=None, max_length=1000)
+    description: str | None = Field(default=None, max_length=MAX_DESCRIPTION_LENGTH)
     location: LocationIn
     location_description: str | None = Field(
         default=None, max_length=255, description="Landmark / street, e.g. 'Near Night Market'."
     )
     captured_at: datetime | None = Field(
         default=None,
-        description="When the photo/observation was taken (ISO-8601; no timezone = UTC).",
+        description=(
+            "When the photo/observation was taken (ISO-8601; no timezone = UTC). "
+            "Not in the future, at most 30 days ago."
+        ),
     )
     media_ids: list[uuid.UUID] = Field(
         default_factory=list,
@@ -90,7 +124,31 @@ class ReportCreate(RequestModel):
         ),
     )
 
-    @field_validator("description", "location_description", "subcategory")
+    # Optional observation details (audit F-16). Additive: older clients omit them.
+    road: str | None = Field(default=None, max_length=200, description="Road name.")
+    landmark: str | None = Field(default=None, max_length=200, description="Nearby landmark.")
+    reported_region: str | None = Field(
+        default=None, max_length=100, description="Region as typed by the reporter."
+    )
+    reported_district: str | None = Field(
+        default=None, max_length=100, description="District as typed by the reporter."
+    )
+    recurrence: Recurrence | None = None
+    traffic_impact: TrafficImpact | None = None
+    obstruction: str | None = Field(default=None, max_length=200, description="What is obstructed.")
+    location_source: LocationSource | None = None
+    match_decision: MatchDecision | None = None
+
+    @field_validator(
+        "description",
+        "location_description",
+        "subcategory",
+        "road",
+        "landmark",
+        "reported_region",
+        "reported_district",
+        "obstruction",
+    )
     @classmethod
     def _empty_to_none(cls, value: str | None) -> str | None:
         return value or None
@@ -103,13 +161,7 @@ class ReportCreate(RequestModel):
     @field_validator("captured_at")
     @classmethod
     def _captured_at_not_future(cls, value: datetime | None) -> datetime | None:
-        if value is None:
-            return None
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=UTC)
-        if value > datetime.now(UTC) + CAPTURED_AT_MAX_SKEW:
-            raise ValueError("captured_at cannot be in the future")
-        return value
+        return check_captured_at(value, "captured_at")
 
     @field_validator("media_ids")
     @classmethod
@@ -160,6 +212,18 @@ class ReportOut(APIModel):
     reporter_id: uuid.UUID | None = Field(
         default=None, description="Only present (non-null) in staff views."
     )
+    # Additive optional fields (audit F-16, F-31); null when not provided.
+    road: str | None = None
+    landmark: str | None = None
+    reported_region: str | None = None
+    reported_district: str | None = None
+    recurrence: Recurrence | None = None
+    traffic_impact: TrafficImpact | None = None
+    obstruction: str | None = None
+    location_source: LocationSource | None = None
+    match_decision: MatchDecision | None = None
+    severity: ReportSeverity | None = Field(default=None, description="Set by staff.")
+    priority_reason: str | None = Field(default=None, description="Set by staff.")
 
 
 class StatusHistoryOut(APIModel):

@@ -4,11 +4,12 @@ Every function owns its transaction (commits) and writes audit rows in it. Faile
 attempts that must leave a trace (failed login, wrong OTP, token reuse) commit the
 audit row / attempt counter *before* raising.
 
-Not implemented yet (tracked in PLAN.md §9):
+Abuse limits: per-IP / per-account request limits are enforced by the routes
+(``rh.core.ratelimit``); the per-phone OTP limits below are stored in the database
+(``otp_codes``), so they hold across processes and restarts.
 
-* TODO(sprint-2): mandatory 2FA for staff - see :func:`_second_factor_required`.
-* TODO(sprint-2): per-IP / per-identifier rate limiting of login and OTP endpoints
-  (Redis); today only the per-phone OTP resend limit and attempt counter exist.
+Staff accounts complete the password login with two-step login (TOTP,
+``rh.modules.auth.mfa``); SMS sign-in is refused for them.
 """
 
 from __future__ import annotations
@@ -31,7 +32,9 @@ from rh.core.errors import (
 )
 from rh.core.security import TokenType, decode_token, verify_password
 from rh.modules.audit.service import record_audit
+from rh.modules.auth import mfa
 from rh.modules.auth import otp as otp_codes
+from rh.modules.auth.breached import ensure_not_breached
 from rh.modules.auth.models import OtpCode, OtpPurpose
 from rh.modules.auth.schemas import RegisterRequest
 from rh.modules.auth.sms import SmsSender, mask_phone
@@ -45,6 +48,7 @@ from rh.modules.auth.tokens import (
 from rh.modules.auth.validators import dummy_verify, normalize_email, normalize_phone
 from rh.modules.users import service as users_service
 from rh.modules.users.models import User
+from rh.modules.users.rbac import RoleCode
 
 logger = logging.getLogger(__name__)
 
@@ -58,22 +62,38 @@ class AuthResult:
     is_new_user: bool = False
 
 
+def identifier_key(identifier: str) -> str:
+    """Canonical form of a login identifier, used as the per-account rate-limit key."""
+    identifier = identifier.strip()
+    try:
+        return normalize_phone(identifier) if identifier.startswith("+") else identifier.lower()
+    except ValueError:
+        return identifier.lower()
+
+
+def mask_identifier(identifier: str) -> str:
+    """Mask a login identifier for audit rows (PII minimisation; users sometimes type a
+    password into the identifier field). ``kwame@example.com`` -> ``k***@example.com``,
+    ``+233241234567`` -> ``+233******567``, anything else -> ``***``."""
+    identifier = identifier.strip()
+    if identifier.startswith("+"):
+        try:
+            return mask_phone(normalize_phone(identifier))
+        except ValueError:
+            return "***"
+    try:
+        local, domain = normalize_email(identifier).split("@", 1)
+    except ValueError:
+        return "***"
+    return f"{local[0]}***@{domain[:_MAX_AUDIT_IDENTIFIER]}"
+
+
 def _invalid_credentials() -> UnauthorizedError:
     return UnauthorizedError("Invalid credentials.", code="INVALID_CREDENTIALS")
 
 
 def _account_disabled() -> ForbiddenError:
     return ForbiddenError("This account has been disabled.", code="ACCOUNT_DISABLED")
-
-
-def _second_factor_required(user: User) -> bool:
-    """Hook for staff 2FA (PLAN.md §9: mandatory for agency/admin accounts).
-
-    TODO(sprint-2): return True for users with a staff role once TOTP enrolment
-    exists; ``login`` should then return a short-lived "mfa_pending" challenge token
-    instead of a token pair, exchanged at ``POST /auth/2fa/verify``.
-    """
-    return False
 
 
 async def _complete_login(
@@ -107,8 +127,10 @@ async def register(
 ) -> AuthResult:
     """Self-registration with email + password; always the ``citizen`` role.
 
-    409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN``. The email/phone are not verified yet.
+    409 ``EMAIL_TAKEN`` / ``PHONE_TAKEN``; 422 ``PASSWORD_BREACHED``. The email/phone are
+    not verified yet.
     """
+    await ensure_not_breached(data.password, field="body.password")
     user = await users_service.create_citizen(
         session,
         email=data.email,
@@ -136,13 +158,16 @@ async def _find_by_identifier(session: AsyncSession, identifier: str) -> User | 
 
 async def login(
     session: AsyncSession, identifier: str, password: str, request: Request | None = None
-) -> AuthResult:
+) -> AuthResult | mfa.MfaChallenge:
     """Email/phone + password login.
 
     401 ``INVALID_CREDENTIALS`` for an unknown identifier, an account without a
     password (OTP-only) or a wrong password - indistinguishable, with a dummy hash
     verification so timing is similar. 403 ``ACCOUNT_DISABLED`` only after the
     password was verified (so disabled accounts cannot be probed without it).
+
+    Staff accounts get an :class:`~rh.modules.auth.mfa.MfaChallenge` instead of tokens
+    (two-step login, ``rh.modules.auth.mfa``).
     """
     identifier = identifier.strip()
     user = await _find_by_identifier(session, identifier)
@@ -162,7 +187,7 @@ async def login(
             action="auth.login_failed",
             entity_type="user",
             entity_id=user.id if user else None,
-            details={"identifier": identifier[:_MAX_AUDIT_IDENTIFIER], "reason": reason},
+            details={"identifier": mask_identifier(identifier), "reason": reason},
             request=request,
         )
         await session.commit()
@@ -171,8 +196,21 @@ async def login(
         raise _invalid_credentials()
 
     assert user is not None  # noqa: S101 - narrowed above
-    if _second_factor_required(user):  # pragma: no cover - TODO(sprint-2)
-        raise NotImplementedError("Staff 2FA is not implemented yet.")
+    if user.requires_mfa:
+        # Staff: the password is only the first step (PLAN.md §9). No tokens yet; the
+        # client completes the login at /auth/2fa/* with the challenge token.
+        challenge = mfa.issue_challenge(user)
+        await record_audit(
+            session,
+            action="auth.mfa_challenge",
+            entity_type="user",
+            entity_id=user.id,
+            actor_user_id=user.id,
+            details={"stage": challenge.stage.value},
+            request=request,
+        )
+        await session.commit()
+        return challenge
     tokens = await _complete_login(session, user, request, action="auth.login", method="password")
     return AuthResult(user=user, tokens=tokens)
 
@@ -223,7 +261,7 @@ async def refresh(
     if not user.is_active:
         raise _account_disabled()
 
-    tokens = await issue_token_pair(session, user, request)
+    tokens = await issue_token_pair(session, user, request, mfa=claims.get("mfa") is True)
     row.revoked_at = now
     row.replaced_by_id = tokens.refresh_token_id
     await session.commit()
@@ -259,12 +297,31 @@ async def request_otp(session: AsyncSession, phone: str, sender: SmsSender) -> i
     """Send a new 6-digit login code to ``phone``; returns its lifetime in seconds.
 
     429 ``OTP_RATE_LIMITED`` (with ``Retry-After``) when a code was sent to this phone
-    less than ``OTP_RESEND_SECONDS`` ago. Earlier unused codes are invalidated.
-    The response does not reveal whether the phone already has an account.
+    less than ``OTP_RESEND_SECONDS`` ago, or ``OTP_MAX_SENDS_PER_WINDOW`` codes were
+    sent in the last ``OTP_WINDOW_SECONDS`` (SMS cost abuse). Earlier unused codes are
+    invalidated. The response does not reveal whether the phone already has an account.
     """
     settings = get_settings()
     now = await _db_now(session)
     purpose = OtpPurpose.LOGIN
+    window_start = now - timedelta(seconds=settings.otp_window_seconds)
+
+    sent_in_window, oldest_in_window = (
+        await session.execute(
+            select(func.count(OtpCode.id), func.min(OtpCode.created_at)).where(
+                OtpCode.phone == phone,
+                OtpCode.purpose == purpose,
+                OtpCode.created_at > window_start,
+            )
+        )
+    ).one()
+    if sent_in_window >= settings.otp_max_sends_per_window and oldest_in_window is not None:
+        wait = (oldest_in_window - window_start).total_seconds()
+        raise TooManyRequestsError(
+            "Too many codes were requested for this number. Please try again later.",
+            code="OTP_RATE_LIMITED",
+            retry_after=max(int(wait) + 1, 1),
+        )
 
     last_sent = await session.scalar(
         select(func.max(OtpCode.created_at)).where(
@@ -316,14 +373,31 @@ async def verify_otp(
 ) -> AuthResult:
     """Check a login code; sign in, creating the citizen account if the phone is new.
 
+    Only citizen accounts may sign in this way (403 ``OTP_LOGIN_NOT_ALLOWED`` for staff).
+    A phone number that another account merely claimed at registration (unverified) is
+    released from that account; the verified owner gets their own account.
+
     400 ``OTP_EXPIRED`` (no valid code: expired, used or never requested),
     400 ``OTP_INVALID`` (wrong code; ``details`` has the attempts left),
-    429 ``OTP_ATTEMPTS_EXCEEDED`` (``OTP_MAX_ATTEMPTS`` wrong codes - request a new one),
+    429 ``OTP_ATTEMPTS_EXCEEDED`` (``OTP_MAX_ATTEMPTS`` wrong codes - request a new one -
+    or ``OTP_MAX_FAILED_PER_WINDOW`` wrong codes for this phone across all its codes in
+    the last ``OTP_WINDOW_SECONDS``, so requesting new codes does not reset the budget),
     403 ``ACCOUNT_DISABLED``.
     """
     settings = get_settings()
     now = await _db_now(session)
     purpose = OtpPurpose.LOGIN
+    window_start = now - timedelta(seconds=settings.otp_window_seconds)
+
+    failed_in_window = await session.scalar(
+        select(func.coalesce(func.sum(OtpCode.attempts), 0)).where(
+            OtpCode.phone == phone,
+            OtpCode.purpose == purpose,
+            OtpCode.created_at > window_start,
+        )
+    )
+    if int(failed_in_window or 0) >= settings.otp_max_failed_per_window:
+        raise _attempts_exceeded()
     otp = await session.scalar(
         select(OtpCode)
         .where(
@@ -344,7 +418,10 @@ async def verify_otp(
 
     if not otp_codes.verify_code(phone, purpose.value, code, otp.code_hash):
         otp.attempts += 1
-        remaining = settings.otp_max_attempts - otp.attempts
+        remaining = min(
+            settings.otp_max_attempts - otp.attempts,
+            settings.otp_max_failed_per_window - int(failed_in_window or 0) - 1,
+        )
         await session.commit()
         if remaining <= 0:
             raise _attempts_exceeded()
@@ -362,6 +439,20 @@ async def verify_otp(
 
     otp.consumed_at = now
     user = await users_service.get_user_by_phone(session, phone)
+    if user is not None and not user.role_codes <= {RoleCode.CITIZEN}:
+        # Staff sign in with email + password (+ 2FA later), never with an SMS code
+        # alone: SIM swaps and shared phones must not open a privileged account
+        # (RW-SEC-17). The code is used up either way.
+        await session.commit()
+        raise ForbiddenError(
+            "Staff accounts sign in with email and password.", code="OTP_LOGIN_NOT_ALLOWED"
+        )
+    if user is not None and user.phone_verified_at is None and user.email is not None:
+        # The number was only *claimed* at registration (never verified); whoever just
+        # received the SMS proves they own it, so the claim is released and the owner
+        # gets their own account instead of the claimant's (RW-SEC-16).
+        await users_service.release_unverified_phone(session, user, request)
+        user = None
     is_new = user is None
     if user is None:
         user = await users_service.create_citizen(session, phone=phone, phone_verified=True)

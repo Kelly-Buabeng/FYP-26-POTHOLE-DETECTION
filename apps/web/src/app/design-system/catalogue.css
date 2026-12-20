@@ -1,0 +1,52 @@
+.catalogue {
+  width: min(calc(100% - 2 * var(--gutter)), var(--content));
+  margin: var(--s8) auto;
+  gap: var(--s6);
+}
+.catalogue .swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  border: var(--divider);
+}
+.swatches span {
+  padding: var(--s4);
+  font-size: var(--compact);
+  font-weight: 550;
+}
+.catalogue .rw-tabs {
+  margin-bottom: var(--s6);
+}
+.catalogue .rw-grid {
+  gap: var(--s8);
+}
+.catalogue .rw-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.catalogue .rw-map .rw-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.catalogue figure {
+  container-type: inline-size;
+}
+.catalogue figure svg text {
+  font-size: clamp(7px, calc(13px - (100cqi - 360px) * 0.019), 14px);
+}
+@media (max-width: 46.25rem) {
+  .catalogue .rw-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .catalogue .swatches {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .swatches span {
+    padding: var(--s2);
+  }
+  .catalogue .rw-tabs {
+    gap: 0 var(--s3);
+  }
+}

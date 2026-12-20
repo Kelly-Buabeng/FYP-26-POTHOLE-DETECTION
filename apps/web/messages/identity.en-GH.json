@@ -1,0 +1,58 @@
+{
+  "sign-in": ["Citizen sign-in", "Continue with your citizen account.", "Sign in"],
+  "register": [
+    "Create a citizen account",
+    "Start with your email address. You’ll need to verify it before signing in.",
+    "Continue"
+  ],
+  "verify-email": [
+    "Verify your email",
+    "Use the verification code for your citizen account.",
+    "Verify email"
+  ],
+  "recovery": [
+    "Forgot your password?",
+    "Enter your email to start account recovery.",
+    "Request recovery"
+  ],
+  "reset": [
+    "Reset your password",
+    "Enter a recovery code and choose a new password.",
+    "Reset password"
+  ],
+  "institution": [
+    "Authority sign-in",
+    "Use the account assigned by your institution. A second check is required.",
+    "Continue"
+  ],
+  "invitation": [
+    "Accept an invitation",
+    "Check the invitation from your institution before activating your account.",
+    "Check invitation"
+  ],
+  "activate": [
+    "Activate your account",
+    "Check the institution below. If it is wrong, stop and contact your administrator.",
+    "Accept and activate"
+  ],
+  "verify": [
+    "Verify your identity",
+    "Confirm your institutional email. Access also requires a successful identity check.",
+    "Verify email and identity"
+  ],
+  "mfa": [
+    "Two-step verification",
+    "Complete the second check for this sign-in to enter your workspace.",
+    "Verify and continue"
+  ],
+  "institution-recovery": [
+    "Recover authority access",
+    "Enter your institutional email. Recovery still requires a new sign-in and a second check.",
+    "Request recovery"
+  ],
+  "institution-reset": [
+    "Reset your password",
+    "Use your institutional recovery code and choose a new password.",
+    "Reset password"
+  ]
+}

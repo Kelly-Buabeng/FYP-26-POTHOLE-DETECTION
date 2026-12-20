@@ -19,6 +19,7 @@ class HealthOut(APIModel):
 class ReadinessChecks(APIModel):
     database: Literal["ok"]
     postgis: str
+    rate_limiter: Literal["ok", "in-process"] = "in-process"
 
 
 class ReadinessOut(APIModel):

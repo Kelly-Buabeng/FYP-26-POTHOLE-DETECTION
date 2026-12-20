@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, select, tuple_
+from sqlalchemy import delete, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,8 +36,9 @@ from rh.core.db import dispose_engine, get_sessionmaker
 from rh.core.logging import configure_logging
 from rh.core.security import hash_password
 from rh.modules.agencies.models import Agency, AgencyType, Team
-from rh.modules.reports.models import ReportCategory, ReportPriority
-from rh.modules.users.models import Permission, Role, User, role_permissions, user_roles
+from rh.modules.reports.models import CategoryScheme, ReportCategory, ReportPriority
+from rh.modules.reports.taxonomy import RW_PARENT_FOR_LEGACY, WEB_TAXONOMY
+from rh.modules.users.models import Permission, Role, User, role_permissions
 from rh.modules.users.rbac import (
     DEFAULT_ROLE_PERMISSIONS,
     PERMISSION_DESCRIPTIONS,
@@ -291,8 +292,48 @@ async def seed_categories(session: AsyncSession) -> dict[str, uuid.UUID]:
         for j, (suffix, name, priority) in enumerate(c.subtypes)
     ]
     ids |= await _upsert(session, ReportCategory, children, key="code", update=update_cols)
+    ids |= await _seed_web_taxonomy(session, ids, update_cols)
     await session.flush()
     return ids
+
+
+async def _seed_web_taxonomy(
+    session: AsyncSession, legacy_ids: dict[str, uuid.UUID], update_cols: list[str]
+) -> dict[str, uuid.UUID]:
+    """Upsert RW01..RW22 (``scheme='web'``) and link them with the legacy codes (F-05)."""
+    rows = [
+        {
+            "code": c.code,
+            "name": c.title,
+            "description": c.group,
+            "parent_id": None,
+            "requires_photo": False,
+            "default_priority": next(
+                s.default_priority for s in CATEGORY_SEED if s.code == c.legacy_code
+            ),
+            "expires_after_hours": c.expires_after_hours,
+            "dedup_radius_m": c.dedup_radius_m,
+            "sort_order": 1000 + (i + 1) * 10,
+            "is_active": True,
+            "scheme": CategoryScheme.WEB.value,
+            "legacy_id": legacy_ids[c.legacy_code],
+        }
+        for i, c in enumerate(WEB_TAXONOMY)
+    ]
+    web_ids = await _upsert(
+        session,
+        ReportCategory,
+        rows,
+        key="code",
+        update=[*update_cols, "scheme", "legacy_id"],
+    )
+    for legacy_code, rw_code in RW_PARENT_FOR_LEGACY.items():
+        await session.execute(
+            update(ReportCategory)
+            .where(ReportCategory.id == legacy_ids[legacy_code])
+            .values(web_parent_id=web_ids[rw_code])
+        )
+    return web_ids
 
 
 async def seed_demo_agency(session: AsyncSession) -> uuid.UUID:
@@ -324,12 +365,24 @@ async def seed_reference_data(session: AsyncSession) -> None:
 
 
 async def seed_admin_user(session: AsyncSession, email: str, password: str) -> User:
-    """Create the administrator account (or grant the role to an existing one)."""
+    """Create the administrator account; a no-op when it already exists as an administrator.
+
+    Refuses (``RuntimeError``) when the email belongs to an existing account that is
+    *not* an administrator: anyone can self-register an email address before the seed
+    runs, and granting that account the role would hand administration to whoever chose
+    its password (RW-SEC-18). Promote existing accounts through ``PUT /users/{id}/roles``.
+    """
     email = email.strip().lower()
     admin_role = await session.scalar(select(Role).where(Role.code == RoleCode.ADMINISTRATOR))
     if admin_role is None:
         raise RuntimeError("Run seed_rbac() before seed_admin_user().")
     user = await session.scalar(select(User).where(User.email == email))
+    if user is not None and admin_role not in user.roles:
+        raise RuntimeError(
+            f"An account with email {email!r} already exists and is not an administrator; "
+            "refusing to promote it (it may have been registered by someone else). Choose "
+            "another SEED_ADMIN_EMAIL, or have an administrator grant the role via the API."
+        )
     if user is None:
         now = datetime.now(UTC)
         user = User(
@@ -342,12 +395,6 @@ async def seed_admin_user(session: AsyncSession, email: str, password: str) -> U
             roles=[admin_role],
         )
         session.add(user)
-    elif admin_role not in user.roles:
-        await session.execute(
-            insert(user_roles)
-            .values(user_id=user.id, role_id=admin_role.id)
-            .on_conflict_do_nothing()
-        )
     await session.flush()
     return user
 

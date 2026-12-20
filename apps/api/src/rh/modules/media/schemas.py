@@ -26,13 +26,23 @@ class UploadCreate(RequestModel):
 
 
 class UploadTargetOut(APIModel):
-    url: str = Field(description="Upload the raw file bytes to this URL.")
-    method: str = Field(description="HTTP method to use (`PUT`).")
+    """How to upload the file.
+
+    * `method: "POST"` (S3 storage): send a `multipart/form-data` request to `url` with
+      every entry of `fields` as a form field, then the file as the **last** field,
+      named `file`. The store refuses files larger than the declared `size_bytes`.
+    * `method: "PUT"` (development storage, or S3 stores without POST): send the raw
+      bytes as the body with `headers`.
+    """
+
+    url: str = Field(description="Upload to this URL.")
+    method: str = Field(description="`POST` (form upload) or `PUT` (raw body).")
     headers: dict[str, str] = Field(
         description="Headers to send with the upload exactly as given (e.g. `Content-Type`)."
     )
     fields: dict[str, str] | None = Field(
-        default=None, description="Form fields for form-based uploads; `null` for `PUT`."
+        default=None,
+        description="Form fields for `POST` uploads (send them before the file); `null` for `PUT`.",
     )
     expires_at: datetime = Field(description="The URL stops working after this time.")
 

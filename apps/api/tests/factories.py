@@ -82,9 +82,16 @@ async def create_user(
     return user
 
 
-def access_token_for(user: User) -> str:
-    """A valid access token for ``user`` (``sub`` = user id, ``roles`` claim)."""
-    return create_access_token(user.id, {"roles": sorted(user.role_codes)})
+def access_token_for(user: User, *, mfa: bool | None = None) -> str:
+    """A valid access token for ``user`` (``sub`` = user id, ``roles`` claim).
+
+    Like a real sign-in, staff tokens carry ``mfa: true`` (two-step login completed)
+    unless ``mfa=False``; citizen tokens do not unless ``mfa=True``.
+    """
+    claims: dict[str, object] = {"roles": sorted(user.role_codes)}
+    if mfa if mfa is not None else user.requires_mfa:
+        claims["mfa"] = True
+    return create_access_token(user.id, claims)
 
 
 def auth_headers(user: User) -> dict[str, str]:

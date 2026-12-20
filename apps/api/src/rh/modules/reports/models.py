@@ -23,7 +23,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from geoalchemy2 import Geography, WKTElement
 from sqlalchemy import (
@@ -43,9 +43,16 @@ from sqlalchemy import (
     literal_column,
     true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from rh.core.db import Base, TimestampMixin, UUIDPrimaryKeyMixin, pg_enum
+from rh.modules.reports.lifecycle import (
+    ReportStage,
+    ReportStatus,
+    StatusLabelType,
+    in_check,
+)
 from rh.modules.users.models import User
 
 if TYPE_CHECKING:
@@ -54,19 +61,6 @@ if TYPE_CHECKING:
 #: Source of the numeric part of report references. ``nextval`` it in the service:
 #: ``await session.scalar(report_reference_seq.next_value())``.
 report_reference_seq = Sequence("report_reference_seq", start=1, metadata=Base.metadata)
-
-
-class ReportStatus(StrEnum):
-    SUBMITTED = "submitted"
-    UNDER_REVIEW = "under_review"
-    VERIFIED = "verified"
-    ASSIGNED = "assigned"
-    IN_PROGRESS = "in_progress"
-    RESOLVED = "resolved"
-    CLOSED = "closed"
-    REJECTED = "rejected"
-    DUPLICATE = "duplicate"
-    EXPIRED = "expired"
 
 
 #: Statuses after which a report is no longer worked on.
@@ -93,8 +87,70 @@ class ReportSource(StrEnum):
     API = "api"
 
 
+class CategoryScheme(StrEnum):
+    LEGACY = "legacy"
+    WEB = "web"
+
+
+class ReportSeverity(StrEnum):
+    """Physical severity of the defect (web incident lifecycle doc), separate from priority."""
+
+    MINOR = "minor"
+    LOW = "low"
+    MODERATE = "moderate"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class LocationSource(StrEnum):
+    """How the coordinates were obtained. The web uses two vocabularies
+    (``gps/manual/derived`` in its models, ``manual/device/adjusted`` in its form), so
+    the API accepts the union of both (audit F-16)."""
+
+    GPS = "gps"
+    MANUAL = "manual"
+    DERIVED = "derived"
+    DEVICE = "device"
+    ADJUSTED = "adjusted"
+
+
+class MatchDecision(StrEnum):
+    """The reporter's answer to "is this the same as a nearby issue?"."""
+
+    DIFFERENT = "different"
+    UNCERTAIN = "uncertain"
+    CONFIRM = "confirm"
+    NONE = "none"
+
+
+class Recurrence(StrEnum):
+    """Labels exactly as the web form sends them."""
+
+    UNKNOWN = "Unknown"
+    FIRST_NOTICED = "First noticed"
+    RECURRING = "Recurring"
+
+
+class TrafficImpact(StrEnum):
+    """Labels exactly as the web form sends them."""
+
+    UNKNOWN = "Unknown"
+    NONE_SEEN = "None seen"
+    SLOWER = "Slower traffic"
+    BLOCKED = "Blocked route"
+
+
+def _in_check(column: str, enum_cls: type[StrEnum]) -> str:
+    values = ", ".join("'" + member.value + "'" for member in enum_cls)
+    return f"{column} IS NULL OR {column} IN ({values})"
+
+
 # Shared type objects: one PG enum type backs several columns.
-report_status_enum = pg_enum(ReportStatus, "report_status")
+#: ``report_status`` holds the legacy statuses and the web stages (see ``lifecycle``).
+report_status_enum = StatusLabelType(ReportStatus)
+report_stage_enum = StatusLabelType(ReportStage)
+LEGACY_STATUS_VALUES = tuple(s.value for s in ReportStatus)
+STAGE_VALUES = tuple(s.value for s in ReportStage)
 report_priority_enum = pg_enum(ReportPriority, "report_priority")
 report_source_enum = pg_enum(ReportSource, "report_source")
 
@@ -118,6 +174,7 @@ class ReportCategory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "expires_after_hours IS NULL OR expires_after_hours > 0", name="expires_positive"
         ),
         CheckConstraint("dedup_radius_m IS NULL OR dedup_radius_m > 0", name="dedup_positive"),
+        CheckConstraint("scheme IN ('legacy', 'web')", name="scheme_values"),
     )
 
     code: Mapped[str] = mapped_column(String(64), unique=True)
@@ -136,12 +193,28 @@ class ReportCategory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     dedup_radius_m: Mapped[int | None] = mapped_column(Integer)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    #: ``legacy`` = the 7 mobile codes (``pothole``...) and their subtypes; ``web`` = the
+    #: web taxonomy ``RW01``..``RW22`` (audit F-05). Mobile routes only see ``legacy``.
+    scheme: Mapped[str] = mapped_column(
+        String(16), default=CategoryScheme.LEGACY.value, server_default=CategoryScheme.LEGACY.value
+    )
+    #: Legacy top-level category -> its RW parent (for web views of mobile reports).
+    web_parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("report_categories.id", ondelete="SET NULL")
+    )
+    #: RW category -> nearest legacy top-level category (what mobile views show).
+    legacy_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("report_categories.id", ondelete="SET NULL")
+    )
 
     parent: Mapped[ReportCategory | None] = relationship(
-        back_populates="children", remote_side="ReportCategory.id"
+        back_populates="children", remote_side="ReportCategory.id", foreign_keys=[parent_id]
     )
     children: Mapped[list[ReportCategory]] = relationship(
-        back_populates="parent", order_by="ReportCategory.sort_order"
+        back_populates="parent", order_by="ReportCategory.sort_order", foreign_keys=[parent_id]
+    )
+    web_parent: Mapped[ReportCategory | None] = relationship(
+        remote_side="ReportCategory.id", foreign_keys=[web_parent_id]
     )
 
     def __repr__(self) -> str:
@@ -167,6 +240,17 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="accuracy_non_negative",
         ),
         Index("ix_reports_submitted_at", literal_column("submitted_at").desc()),
+        CheckConstraint(_in_check("severity", ReportSeverity), name="severity_values"),
+        CheckConstraint(
+            _in_check("location_source", LocationSource), name="location_source_values"
+        ),
+        CheckConstraint(_in_check("match_decision", MatchDecision), name="match_decision_values"),
+        CheckConstraint(_in_check("recurrence", Recurrence), name="recurrence_values"),
+        CheckConstraint(_in_check("traffic_impact", TrafficImpact), name="traffic_impact_values"),
+        # Mobile routes only ever see legacy statuses; web stages live in ``stage``.
+        CheckConstraint(in_check("status", LEGACY_STATUS_VALUES), name="status_legacy_values"),
+        CheckConstraint(in_check("stage", STAGE_VALUES), name="stage_values"),
+        CheckConstraint("version >= 1", name="version_positive"),
     )
 
     reference: Mapped[str] = mapped_column(String(32), unique=True)
@@ -220,11 +304,48 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     #: Client-generated idempotency key; unique per reporter so retries don't duplicate.
     client_request_id: Mapped[str | None] = mapped_column(String(64))
 
+    # Observation details from the web report form (audit F-16). All optional.
+    road: Mapped[str | None] = mapped_column(String(200))
+    landmark: Mapped[str | None] = mapped_column(String(200))
+    #: Region / district as typed by the reporter (``region``/``district`` are derived).
+    reported_region: Mapped[str | None] = mapped_column(String(100))
+    reported_district: Mapped[str | None] = mapped_column(String(100))
+    recurrence: Mapped[str | None] = mapped_column(String(32))
+    traffic_impact: Mapped[str | None] = mapped_column(String(32))
+    obstruction: Mapped[str | None] = mapped_column(String(200))
+    location_source: Mapped[str | None] = mapped_column(String(16))
+    match_decision: Mapped[str | None] = mapped_column(String(16))
+    #: Web lifecycle stage (audit F-06); ``status`` follows it via ``lifecycle``.
+    stage: Mapped[ReportStage] = mapped_column(
+        report_stage_enum,
+        default=ReportStage.REPORTED,
+        server_default=ReportStage.REPORTED.value,
+        index=True,
+    )
+    #: Optimistic-concurrency version, bumped by every staff action (audit F-07).
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    #: RW category chosen on the web (audit F-05); ``category_id`` holds its legacy match.
+    web_category_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("report_categories.id", ondelete="RESTRICT"), index=True
+    )
+    #: Free-text subtype label from the web form (web subtype IDs are not approved).
+    subtype_label: Mapped[str | None] = mapped_column(String(120))
+    #: SHA-256 of a web request, to answer 409 when a retry key is reused with a new body.
+    request_fingerprint: Mapped[str | None] = mapped_column(String(64))
+
+    # Staff assessment (audit F-31): severity is separate from priority.
+    severity: Mapped[str | None] = mapped_column(String(16))
+    priority_reason: Mapped[str | None] = mapped_column(String(500))
+
     reporter: Mapped[User | None] = relationship(foreign_keys=[reporter_id])
     assigned_officer: Mapped[User | None] = relationship(foreign_keys=[assigned_officer_id])
     category: Mapped[ReportCategory] = relationship(
         primaryjoin="ReportCategory.id == Report.category_id",
         foreign_keys=[category_id],
+    )
+    web_category: Mapped[ReportCategory | None] = relationship(
+        primaryjoin="ReportCategory.id == Report.web_category_id",
+        foreign_keys=[web_category_id],
     )
     subcategory: Mapped[ReportCategory | None] = relationship(
         primaryjoin="ReportCategory.id == Report.subcategory_id",
@@ -258,9 +379,22 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 class ReportStatusHistory(UUIDPrimaryKeyMixin, Base):
-    """Append-only log of a report's status transitions."""
+    """Append-only log of a report's (legacy) status transitions.
+
+    A row is only added when the legacy ``status`` actually changes; web stage changes
+    and other staff actions are recorded in :class:`ReportEvent`.
+    """
 
     __tablename__ = "report_status_history"
+    __table_args__ = (
+        CheckConstraint(
+            in_check("to_status", LEGACY_STATUS_VALUES), name="to_status_legacy_values"
+        ),
+        CheckConstraint(
+            "from_status IS NULL OR " + in_check("from_status", LEGACY_STATUS_VALUES),
+            name="from_status_legacy_values",
+        ),
+    )
 
     report_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("reports.id", ondelete="CASCADE"), index=True
@@ -275,6 +409,37 @@ class ReportStatusHistory(UUIDPrimaryKeyMixin, Base):
 
     report: Mapped[Report] = relationship(back_populates="status_history")
     changed_by: Mapped[User | None] = relationship()
+
+
+class ReportEvent(UUIDPrimaryKeyMixin, Base):
+    """Append-only log of web-visible changes to a report: creation, stage changes and
+    staff actions (audit F-06, F-07). ``details`` never holds personal data."""
+
+    __tablename__ = "report_events"
+    __table_args__ = (
+        CheckConstraint(
+            "from_stage IS NULL OR " + in_check("from_stage", STAGE_VALUES),
+            name="from_stage_values",
+        ),
+        CheckConstraint(
+            "to_stage IS NULL OR " + in_check("to_stage", STAGE_VALUES), name="to_stage_values"
+        ),
+        Index("ix_report_events_report_id_created_at", "report_id", "created_at"),
+    )
+
+    report_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"))
+    action: Mapped[str] = mapped_column(String(50))
+    from_stage: Mapped[ReportStage | None] = mapped_column(report_stage_enum)
+    to_stage: Mapped[ReportStage | None] = mapped_column(report_stage_enum)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    note: Mapped[str | None] = mapped_column(Text)
+    #: Visible to the reporter (citizen-safe wording only) or staff-only.
+    public: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    version: Mapped[int] = mapped_column(Integer)
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 def point(latitude: float | Decimal, longitude: float | Decimal) -> WKTElement:

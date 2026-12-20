@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rh.core.security import verify_password
 from rh.modules.agencies.models import Agency, AgencyType, Team
 from rh.modules.reports.models import ReportCategory, ReportPriority
+from rh.modules.reports.taxonomy import WEB_TAXONOMY
 from rh.modules.users.models import Permission, Role, User, role_permissions
 from rh.modules.users.rbac import PermissionCode, RoleCode
 from rh.seed import CATEGORY_SEED, seed_admin_user, seed_reference_data
@@ -35,7 +36,9 @@ async def test_seed_is_idempotent(db_session: AsyncSession) -> None:
     second = await _counts(db_session)
 
     assert first == second
-    expected_categories = len(CATEGORY_SEED) + sum(len(c.subtypes) for c in CATEGORY_SEED)
+    expected_categories = (
+        len(CATEGORY_SEED) + sum(len(c.subtypes) for c in CATEGORY_SEED) + len(WEB_TAXONOMY)
+    )
     assert first["roles"] == 4
     assert first["permissions"] == len(PermissionCode)
     assert first["categories"] == expected_categories

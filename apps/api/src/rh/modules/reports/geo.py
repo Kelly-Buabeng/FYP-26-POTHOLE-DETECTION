@@ -34,6 +34,11 @@ def is_within_ghana(latitude: float, longitude: float) -> bool:
     return GHANA_BBOX.contains(latitude, longitude)
 
 
+#: Largest accepted bbox side in degrees - comfortably all of Ghana (about 3.9 x 6.6),
+#: so a map query can never ask for a continent.
+MAX_BBOX_SPAN_DEGREES = 10.0
+
+
 def parse_bbox(value: str) -> BoundingBox:
     """Parse ``min_lng,min_lat,max_lng,max_lat`` (the GeoJSON/OGC order).
 
@@ -52,4 +57,6 @@ def parse_bbox(value: str) -> BoundingBox:
         raise ValueError("bbox latitudes must be between -90 and 90")
     if min_lng >= max_lng or min_lat >= max_lat:
         raise ValueError("bbox minimums must be smaller than maximums")
+    if max_lng - min_lng > MAX_BBOX_SPAN_DEGREES or max_lat - min_lat > MAX_BBOX_SPAN_DEGREES:
+        raise ValueError(f"bbox sides may be at most {MAX_BBOX_SPAN_DEGREES:g} degrees")
     return BoundingBox(min_lat=min_lat, max_lat=max_lat, min_lng=min_lng, max_lng=max_lng)

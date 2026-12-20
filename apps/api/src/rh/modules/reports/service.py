@@ -18,9 +18,12 @@ the agencies module has no service yet; move these two queries there when it doe
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
+from enum import StrEnum
+from typing import Any
 
 from fastapi import Request
 from geoalchemy2 import Geography
@@ -30,17 +33,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
 from rh.core.config import Settings
-from rh.core.errors import ForbiddenError, NotFoundError, ValidationAppError
+from rh.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from rh.modules.agencies.models import Agency, AgencyMembership
 from rh.modules.audit.service import record_audit
 from rh.modules.media import service as media_service
 from rh.modules.media.storage import StorageBackend
 from rh.modules.reports.geo import BoundingBox, is_within_ghana
 from rh.modules.reports.models import (
+    CategoryScheme,
     Report,
     ReportCategory,
+    ReportEvent,
     ReportPriority,
     ReportSource,
+    ReportStage,
     ReportStatus,
     ReportStatusHistory,
 )
@@ -58,6 +64,21 @@ from rh.modules.reports.schemas import (
 from rh.modules.users.models import User
 from rh.modules.users.rbac import PermissionCode
 
+#: Optional observation columns a reporter may send (audit F-16).
+OBSERVATION_COLUMNS: tuple[str, ...] = (
+    "road",
+    "landmark",
+    "reported_region",
+    "reported_district",
+    "recurrence",
+    "traffic_impact",
+    "obstruction",
+    "location_source",
+    "match_decision",
+)
+#: Staff assessment columns (audit F-31); never taken from a reporter's request.
+ASSESSMENT_COLUMNS: tuple[str, ...] = ("severity", "priority_reason")
+
 _REPORT_LOAD_OPTIONS = (
     selectinload(Report.category),
     selectinload(Report.subcategory),
@@ -65,7 +86,7 @@ _REPORT_LOAD_OPTIONS = (
 )
 
 
-def _not_found() -> NotFoundError:
+def report_not_found() -> NotFoundError:
     return NotFoundError("Report not found.", code="REPORT_NOT_FOUND")
 
 
@@ -78,7 +99,11 @@ async def list_category_tree(session: AsyncSession) -> list[CategoryTreeOut]:
         (
             await session.execute(
                 select(ReportCategory)
-                .where(ReportCategory.is_active.is_(True))
+                .where(
+                    ReportCategory.is_active.is_(True),
+                    # The web taxonomy (RW01..RW22) is only offered on the web routes.
+                    ReportCategory.scheme == CategoryScheme.LEGACY.value,
+                )
                 .order_by(ReportCategory.sort_order, ReportCategory.name)
             )
         )
@@ -101,6 +126,7 @@ async def _resolve_categories(
             ReportCategory.code == data.category,
             ReportCategory.parent_id.is_(None),
             ReportCategory.is_active.is_(True),
+            ReportCategory.scheme == CategoryScheme.LEGACY.value,
         )
     )
     if category is None:
@@ -191,9 +217,15 @@ async def serialize_reports(
                     AgencyRef(id=agency.id, code=agency.code, name=agency.name) if agency else None
                 ),
                 reporter_id=report.reporter_id if staff_view else None,
+                **observation_fields(report),
             )
         )
     return result
+
+
+def observation_fields(report: Report) -> dict[str, Any]:
+    """The optional observation / assessment columns, keyed by their snake_case name."""
+    return {name: getattr(report, name) for name in OBSERVATION_COLUMNS + ASSESSMENT_COLUMNS}
 
 
 async def _load_report(session: AsyncSession, report_id: uuid.UUID) -> Report:
@@ -204,7 +236,7 @@ async def _load_report(session: AsyncSession, report_id: uuid.UUID) -> Report:
         .execution_options(populate_existing=True)
     )
     if report is None:  # pragma: no cover - callers pass existing ids
-        raise _not_found()
+        raise report_not_found()
     return report
 
 
@@ -232,40 +264,80 @@ async def _find_by_client_request_id(
     )
 
 
-async def create_report(
+@dataclass
+class NewReport:
+    """Everything needed to insert a report, whichever route it came from."""
+
+    category: ReportCategory
+    subcategory: ReportCategory | None
+    description: str | None
+    latitude: float
+    longitude: float
+    accuracy_m: float | None
+    location_description: str | None
+    captured_at: datetime | None
+    media_ids: Sequence[uuid.UUID]
+    client_request_id: str | None
+    observation: dict[str, str | None] = field(default_factory=dict)
+    web_category: ReportCategory | None = None
+    subtype_label: str | None = None
+    #: The category whose ``requires_photo`` applies (default: subcategory or category).
+    photo_category: ReportCategory | None = None
+    #: Set by the web route: a retry with the same key and a different body is a 409.
+    fingerprint: str | None = None
+
+
+class IdempotencyConflictError(ConflictError):
+    code = "IDEMPOTENCY_CONFLICT"
+    message = "This retry key was already used for a different report."
+
+
+CategoryResolver = Callable[[], Awaitable[NewReport]]
+
+
+async def create_report_record(
     session: AsyncSession,
     *,
     user: User,
-    data: ReportCreate,
+    client_request_id: str | None,
+    build: CategoryResolver,
     source: ReportSource,
-    storage: StorageBackend,
     settings: Settings,
     request: Request | None = None,
-) -> tuple[ReportOut, bool]:
-    """Create a report; returns ``(report, created)``. Commits.
+    fingerprint: str | None = None,
+) -> tuple[Report, bool]:
+    """Insert a report (shared by the mobile and web routes); returns ``(report, created)``.
 
-    ``created`` is False when ``client_request_id`` matched an earlier report of the
-    same user (idempotent retry); that report is returned unchanged.
+    ``build`` resolves categories and inputs; it runs only when no earlier report with
+    ``client_request_id`` exists, so an idempotent retry returns the original report
+    exactly as before. With ``fingerprint`` (web routes), a retry whose body differs
+    from the original raises 409 ``IDEMPOTENCY_CONFLICT``. Commits.
     """
     user_id = user.id  # survive a rollback (expired attributes cannot lazy-load in async)
 
     async def _existing() -> Report | None:
-        if data.client_request_id is None:
+        if client_request_id is None:
             return None
-        return await _find_by_client_request_id(session, user_id, data.client_request_id)
-
-    async def _owner_view(report: Report) -> ReportOut:
-        (out,) = await serialize_reports(
-            session, [report], staff_view=False, storage=storage, settings=settings
-        )
-        return out
+        found = await _find_by_client_request_id(session, user_id, client_request_id)
+        if (
+            found is not None
+            and fingerprint is not None
+            and found.request_fingerprint != fingerprint
+        ):
+            raise IdempotencyConflictError(
+                details=[
+                    {"field": "header.Idempotency-Key", "message": "Same key, different body."}
+                ]
+            )
+        return found
 
     if (existing := await _existing()) is not None:
-        return await _owner_view(existing), False
+        return existing, False
 
-    category, subcategory = await _resolve_categories(session, data)
+    new = await build()
+    category, subcategory = new.category, new.subcategory
 
-    if not is_within_ghana(data.location.latitude, data.location.longitude):
+    if not is_within_ghana(new.latitude, new.longitude):
         raise ValidationAppError(
             "The location must be inside Ghana.",
             code="LOCATION_OUTSIDE_GHANA",
@@ -273,14 +345,15 @@ async def create_report(
         )
 
     try:
-        media = await media_service.lock_attachable_media(session, data.media_ids, user_id)
+        media = await media_service.lock_attachable_media(session, new.media_ids, user_id)
     except ValidationAppError:
         # A concurrent retry with the same key may have attached these media already.
         if (existing := await _existing()) is not None:
-            return await _owner_view(existing), False
+            return existing, False
         raise
 
-    photo_category = subcategory or category
+    priority_category = subcategory or category
+    photo_category = new.photo_category or priority_category
     if settings.reports_require_photo and photo_category.requires_photo and not media:
         raise ValidationAppError(
             f"A photo is required for '{photo_category.name}' reports.",
@@ -296,21 +369,27 @@ async def create_report(
         reporter_id=user_id,
         category_id=category.id,
         subcategory_id=subcategory.id if subcategory else None,
-        description=data.description,
+        description=new.description,
         location_accuracy_m=(
-            Decimal(str(data.location.accuracy_m)).quantize(Decimal("0.01"))
-            if data.location.accuracy_m is not None
+            Decimal(str(new.accuracy_m)).quantize(Decimal("0.01"))
+            if new.accuracy_m is not None
             else None
         ),
-        location_description=data.location_description,
+        location_description=new.location_description,
         status=ReportStatus.SUBMITTED,
-        priority=ReportPriority(photo_category.default_priority),
+        stage=ReportStage.REPORTED,
+        version=1,
+        priority=ReportPriority(priority_category.default_priority),
         submitted_at=submitted_at,
-        captured_at=data.captured_at,
+        captured_at=new.captured_at,
         source=source,
-        client_request_id=data.client_request_id,
+        client_request_id=client_request_id,
+        web_category_id=new.web_category.id if new.web_category else None,
+        subtype_label=new.subtype_label,
+        request_fingerprint=fingerprint,
+        **{name: value for name, value in new.observation.items() if value is not None},
     )
-    report.set_location(data.location.latitude, data.location.longitude)
+    report.set_location(new.latitude, new.longitude)
     session.add(report)
     session.add(
         ReportStatusHistory(
@@ -318,6 +397,17 @@ async def create_report(
             from_status=None,
             to_status=ReportStatus.SUBMITTED,
             changed_by_id=user_id,
+        )
+    )
+    session.add(
+        ReportEvent(
+            report_id=report.id,
+            action="created",
+            from_stage=None,
+            to_stage=ReportStage.REPORTED,
+            actor_id=user_id,
+            public=True,
+            version=1,
         )
     )
     media_service.attach_media(media, report.id)
@@ -331,6 +421,7 @@ async def create_report(
             "reference": report.reference,
             "category": category.code,
             "subcategory": subcategory.code if subcategory else None,
+            "web_category": new.web_category.code if new.web_category else None,
             "media_count": len(media),
             "source": source.value,
         },
@@ -343,16 +434,67 @@ async def create_report(
         await session.rollback()
         # Lost the race against a concurrent request with the same client_request_id.
         if (existing := await _existing()) is not None:
-            return await _owner_view(existing), False
+            return existing, False
         raise
 
-    return await _owner_view(await _load_report(session, report.id)), True
+    return await _load_report(session, report.id), True
+
+
+async def create_report(
+    session: AsyncSession,
+    *,
+    user: User,
+    data: ReportCreate,
+    source: ReportSource,
+    storage: StorageBackend,
+    settings: Settings,
+    request: Request | None = None,
+) -> tuple[ReportOut, bool]:
+    """Create a report from the mobile/API route; returns ``(report, created)``. Commits.
+
+    ``created`` is False when ``client_request_id`` matched an earlier report of the
+    same user (idempotent retry); that report is returned unchanged.
+    """
+
+    async def _build() -> NewReport:
+        category, subcategory = await _resolve_categories(session, data)
+        return NewReport(
+            category=category,
+            subcategory=subcategory,
+            description=data.description,
+            latitude=data.location.latitude,
+            longitude=data.location.longitude,
+            accuracy_m=data.location.accuracy_m,
+            location_description=data.location_description,
+            captured_at=data.captured_at,
+            media_ids=data.media_ids,
+            client_request_id=data.client_request_id,
+            observation={
+                name: (value.value if isinstance(value, StrEnum) else value)
+                for name in OBSERVATION_COLUMNS
+                if (value := getattr(data, name)) is not None
+            },
+        )
+
+    report, created = await create_report_record(
+        session,
+        user=user,
+        client_request_id=data.client_request_id,
+        build=_build,
+        source=source,
+        settings=settings,
+        request=request,
+    )
+    (out,) = await serialize_reports(
+        session, [report], staff_view=False, storage=storage, settings=settings
+    )
+    return out, created
 
 
 # ----------------------------------------------------------------------------- reading
 
 
-async def _active_agency_ids(session: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
+async def active_agency_ids(session: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
     rows = await session.execute(
         select(AgencyMembership.agency_id)
         .join(Agency, Agency.id == AgencyMembership.agency_id)
@@ -365,17 +507,17 @@ async def _active_agency_ids(session: AsyncSession, user_id: uuid.UUID) -> set[u
     return set(rows.scalars().all())
 
 
-def _is_staff(user: User) -> bool:
+def is_staff(user: User) -> bool:
     return user.has_permissions(PermissionCode.REPORTS_READ_ALL) or user.has_permissions(
         PermissionCode.REPORTS_READ_AGENCY
     )
 
 
-async def _staff_can_see(session: AsyncSession, user: User, report: Report) -> bool:
+async def staff_can_see(session: AsyncSession, user: User, report: Report) -> bool:
     if user.has_permissions(PermissionCode.REPORTS_READ_ALL):
         return True
     if user.has_permissions(PermissionCode.REPORTS_READ_AGENCY) and report.assigned_agency_id:
-        return report.assigned_agency_id in await _active_agency_ids(session, user.id)
+        return report.assigned_agency_id in await active_agency_ids(session, user.id)
     return False
 
 
@@ -391,14 +533,14 @@ async def get_visible_report(
         stmt = stmt.where(Report.id == uuid.UUID(report_ref))
     except ValueError:
         if len(report_ref) > MAX_REFERENCE_LENGTH:
-            raise _not_found() from None
+            raise report_not_found() from None
         stmt = stmt.where(Report.reference == report_ref.upper())
     report = await session.scalar(stmt)
     if report is None:
-        raise _not_found()
-    staff_view = await _staff_can_see(session, user, report)
+        raise report_not_found()
+    staff_view = await staff_can_see(session, user, report)
     if not staff_view and report.reporter_id != user.id:
-        raise _not_found()
+        raise report_not_found()
     return report, staff_view
 
 
@@ -501,13 +643,13 @@ async def list_reports_for_staff(
 ) -> tuple[list[ReportOut], int]:
     """Staff listing. ``reports:read_all`` sees everything; ``reports:read_agency``
     only reports assigned to the user's active agencies."""
-    if not _is_staff(user):
+    if not is_staff(user):
         raise ForbiddenError(
             "You do not have permission to list reports.", code="INSUFFICIENT_PERMISSIONS"
         )
     stmt = select(Report)
     if not user.has_permissions(PermissionCode.REPORTS_READ_ALL):
-        agency_ids = await _active_agency_ids(session, user.id)
+        agency_ids = await active_agency_ids(session, user.id)
         if not agency_ids:
             return [], 0
         stmt = stmt.where(Report.assigned_agency_id.in_(agency_ids))

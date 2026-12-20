@@ -1,0 +1,67 @@
+{
+  "Common": {
+    "product": "Roadwatch Ghana",
+    "company": "A Neuvora Product",
+    "home": "Public information",
+    "citizen": "Citizen workspace",
+    "authority": "Authority workspace",
+    "skip": "Skip to content",
+    "foundation": "Engineering foundation",
+    "notice": "Engineering preview · Product workflows are in development.",
+    "signIn": "Access verification",
+    "disabled": "Operational access is unavailable. Production authentication has not been connected.",
+    "denied": "Access restricted",
+    "deniedDetail": "Sign in with an eligible account to continue. No protected information is displayed.",
+    "loading": "Preparing synthetic services…",
+    "failed": "Synthetic services could not start. Reload to retry.",
+    "signOut": "End mock session",
+    "synthetic": "Synthetic data and simulated access. Not production security.",
+    "unknown": "Unknown",
+    "retry": "Retry",
+    "noData": "No matching synthetic incidents.",
+    "source": "Source: fictional fixtures; not verified infrastructure conditions.",
+    "privacy": "Do not enter real personal information.",
+    "status": "Data quality: {quality}",
+    "count": "{count} synthetic record(s)",
+    "unavailable": "Service unavailable ({code}). Accepted data has not changed.",
+    "scenario": "Mock response scenario",
+    "selection": "Development identity",
+    "activate": "Use mock identity",
+    "storageFailure": "Local storage cleanup failed. Local drafts remain isolated; retry cleanup before using a shared device.",
+    "locale": "Regional defaults: en-GH · Africa/Accra · GHS"
+  },
+  "Home": {
+    "title": "Roadwatch Ghana",
+    "description": "National road maintenance, monitoring and infrastructure intelligence.",
+    "boundary": "Public access is limited to information and approved aggregate statistics. Operational maps and records require authentication."
+  },
+  "Auth": {
+    "title": "Foundation access verification",
+    "detail": "Email-based citizen access and invitation/MFA authority access require future identity services. No credentials are collected here.",
+    "required": "Choose a mock identity."
+  },
+  "Citizen": {
+    "title": "Citizen foundation",
+    "explore": "Explore boundary",
+    "detail": "Reporting, maps and tracking are planned. The following read-only probe verifies typed mock services.",
+    "planned": "Road condition exploration is planned."
+  },
+  "Authority": {
+    "title": "Authority foundation",
+    "detail": "Operations, moderation, administration and governance share this application. This probe verifies scoped synthetic data only."
+  },
+  "Scenarios": {
+    "normal": "Normal",
+    "empty": "Empty",
+    "restricted": "Restricted",
+    "partial": "Partial",
+    "stale": "Stale",
+    "error": "Service error",
+    "conflict": "Conflict"
+  },
+  "Quality": {
+    "complete": "Complete",
+    "partial": "Partial; some values are unavailable",
+    "stale": "Stale; refresh before relying on it"
+  }
+}

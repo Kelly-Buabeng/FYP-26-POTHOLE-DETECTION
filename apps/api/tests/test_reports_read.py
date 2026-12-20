@@ -240,7 +240,17 @@ async def test_staff_list_bbox_filter(client: AsyncClient, db_session: AsyncSess
 
 
 @pytest.mark.parametrize(
-    "bbox", ["1,2,3", "a,b,c,d", "-0.05,5.5,-0.3,5.75", "-200,5,0,6", "0,5,1,95"]
+    "bbox",
+    [
+        "1,2,3",
+        "a,b,c,d",
+        "-0.05,5.5,-0.3,5.75",
+        "-200,5,0,6",
+        "0,5,1,95",
+        "nan,5,1,6",
+        "-180,-90,180,90",  # D-11: whole world
+        "-5,0,6,6",  # 11 degrees wide
+    ],
 )
 async def test_staff_list_invalid_bbox(
     client: AsyncClient, db_session: AsyncSession, bbox: str

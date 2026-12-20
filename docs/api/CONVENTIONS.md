@@ -17,6 +17,9 @@ machine-readable spec: `/api/v1/openapi.json` (use it to generate the TypeScript
 * Paths use **plural kebab-case nouns**: `/api/v1/reports`, `/api/v1/report-categories`,
   `/api/v1/reports/{report_id}`.
 * JSON fields are **snake_case**: `{"category_id": "...", "created_at": "..."}`.
+  **Exception:** routes under `/api/v1/web/...` are for the web client and use
+  camelCase and a cursor envelope instead; see [WEB.md](WEB.md). They share the same
+  services and rules; nothing about the snake_case routes changed.
 * IDs are UUID strings. Timestamps are ISO-8601 in UTC with offset
   (`2026-12-10T10:08:18.464925Z`).
 
@@ -25,10 +28,16 @@ machine-readable spec: `/api/v1/openapi.json` (use it to generate the TypeScript
 * Bodies are JSON (`Content-Type: application/json`) unless an endpoint says otherwise.
 * Unknown fields in a request body are rejected with `422 VALIDATION_ERROR`.
 * Strings have maximum lengths; see each schema in the OpenAPI spec.
+* Text may not contain the NUL character (`\u0000`): in a body it is a
+  `422 VALIDATION_ERROR`, in the URL path or query string (`%00`) a `400 BAD_REQUEST`.
 * Authentication: `Authorization: Bearer <access_token>`. Access tokens live 15
   minutes; refresh tokens 7 days (exchange via the auth endpoints).
 * Optional `X-Request-ID` header (`[A-Za-z0-9._-]{1,128}`); the server echoes it, or
-  generates one, in the `X-Request-ID` response header.
+  generates one, in the `X-Request-ID` response header. The same value is also sent as
+  `X-Correlation-ID` (the name the web client reads). Both are exposed to browsers.
+* Optional `Idempotency-Key` header on routes that support retries (`POST /reports`,
+  `POST /web/reports`): an alias for the body's `client_request_id`. If both are sent
+  they must be equal, otherwise `422 IDEMPOTENCY_KEY_MISMATCH`.
 
 ## Responses
 
@@ -43,7 +52,7 @@ machine-readable spec: `/api/v1/openapi.json` (use it to generate the TypeScript
 
 ### Pagination
 
-Query: `?page=1&page_size=20` (`page >= 1`, `page_size` 1-100, default 20).
+Query: `?page=1&page_size=20` (`page` 1-1,000,000, `page_size` 1-100, default 20).
 
 ```json
 {"items": [ ... ], "total": 42, "page": 1, "page_size": 20}
@@ -81,10 +90,11 @@ All errors share one shape:
 | 422 | `VALIDATION_ERROR` |
 | 429 | `RATE_LIMITED` |
 | 500 | `INTERNAL_ERROR` |
-| 503 | `SERVICE_UNAVAILABLE` |
+| 503 | `SERVICE_UNAVAILABLE`; `RATE_LIMITER_UNAVAILABLE` (Redis down, fail closed) comes with `Retry-After: 5` |
 
 ## Health
 
 * `GET /api/v1/health` - liveness: `{"status": "ok", "app", "version", "environment", "timestamp"}`.
-* `GET /api/v1/health/ready` - readiness: checks the database and PostGIS; `503
-  SERVICE_UNAVAILABLE` if either is down.
+* `GET /api/v1/health/ready` - readiness: checks the database, PostGIS and (with
+  `RATE_LIMIT_BACKEND=redis`) Redis; `503 SERVICE_UNAVAILABLE` if any is down.
+  `checks.rate_limiter` is `"ok"` (Redis) or `"in-process"` (memory backend).
