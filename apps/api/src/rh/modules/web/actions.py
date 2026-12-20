@@ -42,6 +42,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rh.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from rh.modules.agencies.models import Agency, AgencyMembership, Team
 from rh.modules.audit.service import record_audit
+from rh.modules.incidents import service as incidents_service
+from rh.modules.incidents.models import IncidentLinkType
 from rh.modules.reports import service as reports_service
 from rh.modules.reports.lifecycle import (
     CITIZEN_STAGE_TEXT,
@@ -609,8 +611,21 @@ async def run_action(
 async def _after_action(
     session: AsyncSession, report: Report, outcome: Outcome, actor: User
 ) -> None:
-    """Hook for side effects of an applied action (reporter notifications, WP6)."""
-    return None
+    """Side effects of an applied action, in the same transaction."""
+    # Incidents (F-04): created when a report is verified; a merged duplicate joins the
+    # incident of the report it duplicates. Every change to a primary report bumps the
+    # incident's ``updatedAt``.
+    if outcome.action == "verified":
+        await incidents_service.create_from_report(session, report, actor)
+    elif outcome.action == "merged" and report.duplicate_of_id is not None:
+        target_incident = await incidents_service.incident_for_report(
+            session, report.duplicate_of_id
+        )
+        if target_incident is not None:
+            await incidents_service.link_report(
+                session, target_incident, report, IncidentLinkType.MERGED, actor
+            )
+    await incidents_service.touch_for_report(session, report.id)
 
 
 async def _out(session: AsyncSession, report_id: uuid.UUID) -> WebReportOut:

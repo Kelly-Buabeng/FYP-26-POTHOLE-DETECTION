@@ -18,25 +18,33 @@ from fastapi import status as http_status
 
 from rh.core.config import Settings, get_settings
 from rh.core.db import SessionDep
-from rh.core.errors import ValidationAppError
+from rh.core.errors import NotFoundError, ValidationAppError
 from rh.core.idempotency import IdempotencyKeyHeader, resolve_idempotency_key
 from rh.core.ratelimit import RateLimiterDep, enforce
 from rh.core.schemas import ErrorResponse
 from rh.core.web_contract import WebList, WebPage
 from rh.modules.auth.dependencies import CurrentUser, require_permissions
+from rh.modules.incidents import service as incidents_service
+from rh.modules.reports import service as reports_service
 from rh.modules.reports.geo import BoundingBox, parse_bbox
 from rh.modules.reports.lifecycle import ReportStage
+from rh.modules.reports.models import ReportCategory
 from rh.modules.users.models import User
 from rh.modules.users.rbac import PermissionCode
 from rh.modules.web import actions, service
 from rh.modules.web.deps import OrganizationScope
 from rh.modules.web.schemas import (
     AssignCommand,
+    IncidentListItem,
+    IncidentOut,
     MergeCommand,
+    NearbyIncidentOut,
     PriorityCommand,
+    PublicIncidentOut,
     ReclassifyCommand,
     RequestEvidenceCommand,
     SeverityCommand,
+    SeverityLabel,
     StaffCommand,
     StageChange,
     WebCategoryOut,
@@ -502,3 +510,143 @@ async def assign(
         request=request,
         idempotency_key=idempotency_key,
     )
+
+
+# ----------------------------------------------------------------------------- incidents
+
+SeverityQuery = Annotated[
+    SeverityLabel | None, Query(description="`Minor`, `Low`, `Moderate`, `High`, `Critical`.")
+]
+NOT_FOUND: dict[int | str, dict[str, object]] = {404: _err("`INCIDENT_NOT_FOUND`.")}
+
+
+def incident_not_found() -> NotFoundError:
+    return NotFoundError("Incident not found.", code="INCIDENT_NOT_FOUND")
+
+
+async def _rw(session: SessionDep, code: str | None) -> ReportCategory | None:
+    return await service.get_web_category(session, code) if code else None
+
+
+@router.get(
+    "/incidents",
+    response_model=WebPage[IncidentListItem],
+    summary="Incident list (web)",
+    responses=LIST_ERRORS,
+)
+async def list_incidents(
+    params: WebList,
+    user: CurrentUser,
+    session: SessionDep,
+    organization: OrganizationScope,
+    category_id: CategoryQuery = None,
+) -> WebPage[IncidentListItem]:
+    """The web's incident list contract: `id`, `title`, `categoryId`, `stage`,
+    `updatedAt` only. Staff get the incidents in their scope (narrowed by
+    `X-Organization-Id`); everyone else gets the public list."""
+    rows, next_cursor, total = await incidents_service.list_incidents(
+        session,
+        params=params,
+        staff=reports_service.is_staff(user),
+        user=user,
+        organization=organization,
+        rw=await _rw(session, category_id),
+    )
+    return WebPage[IncidentListItem].build(
+        [service.incident_item(i) for i in rows], next_cursor=next_cursor, total=total
+    )
+
+
+@router.get(
+    "/incidents/nearby",
+    response_model=list[NearbyIncidentOut],
+    summary="Possible matches near here (web)",
+    responses={**AUTH_ERRORS, 422: _err("`VALIDATION_ERROR` or `INVALID_CATEGORY`.")},
+)
+async def nearby_incidents(
+    user: ReporterUser,
+    session: SessionDep,
+    latitude: Annotated[float, Query(ge=-90, le=90)],
+    longitude: Annotated[float, Query(ge=-180, le=180)],
+    category_id: Annotated[str, Query(alias="categoryId", min_length=4, max_length=4)],
+) -> list[NearbyIncidentOut]:
+    """Open incidents of the same RW category within the category's `dedup_radius_m`
+    (default 100 m), nearest first, at most 5. Citizen-safe: no reporter data, no
+    photos. Use an item's `id` as `matchIncidentId` with `matchDecision: "confirm"`."""
+    rw = await service.get_web_category(session, category_id)
+    found = await incidents_service.nearby(session, rw, latitude, longitude)
+    return [service.nearby_incident(incident, distance) for incident, distance in found]
+
+
+@router.get(
+    "/incidents/{incident_id}",
+    response_model=IncidentOut,
+    summary="Incident detail for staff (web)",
+    responses={**AUTH_ERRORS, **NOT_FOUND},
+)
+async def staff_incident(
+    incident_id: uuid.UUID, user: CurrentUser, session: SessionDep, organization: OrganizationScope
+) -> IncidentOut:
+    """Staff view (the web's `incidentSchema`). Outside your scope: 404. Citizens use
+    `GET /web/public/incidents/{id}`."""
+    incident = await incidents_service.get_incident(session, incident_id)
+    if (
+        incident is None
+        or not reports_service.is_staff(user)
+        or not await incidents_service.staff_can_see(session, incident, user, organization)
+    ):
+        raise incident_not_found()
+    return service.staff_incident(incident)
+
+
+@router.get(
+    "/public/incidents",
+    response_model=WebPage[PublicIncidentOut],
+    summary="Citizen incident map and list (web)",
+    responses=LIST_ERRORS,
+)
+async def public_incidents(
+    params: WebList,
+    user: CurrentUser,
+    session: SessionDep,
+    bbox: BBox,
+    category_id: CategoryQuery = None,
+    stage: StageQuery = None,
+    severity: SeverityQuery = None,
+    area: Annotated[str | None, Query(max_length=100)] = None,
+    q: Annotated[str | None, Query(max_length=100, description="Title or road.")] = None,
+) -> WebPage[PublicIncidentOut]:
+    """For any signed-in user. Filters: `bbox` (sides <= 10 degrees), `categoryId`,
+    `stage`, `severity`, `area`, `q`. No reporter data, no photos or media URLs;
+    coordinates rounded to about 11 m."""
+    rows, next_cursor, total = await incidents_service.list_incidents(
+        session,
+        params=params,
+        staff=False,
+        user=user,
+        organization=None,
+        rw=await _rw(session, category_id),
+        stage=stage,
+        severity=service.SEVERITY_BY_LABEL[severity] if severity else None,
+        area=area,
+        search=q,
+        bbox=bbox,
+    )
+    return WebPage[PublicIncidentOut].build(
+        [service.public_incident(i) for i in rows], next_cursor=next_cursor, total=total
+    )
+
+
+@router.get(
+    "/public/incidents/{incident_id}",
+    response_model=PublicIncidentOut,
+    summary="Citizen incident detail (web)",
+    responses={**AUTH_ERRORS, **NOT_FOUND},
+)
+async def public_incident(
+    incident_id: uuid.UUID, user: CurrentUser, session: SessionDep
+) -> PublicIncidentOut:
+    incident = await incidents_service.get_incident(session, incident_id)
+    if incident is None:
+        raise incident_not_found()
+    return service.public_incident(incident)

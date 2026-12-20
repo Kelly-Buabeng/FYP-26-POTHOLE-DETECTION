@@ -249,3 +249,63 @@ class SeverityCommand(StaffCommand):
 
 class PriorityCommand(StaffCommand):
     priority: PriorityLabel
+
+
+# ----------------------------------------------------------------------------- incidents
+
+
+class IncidentListItem(CamelModel):
+    """The fields the web's incident list asks for (``mocks/fixtures.ts`` ``incidentFields``)."""
+
+    id: uuid.UUID
+    title: str
+    category_id: str
+    stage: str
+    updated_at: datetime
+
+
+class PublicLocationOut(CamelModel):
+    latitude: float = Field(description="Rounded to 4 decimals (about 11 m).")
+    longitude: float
+
+
+class PublicIncidentOut(CamelModel):
+    """Citizen-safe incident: no reporter data, no photos or media URLs (D-03/D-16)."""
+
+    id: uuid.UUID
+    title: str
+    category_id: str
+    category_title: str
+    stage: str
+    stage_code: str
+    citizen_status: str = Field(description="The lifecycle doc's citizen wording.")
+    severity: SeverityLabel | None
+    road: str | None
+    area: str | None
+    location: PublicLocationOut
+    report_count: int
+    updated_at: datetime
+
+
+class NearbyIncidentOut(PublicIncidentOut):
+    distance_metres: float
+
+
+class IncidentOut(CamelModel):
+    """Staff view, the web's ``incidentSchema`` (``incidents/models.ts``)."""
+
+    id: uuid.UUID
+    version: int = Field(description="The primary report's version (staff actions use it).")
+    title: str
+    category_id: str
+    organization_id: uuid.UUID | None = Field(description="Assigned agency; null until assigned.")
+    jurisdiction_id: uuid.UUID | None = Field(description="Always null: no jurisdictions yet.")
+    stage: str
+    severity: SeverityLabel | None
+    priority: PriorityOut | None
+    location: WebLocationOut
+    report_ids: list[uuid.UUID]
+    primary_report_id: uuid.UUID
+    asset_id: uuid.UUID | None = Field(description="Always null: no asset register yet.")
+    updated_at: datetime
+    source: Literal["service"] = "service"

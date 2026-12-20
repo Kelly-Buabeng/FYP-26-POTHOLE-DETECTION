@@ -291,6 +291,8 @@ class NewReport:
     photo_category: ReportCategory | None = None
     #: Set by the web route: a retry with the same key and a different body is a 409.
     fingerprint: str | None = None
+    #: Runs after the report row exists and before the commit (e.g. incident linking).
+    on_insert: Callable[[Report], Awaitable[None]] | None = None
 
 
 class IdempotencyConflictError(ConflictError):
@@ -417,6 +419,8 @@ async def create_report_record(
         )
     )
     media_service.attach_media(media, report.id)
+    if new.on_insert is not None:
+        await new.on_insert(report)
     await record_audit(
         session,
         action="report.created",

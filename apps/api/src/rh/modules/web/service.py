@@ -23,6 +23,8 @@ from rh.core.config import Settings
 from rh.core.errors import ForbiddenError, ValidationAppError
 from rh.core.web_contract import WebListParams, keyset_page
 from rh.modules.agencies.models import Agency
+from rh.modules.incidents import service as incidents_service
+from rh.modules.incidents.models import Incident, IncidentLinkType
 from rh.modules.reports import service as reports_service
 from rh.modules.reports.geo import BoundingBox
 from rh.modules.reports.lifecycle import STAGE_LABELS, ReportStage
@@ -42,7 +44,12 @@ from rh.modules.users.models import User
 from rh.modules.users.rbac import PermissionCode
 from rh.modules.web.schemas import (
     AgencyOut,
+    IncidentListItem,
+    IncidentOut,
+    NearbyIncidentOut,
     PriorityOut,
+    PublicIncidentOut,
+    PublicLocationOut,
     ReportState,
     WebCategoryOut,
     WebLocationOut,
@@ -153,7 +160,8 @@ async def serialize_web_reports(
             .scalars()
             .all()
         }
-    incident_ids = incident_ids or {}
+    if incident_ids is None:
+        incident_ids = await incidents_service.incident_ids_for(session, [r.id for r in reports])
     out: list[WebReportOut] = []
     for r in reports:
         category = _web_category(r)
@@ -284,6 +292,22 @@ async def create_web_report(
                 code="MATCH_REQUIRED",
                 details=[{"field": "body.matchIncidentId", "message": "Required to confirm."}],
             )
+        on_insert = None
+        if data.match_decision == "confirm" and data.match_incident_id is not None:
+            incident = await incidents_service.matchable_incident(
+                session,
+                data.match_incident_id,
+                web_category,
+                data.location.latitude,
+                data.location.longitude,
+            )
+
+            async def _link(report: Report) -> None:
+                await incidents_service.link_report(
+                    session, incident, report, IncidentLinkType.CONFIRMED, user
+                )
+
+            on_insert = _link
         return reports_service.NewReport(
             category=legacy,
             subcategory=None,
@@ -309,6 +333,7 @@ async def create_web_report(
             web_category=web_category,
             subtype_label=data.subtype_label,
             photo_category=web_category,
+            on_insert=on_insert,
         )
 
     report, created = await reports_service.create_report_record(
@@ -424,3 +449,81 @@ async def report_history(
 
 def json_safe(details: dict[str, Any]) -> dict[str, Any]:
     return json.loads(json.dumps(details, default=str))
+
+
+# ----------------------------------------------------------------------------- incidents
+
+
+def _incident_severity(incident: Incident) -> Any:
+    severity = incident.primary_report.severity
+    return SEVERITY_LABELS.get(severity) if severity else None
+
+
+def incident_item(incident: Incident) -> IncidentListItem:
+    return IncidentListItem(
+        id=incident.id,
+        title=incident.title,
+        category_id=incident.web_category.code,
+        stage=STAGE_LABELS[incident.primary_report.stage],
+        updated_at=incident.updated_at,
+    )
+
+
+def public_incident(incident: Incident) -> PublicIncidentOut:
+    stage = incident.primary_report.stage
+    return PublicIncidentOut(
+        id=incident.id,
+        title=incident.title,
+        category_id=incident.web_category.code,
+        category_title=incident.web_category.name,
+        stage=STAGE_LABELS[stage],
+        stage_code=stage.value,
+        citizen_status=incidents_service.citizen_status(stage),
+        severity=_incident_severity(incident),
+        road=incident.road,
+        area=incident.area,
+        location=PublicLocationOut(
+            latitude=incidents_service.public_coordinate(incident.latitude),
+            longitude=incidents_service.public_coordinate(incident.longitude),
+        ),
+        report_count=len(incident.links),
+        updated_at=incident.updated_at,
+    )
+
+
+def nearby_incident(incident: Incident, distance: float) -> NearbyIncidentOut:
+    return NearbyIncidentOut(
+        **public_incident(incident).model_dump(), distance_metres=round(distance, 1)
+    )
+
+
+def staff_incident(incident: Incident) -> IncidentOut:
+    report = incident.primary_report
+    return IncidentOut(
+        id=incident.id,
+        version=report.version,
+        title=incident.title,
+        category_id=incident.web_category.code,
+        organization_id=report.assigned_agency_id,
+        jurisdiction_id=None,
+        stage=STAGE_LABELS[report.stage],
+        severity=_incident_severity(incident),
+        priority=(
+            PriorityOut(
+                label=report.priority_label or report.priority.value.title(),
+                reason=report.priority_reason,
+            )
+            if report.priority
+            else None
+        ),
+        location=WebLocationOut(
+            latitude=float(incident.latitude),
+            longitude=float(incident.longitude),
+            accuracy_metres=None,
+            source=None,
+        ),
+        report_ids=[link.report_id for link in incident.links],
+        primary_report_id=incident.primary_report_id,
+        asset_id=None,
+        updated_at=incident.updated_at,
+    )

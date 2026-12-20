@@ -459,3 +459,20 @@ or D-11. Each entry says what was checked.
   the mobile report (a field added in WA-01, not yet released).
 * **Unapproved transitions are closed.** The web lifecycle matrix is proposed only, so
   reopen, merge reversal, transfer and expiry are refused until it is approved.
+
+### WA-04 Incidents and the citizen map (work package 4)
+
+* **No reporter data or media to citizens (D-03/D-16).** Citizen-facing incident
+  responses are built from a separate model with no reporter id, report ids, media ids
+  or URLs; tests walk the whole JSON for forbidden keys. Coordinates are rounded to
+  4 decimals so a reporter's exact GPS fix is not published.
+* **Staff scope.** Staff incident detail and lists use the same scope as reports
+  (agency membership or `reports:read_all`, narrowed by `X-Organization-Id`); outside it
+  the answer is 404, not 403.
+* **Matching cannot attach to arbitrary incidents.** A confirmed match must be open,
+  of the same RW category and within the category radius (PostGIS `ST_DWithin`); the
+  check runs inside the report-creation transaction, so a bad match saves nothing.
+* **Map bounding box.** The 10-degree limit (D-11) applies; text filters are bound
+  parameters with `LIKE` wildcards escaped.
+* **No ML.** Matching is distance and category only; the planned ML worker can add
+  suggestions later without changing these routes.
