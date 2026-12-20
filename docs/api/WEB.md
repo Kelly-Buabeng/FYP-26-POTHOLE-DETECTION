@@ -225,3 +225,41 @@ Errors: `403 INSUFFICIENT_PERMISSIONS`, `ORGANIZATION_FORBIDDEN`,
 History (`GET /web/reports/{id}/history`): staff see every event with `actorId` and
 `reason`; reporters see only citizen-safe events, with the lifecycle doc's citizen
 wording in `note` (for example `Verified issue`) and `reason`/`actorId` as `null`.
+
+## Incidents
+
+An incident is one physical issue; several reports can describe it. It is created when
+its first report is **verified** (never on submission). Other reports join it when the
+reporter confirms a suggested match, or when staff merge a duplicate. Stage, severity,
+priority and assignment come from the incident's primary report, so staff change them
+with the report actions above (use the incident's `primaryReportId` and `version`).
+
+| Route | Who | Returns |
+|---|---|---|
+| `GET /web/incidents?cursor&limit&sort&categoryId` | any signed-in user | Envelope of `{id, title, categoryId, stage, updatedAt}` (exactly the web's pick). Staff: incidents in their scope (and `X-Organization-Id`). Others: all incidents. |
+| `GET /web/incidents/{id}` | staff in scope | The web's `incidentSchema` plus `primaryReportId`. `organizationId` is `null` until assigned; `jurisdictionId` and `assetId` are always `null` (no such registers yet). `404 INCIDENT_NOT_FOUND` otherwise. |
+| `GET /web/incidents/nearby?latitude&longitude&categoryId` | reporters (`reports:create`) | "Possible matches near here": up to 5 open incidents of the same RW category within its `dedup_radius_m` (default 100 m), nearest first, each with `distanceMetres`. |
+| `GET /web/public/incidents?cursor&limit&sort&bbox&categoryId&stage&severity&area&q` | any signed-in user | Citizen map and list. `bbox` sides <= 10 degrees (`422 INVALID_BBOX`). |
+| `GET /web/public/incidents/{id}` | any signed-in user | One citizen-safe incident. |
+
+Citizen-safe incident (`public` routes and `nearby`):
+
+```json
+{"id": "...", "title": "Potholes · Castle Road", "categoryId": "RW01",
+ "categoryTitle": "Road surface defects", "stage": "Verified", "stageCode": "verified",
+ "citizenStatus": "Verified issue", "severity": null, "road": "Castle Road",
+ "area": "Osu", "location": {"latitude": 5.558, "longitude": -0.184},
+ "reportCount": 2, "updatedAt": "2026-12-20T10:41:02Z"}
+```
+
+No reporter ids, report ids, photos or media URLs (blurring does not exist yet), and
+coordinates are rounded to 4 decimals (about 11 m).
+
+Confirming a match on submit: send `"matchDecision": "confirm"` and
+`"matchIncidentId": "<id from nearby>"` with `POST /web/reports`. The incident must be
+open, of the same RW category and within its radius of the submitted location, otherwise
+`422 INCIDENT_NOT_FOUND` and nothing is saved. The new report still goes through its own
+verification; its `incidentId` is set straight away.
+
+Note on radii: `RW01` matches within 15 m (seeded `dedup_radius_m`). Phone GPS is often
+less accurate than that, so the web should still offer "Unsure" when nothing is found.
