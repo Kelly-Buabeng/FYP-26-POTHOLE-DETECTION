@@ -42,6 +42,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rh.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from rh.modules.agencies.models import Agency, AgencyMembership, Team
 from rh.modules.audit.service import record_audit
+from rh.modules.engagement import service as engagement_service
 from rh.modules.incidents import service as incidents_service
 from rh.modules.incidents.models import IncidentLinkType
 from rh.modules.reports import service as reports_service
@@ -626,6 +627,14 @@ async def _after_action(
                 session, target_incident, report, IncidentLinkType.MERGED, actor
             )
     await incidents_service.touch_for_report(session, report.id)
+    # Notifications (F-28): reporter and incident followers, by their topic choices.
+    await engagement_service.notify_report_change(
+        session,
+        report,
+        actor_id=actor.id,
+        to_stage=outcome.to_stage,
+        evidence_message=outcome.public_note if outcome.action == "evidence_requested" else None,
+    )
 
 
 async def _out(session: AsyncSession, report_id: uuid.UUID) -> WebReportOut:

@@ -497,3 +497,14 @@ or D-11. Each entry says what was checked.
 * **Console provider** logs codes, so it is refused in production (503).
 * **Not done:** registration does not send a verification email by itself, and an
   unverified email does not block sign-in (that would change existing behaviour).
+
+### WA-06 Preferences and notifications (work package 6)
+
+* **Own data only.** Every route works on the token's user; ids belonging to someone
+  else answer 404. Request bodies reject unknown keys (so no `ownerId`).
+* **Data minimisation.** Device-only settings (large text, reduced motion, save data,
+  local saving) are not accepted or stored. Follows and saved areas are capped (200,
+  20). Data export and account deletion are not built (privacy decision pending).
+* **No staff reasons in notifications.** Notification text is built from fixed citizen
+  wording or the explicit message to the reporter; tests check a staff reason never
+  appears. Followers learn only the incident's public stage, never reporter details.

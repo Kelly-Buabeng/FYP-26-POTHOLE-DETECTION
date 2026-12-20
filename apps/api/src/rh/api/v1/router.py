@@ -18,6 +18,7 @@ from rh.core.schemas import COMMON_ERROR_RESPONSES
 from rh.modules.accounts.api import router as accounts_router
 from rh.modules.accounts.api import web_router as invitations_router
 from rh.modules.auth.api import router as auth_router
+from rh.modules.engagement.api import router as engagement_router
 from rh.modules.health.api import router as health_router
 from rh.modules.media.api import router as media_router
 from rh.modules.reports.api import categories_router as report_categories_router
@@ -38,3 +39,4 @@ api_router.include_router(reports_router)
 api_router.include_router(media_router)
 api_router.include_router(web_router)
 api_router.include_router(invitations_router)
+api_router.include_router(engagement_router)
