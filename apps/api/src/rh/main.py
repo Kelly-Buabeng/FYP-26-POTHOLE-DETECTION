@@ -20,7 +20,12 @@ from rh.api.v1.router import api_router
 from rh.core.config import Settings, get_settings
 from rh.core.db import dispose_engine
 from rh.core.errors import register_exception_handlers
-from rh.core.logging import REQUEST_ID_HEADER, RequestContextMiddleware, configure_logging
+from rh.core.logging import (
+    CORRELATION_ID_HEADER,
+    REQUEST_ID_HEADER,
+    RequestContextMiddleware,
+    configure_logging,
+)
 from rh.core.middleware import (
     BodySizeLimitMiddleware,
     NulCharacterGuardMiddleware,
@@ -149,8 +154,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Bearer tokens only, no cookies: credentialed CORS is never needed.
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Client-Platform"],
-        expose_headers=[REQUEST_ID_HEADER, "Retry-After"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Request-ID",
+            "X-Client-Platform",
+            "Idempotency-Key",
+        ],
+        expose_headers=[REQUEST_ID_HEADER, CORRELATION_ID_HEADER, "Retry-After"],
         max_age=600,
     )
 

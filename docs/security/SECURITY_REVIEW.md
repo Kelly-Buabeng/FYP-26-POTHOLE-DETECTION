@@ -392,3 +392,23 @@ D-09/D-11 added 7 (2 token tests, 5 validation cases): 347. D-07 added 10
 (`test_sec_breached.py`): 357.
 
 Type checking is part of `make lint` (`mypy src`, configured in `pyproject.toml`).
+
+## Web alignment changes (2026-12-20)
+
+Changes made to match the web frontend (audit in the project files,
+`web-backend-alignment-phase1-2026-12-20`). None of them relaxes D-02, D-04, D-07, D-09
+or D-11. Each entry says what was checked.
+
+### WA-01 Small additive changes (work package 1)
+
+* **Optional `full_name` on `POST /auth/register` (F-08).** Only the name became
+  optional. The password policy, breached-password check (D-07), `roles` rejection and
+  register rate limit are unchanged and covered by tests.
+* **Observation and assessment columns (F-16, F-31).** All nullable, with CHECK
+  constraints on the enumerated ones. `severity` and `priority_reason` are staff-only:
+  a reporter sending them gets 422 (`extra="forbid"`).
+* **`Idempotency-Key` header (F-18).** Max 64 chars, scoped per user exactly like
+  `client_request_id` (one user's key never returns another user's report). Header and
+  body disagreeing is a 422, not a silent choice. Added to the CORS allow-list.
+* **`X-Correlation-ID` (F-24).** Mirrors `X-Request-ID`; no new input is trusted.
+* **`Retry-After: 5` on `503 RATE_LIMITER_UNAVAILABLE` (F-35).** Still fails closed (D-02).

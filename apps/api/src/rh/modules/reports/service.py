@@ -21,6 +21,8 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
+from enum import StrEnum
+from typing import Any
 
 from fastapi import Request
 from geoalchemy2 import Geography
@@ -57,6 +59,21 @@ from rh.modules.reports.schemas import (
 )
 from rh.modules.users.models import User
 from rh.modules.users.rbac import PermissionCode
+
+#: Optional observation columns a reporter may send (audit F-16).
+OBSERVATION_COLUMNS: tuple[str, ...] = (
+    "road",
+    "landmark",
+    "reported_region",
+    "reported_district",
+    "recurrence",
+    "traffic_impact",
+    "obstruction",
+    "location_source",
+    "match_decision",
+)
+#: Staff assessment columns (audit F-31); never taken from a reporter's request.
+ASSESSMENT_COLUMNS: tuple[str, ...] = ("severity", "priority_reason")
 
 _REPORT_LOAD_OPTIONS = (
     selectinload(Report.category),
@@ -191,9 +208,15 @@ async def serialize_reports(
                     AgencyRef(id=agency.id, code=agency.code, name=agency.name) if agency else None
                 ),
                 reporter_id=report.reporter_id if staff_view else None,
+                **observation_fields(report),
             )
         )
     return result
+
+
+def observation_fields(report: Report) -> dict[str, Any]:
+    """The optional observation / assessment columns, keyed by their snake_case name."""
+    return {name: getattr(report, name) for name in OBSERVATION_COLUMNS + ASSESSMENT_COLUMNS}
 
 
 async def _load_report(session: AsyncSession, report_id: uuid.UUID) -> Report:
@@ -309,6 +332,11 @@ async def create_report(
         captured_at=data.captured_at,
         source=source,
         client_request_id=data.client_request_id,
+        **{
+            name: (value.value if isinstance(value, StrEnum) else value)
+            for name in OBSERVATION_COLUMNS
+            if (value := getattr(data, name)) is not None
+        },
     )
     report.set_location(data.location.latitude, data.location.longitude)
     session.add(report)

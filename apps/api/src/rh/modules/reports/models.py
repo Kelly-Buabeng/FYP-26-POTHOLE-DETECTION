@@ -93,6 +93,59 @@ class ReportSource(StrEnum):
     API = "api"
 
 
+class ReportSeverity(StrEnum):
+    """Physical severity of the defect (web incident lifecycle doc), separate from priority."""
+
+    MINOR = "minor"
+    LOW = "low"
+    MODERATE = "moderate"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class LocationSource(StrEnum):
+    """How the coordinates were obtained. The web uses two vocabularies
+    (``gps/manual/derived`` in its models, ``manual/device/adjusted`` in its form), so
+    the API accepts the union of both (audit F-16)."""
+
+    GPS = "gps"
+    MANUAL = "manual"
+    DERIVED = "derived"
+    DEVICE = "device"
+    ADJUSTED = "adjusted"
+
+
+class MatchDecision(StrEnum):
+    """The reporter's answer to "is this the same as a nearby issue?"."""
+
+    DIFFERENT = "different"
+    UNCERTAIN = "uncertain"
+    CONFIRM = "confirm"
+    NONE = "none"
+
+
+class Recurrence(StrEnum):
+    """Labels exactly as the web form sends them."""
+
+    UNKNOWN = "Unknown"
+    FIRST_NOTICED = "First noticed"
+    RECURRING = "Recurring"
+
+
+class TrafficImpact(StrEnum):
+    """Labels exactly as the web form sends them."""
+
+    UNKNOWN = "Unknown"
+    NONE_SEEN = "None seen"
+    SLOWER = "Slower traffic"
+    BLOCKED = "Blocked route"
+
+
+def _in_check(column: str, enum_cls: type[StrEnum]) -> str:
+    values = ", ".join("'" + member.value + "'" for member in enum_cls)
+    return f"{column} IS NULL OR {column} IN ({values})"
+
+
 # Shared type objects: one PG enum type backs several columns.
 report_status_enum = pg_enum(ReportStatus, "report_status")
 report_priority_enum = pg_enum(ReportPriority, "report_priority")
@@ -167,6 +220,13 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="accuracy_non_negative",
         ),
         Index("ix_reports_submitted_at", literal_column("submitted_at").desc()),
+        CheckConstraint(_in_check("severity", ReportSeverity), name="severity_values"),
+        CheckConstraint(
+            _in_check("location_source", LocationSource), name="location_source_values"
+        ),
+        CheckConstraint(_in_check("match_decision", MatchDecision), name="match_decision_values"),
+        CheckConstraint(_in_check("recurrence", Recurrence), name="recurrence_values"),
+        CheckConstraint(_in_check("traffic_impact", TrafficImpact), name="traffic_impact_values"),
     )
 
     reference: Mapped[str] = mapped_column(String(32), unique=True)
@@ -219,6 +279,21 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     #: Client-generated idempotency key; unique per reporter so retries don't duplicate.
     client_request_id: Mapped[str | None] = mapped_column(String(64))
+
+    # Observation details from the web report form (audit F-16). All optional.
+    road: Mapped[str | None] = mapped_column(String(200))
+    landmark: Mapped[str | None] = mapped_column(String(200))
+    #: Region / district as typed by the reporter (``region``/``district`` are derived).
+    reported_region: Mapped[str | None] = mapped_column(String(100))
+    reported_district: Mapped[str | None] = mapped_column(String(100))
+    recurrence: Mapped[str | None] = mapped_column(String(32))
+    traffic_impact: Mapped[str | None] = mapped_column(String(32))
+    obstruction: Mapped[str | None] = mapped_column(String(200))
+    location_source: Mapped[str | None] = mapped_column(String(16))
+    match_decision: Mapped[str | None] = mapped_column(String(16))
+    # Staff assessment (audit F-31): severity is separate from priority.
+    severity: Mapped[str | None] = mapped_column(String(16))
+    priority_reason: Mapped[str | None] = mapped_column(String(500))
 
     reporter: Mapped[User | None] = relationship(foreign_keys=[reporter_id])
     assigned_officer: Mapped[User | None] = relationship(foreign_keys=[assigned_officer_id])

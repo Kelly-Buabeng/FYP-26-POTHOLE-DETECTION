@@ -111,7 +111,9 @@ Content-Type: application/json
 {"email": "ama@example.com", "password": "correct horse battery", "full_name": "Ama Mensah", "phone": "+233241234567"}
 ```
 
-`phone` is optional and is not verified by this call. Response: `201` + `AuthResponse`.
+`full_name` and `phone` are optional (the web form sends only `email` and `password`;
+`user.full_name` is then `null`). `phone` is not verified by this call. Response: `201` +
+`AuthResponse`.
 
 | Status | code | When |
 |---|---|---|

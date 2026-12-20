@@ -36,6 +36,8 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 REQUEST_ID_HEADER = "X-Request-ID"
+#: Same value as ``X-Request-ID`` under the name the web client reads (audit F-24).
+CORRELATION_ID_HEADER = "X-Correlation-ID"
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._\-]{1,128}$")
 
 _request_id_ctx: ContextVar[str | None] = ContextVar("request_id", default=None)
@@ -124,6 +126,7 @@ class RequestContextMiddleware:
                 status_code = message["status"]
                 headers = MutableHeaders(scope=message)
                 headers[REQUEST_ID_HEADER] = request_id
+                headers[CORRELATION_ID_HEADER] = request_id
             await send(message)
 
         try:

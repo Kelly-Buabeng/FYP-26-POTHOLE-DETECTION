@@ -158,7 +158,8 @@ declared type (magic bytes), then marks it `uploaded`. Idempotent. Returns `200`
 
 ### `POST /reports` - requires `reports:create`
 
-Headers: `Authorization: Bearer <token>`, `X-Client-Platform: mobile` (or `web`).
+Headers: `Authorization: Bearer <token>`, `X-Client-Platform: mobile` (or `web`), optional
+`Idempotency-Key` (alias for `client_request_id`).
 
 Request:
 
@@ -186,12 +187,26 @@ Request:
 | `captured_at` | no | ISO-8601 (no offset = UTC); at most 5 min in the future and at most 30 days ago |
 | `media_ids` | no | Up to 3, no duplicates; each from `POST /uploads` by the same user, `uploaded`, not attached yet |
 | `client_request_id` | no | Max 64 chars. Idempotency key, see below |
+| `road`, `landmark` | no | Max 200 chars each |
+| `reported_region`, `reported_district` | no | Max 100 chars; as typed by the reporter (`region`/`district` in the response are derived separately) |
+| `recurrence` | no | `Unknown`, `First noticed`, `Recurring` |
+| `traffic_impact` | no | `Unknown`, `None seen`, `Slower traffic`, `Blocked route` |
+| `obstruction` | no | Max 200 chars |
+| `location_source` | no | `gps`, `manual`, `derived`, `device`, `adjusted` |
+| `match_decision` | no | `different`, `uncertain`, `confirm`, `none` (stored only on this route) |
+
+The optional fields above were added for the web report form (Dec 2026). Older clients
+can ignore them: they are never required and are `null` when not sent. `severity` and
+`priority_reason` appear in responses but are set by staff only; sending them is a 422.
 
 Unknown fields are rejected (422 `VALIDATION_ERROR`).
 
 **Idempotency / retries:** generate a `client_request_id` (e.g. a UUID) once per report the
 user submits and reuse it for every retry. If a report with that key already exists for
-this user, the API returns it with **`200`** instead of `201` and creates nothing.
+this user, the API returns it with **`200`** instead of `201` and creates nothing. The key
+can also be sent as an `Idempotency-Key` header; header and body must match if both are
+sent (`422 IDEMPOTENCY_KEY_MISMATCH`). On this route a retry with a changed body still
+returns the original report with `200` (unchanged behaviour); the web route answers `409`.
 
 Response `201` (the report, owner view):
 
@@ -225,7 +240,18 @@ Response `201` (the report, owner view):
     }
   ],
   "assigned_agency": null,
-  "reporter_id": null
+  "reporter_id": null,
+  "road": null,
+  "landmark": null,
+  "reported_region": null,
+  "reported_district": null,
+  "recurrence": null,
+  "traffic_impact": null,
+  "obstruction": null,
+  "location_source": null,
+  "match_decision": null,
+  "severity": null,
+  "priority_reason": null
 }
 ```
 
@@ -313,6 +339,7 @@ All errors use the standard envelope `{"error": {"code", "message", "details", "
 | 422 | `LOCATION_OUTSIDE_GHANA` | Point outside Ghana (bounding box lat 4.5..11.5, lng -3.5..1.5 for now) |
 | 422 | `INVALID_MEDIA` | A `media_ids` entry is unknown, someone else's, not uploaded yet, or already attached (`details[].field` = `body.media_ids.<index>`) |
 | 422 | `PHOTO_REQUIRED` | Only when `REPORTS_REQUIRE_PHOTO=true` and the category requires a photo |
+| 422 | `IDEMPOTENCY_KEY_MISMATCH` | `Idempotency-Key` header and `client_request_id` both sent with different values |
 | 422 | `EMPTY_FILE` | `PUT .../content` with an empty body |
 | 422 | `INVALID_BBOX` | Malformed `bbox`, or a side longer than 10 degrees |
 | 429 | `RATE_LIMITED` | `POST /reports` (default 20/hour per user) or `POST /uploads` (60/hour per user); wait `Retry-After` seconds |
