@@ -22,7 +22,7 @@ train:
   checkpoint_interval: 5            # numbered archives every 5 epochs; last.ckpt is kept every epoch
   num_workers: 2
   tensorboard: true
-  mlflow: true                      # logs to $MLFLOW_TRACKING_URI (set by the notebook to Drive)
+  mlflow: false                     # MLflow 3 refuses folder storage and SQLite locks up on Drive; TensorBoard + run_info.json + eval files cover tracking
   project: roadhazard
   log_per_class_metrics: true
   run_test: true                    # also scores the test split at the end

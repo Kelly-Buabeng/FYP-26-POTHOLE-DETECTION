@@ -34,7 +34,7 @@ ml/
 | Duplicates | removed by perceptual hash | Public sets copy each other (PLAN.md §6.1). |
 | Image size on disk | longest side ≤ 1280 px | Norway images are 3650 px wide; resizing cuts disk and loading time without hurting a 512 px model. |
 | Augmentation | blur, rain, shadows, gamma, JPEG, sensor noise; no vertical flip | PLAN.md §6.2 recipe: conditions on Ghana roads and in compressed phone photos. |
-| Tracking | MLflow + TensorBoard on Drive; dataset hash in `manifest.json` | PLAN.md §6.4. A full DVC remote is deferred: Google has blocked DVC's default Drive login, so it needs a service account first. The manifest hash already pins exactly which data a model saw. |
+| Tracking | TensorBoard + `run_info.json` + `eval_*.json` on Drive; dataset hash in `manifest.json` | PLAN.md §6.4. MLflow is off for now: MLflow 3 refuses folder storage and its SQLite store locks up on Google Drive; turn it on (`mlflow: true`) once there is a tracking server. A full DVC remote is deferred too: Google has blocked DVC's default Drive login, so it needs a service account first. The manifest hash already pins exactly which data a model saw. |
 | Training plan | stage 1 public data → stage 2 fine-tune on Ghana (`--init-from`) | PLAN.md §6.2 recipe. |
 
 ## Before any model is used outside the team
