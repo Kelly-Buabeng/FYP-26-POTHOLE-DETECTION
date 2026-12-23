@@ -1,0 +1,35 @@
+# Canonical detection classes for the RoadHazard model (PLAN.md §6.2).
+# Order matters: the index here is the class_id the model outputs.
+classes:
+  - pothole
+  - crack_longitudinal
+  - crack_transverse
+  - crack_alligator
+  - patch
+
+# Every source dataset maps its own label names onto the classes above.
+# A label not listed in its source's map is dropped (the box is removed,
+# the image is kept). Matching is case-insensitive.
+sources:
+  rdd2022:
+    format: voc            # Pascal VOC XML, one file per image
+    # Labels from the RDD2022 paper (arXiv:2209.08538), Table 2.
+    label_map:
+      D40: pothole
+      D00: crack_longitudinal
+      D10: crack_transverse
+      D20: crack_alligator
+      Repair: patch
+      # Dropped on purpose: D43 (crosswalk blur), D44 (white line blur),
+      # D50 (manhole cover), D01/D11 (construction joints), Block crack.
+      # They are not in our v1 class list.
+    # Country sub-folders to use. China_Drone is left out: it is a top-down
+    # aerial view, unlike the phone/dashcam view our users will send.
+    countries: [Japan, India, Czech, Norway, United_States, China_MotorBike]
+
+  roboflow_potholes_v1:
+    format: yolo           # the V1 prototype set (Roboflow potholes-y1qi8, CC BY 4.0)
+    names: [Pothole, other]  # YOLO class order, used when the export has no data.yaml
+    label_map:
+      Pothole: pothole
+      # "other" is not defined anywhere in that dataset; dropped.

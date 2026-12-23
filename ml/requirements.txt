@@ -1,0 +1,7 @@
+# Training environment (Google Colab, GPU runtime). Pinned so runs are reproducible.
+rfdetr[train,loggers,onnx,augment]==1.14.0
+albumentations>=2.0,<3
+imagehash>=4.3
+pycocotools>=2.0.8
+pyyaml>=6.0
+requests>=2.31

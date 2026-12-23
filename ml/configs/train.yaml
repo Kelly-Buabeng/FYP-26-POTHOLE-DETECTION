@@ -1,0 +1,46 @@
+# Training settings for RF-DETR (rfdetr 1.14). Any key here is passed to
+# model.train(); see TrainConfig in the rfdetr package for the full list.
+# Override any of them from the command line: --set epochs=5 --set lr=5e-5
+
+# nano | small | medium | large
+# "small" (512 px) is the default: the best accuracy that still has a good
+# chance of meeting the < 300 ms CPU target (PLAN.md §6.3). Check with
+# ml/export/export_onnx.py --benchmark and move to medium only if there is room.
+model: small
+
+train:
+  epochs: 30
+  batch_size: auto                  # finds the largest batch that fits the Colab GPU (T4/L4/A100)
+  auto_batch_target_effective: 16   # gradient accumulation makes up the rest
+  lr: 1.0e-4
+  lr_encoder: 1.5e-4
+  weight_decay: 1.0e-4
+  warmup_epochs: 1
+  early_stopping: true
+  early_stopping_patience: 8
+  best_model_metric: map
+  checkpoint_interval: 5            # numbered archives every 5 epochs; last.ckpt is kept every epoch
+  num_workers: 2
+  tensorboard: true
+  mlflow: true                      # logs to $MLFLOW_TRACKING_URI (set by the notebook to Drive)
+  project: roadhazard
+  log_per_class_metrics: true
+  run_test: true                    # also scores the test split at the end
+  augmentation_backend: albumentations
+  # Road-specific augmentation (PLAN.md §6.2): motion blur, rain, low light,
+  # JPEG compression and phone-camera noise. No vertical flips: roads are never upside down.
+  aug_config:
+    HorizontalFlip: {p: 0.5}
+    Affine: {scale: [0.85, 1.15], translate_percent: [-0.05, 0.05], rotate: [-5, 5], p: 0.4}
+    RandomBrightnessContrast: {brightness_limit: 0.3, contrast_limit: 0.3, p: 0.5}
+    OneOf:
+      p: 0.35
+      transforms:
+        - MotionBlur: {blur_limit: [3, 9], p: 1.0}
+        - GaussianBlur: {blur_limit: [3, 7], p: 1.0}
+    RandomGamma: {gamma_limit: [60, 140], p: 0.3}          # dusk / harsh sun
+    RandomShadow: {p: 0.2}                                   # tree and vehicle shadows
+    RandomRain: {p: 0.1}
+    ImageCompression: {quality_range: [40, 95], p: 0.4}      # WhatsApp-style re-compression
+    ISONoise: {p: 0.2}                                       # cheap phone sensors
+    GaussNoise: {std_range: [0.02, 0.08], p: 0.2}

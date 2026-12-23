@@ -18,3 +18,13 @@ __pycache__/
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# ML: raw data, built datasets, runs and weights live on Google Drive, never in git
+/dataset/
+/runs/
+ml/**/runs/
+mlruns/
+*.pt
+*.pth
+*.ckpt
+*.onnx
