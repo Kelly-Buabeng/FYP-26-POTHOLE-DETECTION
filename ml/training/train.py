@@ -85,6 +85,11 @@ def main():
                 "dataset_hash": manifest.get("dataset_hash"), "train_kwargs": train_kwargs}
     (output / "run_info.json").write_text(json.dumps(run_info, indent=2, default=str), encoding="utf-8")
 
+    import torch
+    if not torch.cuda.is_available():
+        sys.exit("[train] no GPU found. In Colab: Runtime -> Change runtime type -> T4 GPU. "
+                 "If no GPU is offered, the free GPU quota is used up for now; try again later.")
+
     model = build_model(cfg["model"], args.init_from)
     model.train(dataset_dir=str(dataset), output_dir=str(output), class_names=classes,
                 notes=notes, **train_kwargs)
